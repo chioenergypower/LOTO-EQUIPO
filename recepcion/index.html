@@ -123,6 +123,7 @@ async function cargar(auto){
   if(auto){var ae=document.activeElement; if(tab==="reservas"||tab==="traspaso"||tab==="equipo"||tab==="activar"||(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))return;}
   pintar();
 }
+function ubic(p){var x=[p.edificio||""];if(p.portal)x.push(p.portal);if(p.planta)x.push("Planta "+p.planta);if(p.puerta)x.push("Puerta "+p.puerta);if(p.cajetin)x.push("Cajetín nº "+p.cajetin);return x.filter(Boolean).join(" · ")}
 function pisoHTML(p){
   var l=p.limpieza, extra=[];
   if(p.sale) extra.push("sale hoy"+(l&&l.hora_salida?" "+l.hora_salida:""));
@@ -130,7 +131,7 @@ function pisoHTML(p){
   if(l&&l.inicio&&!l.fin) extra.push("limpieza desde "+hora(l.inicio));
   if(l&&l.fin) extra.push("limpio a las "+hora(l.fin));
   if(p.partes_abiertos) extra.push("🔧 "+p.partes_abiertos+" parte(s)");
-  return '<div class="piso"><div class="n">'+esc(p.apartamento)+'</div><div class="e">'+esc(p.edificio||"")+'</div><span class="tag s-'+p.estado+'">'+NOMBRES[p.estado]+'</span>'+(extra.length?'<div class="mut">'+esc(extra.join(" · "))+'</div>':"")+'</div>';
+  return '<div class="piso"><div class="n">'+esc(p.apartamento)+'</div><div class="e">'+esc(ubic(p))+'</div><span class="tag s-'+p.estado+'">'+NOMBRES[p.estado]+'</span>'+(extra.length?'<div class="mut">'+esc(extra.join(" · "))+'</div>':"")+'</div>';
 }
 var LLEG={};
 function urls(t){return (t||"").match(/https?:\/\/[^\s)]+/g)||[]}
@@ -143,7 +144,7 @@ function insLargas(p){
   var t="🏔️ ¡Hola! Aquí tienes TODA la información para llegar sin problemas al Apartamento "+p.apartamento+".\nSíguela paso a paso, en orden 👇\n\n━━━━━━━━━━━━━━━\n🚗 1. CÓMO LLEGAR\n━━━━━━━━━━━━━━━\n\n";
   if(sinObras){ t+="📍 Poned en Google Maps la ubicación del apartamento:\n"+maps+"\n\n"; }
   else { t+="⚠️ Ahora mismo hay cortes en la carretera por obras y Google Maps se confunde. Seguid ESTOS pasos:\n\n1️⃣ Poned en Google Maps SOLO el cruce de entrada a la Zona Alta:\n👉 "+cruce+"\n\n2️⃣ En ese cruce, girad a la DERECHA (curva muy cerrada) y seguid RECTO.\n⛔ Todavía NO pongáis la ubicación del apartamento. Si Maps dice que deis la vuelta, NO le hagáis caso.\n\n3️⃣ A los 3-5 minutos, atentos: a la derecha sale un desvío sin stop con el cartel ZONA ALTA ➡️ Tomadlo.\n\n4️⃣ ✅ AHORA SÍ, poned la ubicación del apartamento:\n👉 "+maps+"\n\n💡 Si Maps insiste en que deis la vuelta: pulsad «Cómo llegar» pero NO «Iniciar». Vosotros sois el punto azul 🔵: acercaos al punto rojo 🔴.\n\n"; }
-  t+="━━━━━━━━━━━━━━━\n🎥 2. EL VÍDEO: VUESTRO CONSERJE VIRTUAL\n━━━━━━━━━━━━━━━\n\n🙋 Al llegar al edificio "+ed+", el vídeo es vuestro CONSERJE VIRTUAL: en él una persona hace exactamente el recorrido que vais a hacer vosotros (entrada al edificio, cajetín de las llaves, ascensor/escalera y puerta del apartamento).\n\n👉 Ponedlo cuando estéis aparcados delante del edificio, a partir del MINUTO 3 aprox., y seguidlo paso a paso. Es la forma más rápida y segura de entrar: ahí está TODO explicado.\n\n📹 Vídeo de acceso:\n👉 "+video+"\n\n📱 ¿Tenéis iPhone y el vídeo se queda pillado? Abrid el enlace y pulsad el botón de DESCARGAR (arriba a la izquierda): se guarda en el móvil y se ve sin problemas. Si aun así no va, reenviad el enlace a alguien con Android.\n\n━━━━━━━━━━━━━━━\n🔑 3. DATOS DE ACCESO\n━━━━━━━━━━━━━━━\n\n🏢 Edificio: "+ed+"\n🚪 Planta "+(p.planta||"")+" · Puerta "+(p.puerta||"")+"\n🅿️ Parking: "+(p.parking||"—")+"\n🔐 "+(p.cajetin?"Cajetín nº "+p.cajetin+" · ":"Cajetín · ")+"Código: "+(p.codigo||"")+"\n"+(p.wifi?p.wifi+"\n":"")+"🕔 Entrada desde las 17:00 · Salida hasta las 11:00\n\n━━━━━━━━━━━━━━━\n💬 ¿Alguna duda en el camino? Escribidnos por aquí y os ayudamos al momento.\n¡Buen viaje y bienvenidos! ❄️";
+  t+="━━━━━━━━━━━━━━━\n🎥 2. EL VÍDEO: VUESTRO CONSERJE VIRTUAL\n━━━━━━━━━━━━━━━\n\n🙋 Al llegar al edificio "+ed+", el vídeo es vuestro CONSERJE VIRTUAL: en él una persona hace exactamente el recorrido que vais a hacer vosotros (entrada al edificio, cajetín de las llaves, ascensor/escalera y puerta del apartamento).\n\n👉 Ponedlo cuando estéis aparcados delante del edificio, a partir del MINUTO 3 aprox., y seguidlo paso a paso. Es la forma más rápida y segura de entrar: ahí está TODO explicado.\n\n📹 Vídeo de acceso:\n👉 "+video+"\n\n📱 ¿Tenéis iPhone y el vídeo se queda pillado? Abrid el enlace y pulsad el botón de DESCARGAR (arriba a la izquierda): se guarda en el móvil y se ve sin problemas. Si aun así no va, reenviad el enlace a alguien con Android.\n\n━━━━━━━━━━━━━━━\n🔑 3. DATOS DE ACCESO\n━━━━━━━━━━━━━━━\n\n🏢 Edificio: "+ed+(p.portal?" · "+p.portal:"")+"\n🚪 Planta "+(p.planta||"")+" · Puerta "+(p.puerta||"")+"\n🅿️ Parking: "+(p.parking||"—")+"\n🔐 "+(p.cajetin?"Cajetín nº "+p.cajetin+" · ":"Cajetín · ")+"Código: "+(p.codigo||"")+"\n"+(p.wifi?p.wifi+"\n":"")+"🕔 Entrada desde las 17:00 · Salida hasta las 11:00\n\n━━━━━━━━━━━━━━━\n💬 ¿Alguna duda en el camino? Escribidnos por aquí y os ayudamos al momento.\n¡Buen viaje y bienvenidos! ❄️";
   return [t];
 }
 function fichaHoy(p,entra){
@@ -153,7 +154,7 @@ function fichaHoy(p,entra){
   if(l&&l.inicio&&!l.fin) est.push("limpiando desde "+hora(l.inicio));
   if(l&&l.fin) est.push("limpio "+hora(l.fin));
   var dat='<div class="row" style="flex-wrap:wrap;gap:6px 14px;margin:6px 0">'+
-    '<span>🏢 <b>'+esc(p.edificio||"")+'</b></span>'+
+    '<span>🏢 <b>'+esc(p.edificio||"")+(p.portal?' · '+esc(p.portal):'')+'</b></span>'+
     '<span>Planta <b>'+esc(p.planta||"?")+'</b> · Puerta <b>'+esc(p.puerta||"?")+'</b></span>'+
     '<span>🅿️ <b>'+esc(p.parking||"—")+'</b></span>'+
     '<span>🔑 <b>'+(p.cajetin?'cajetín nº '+esc(p.cajetin)+' · ':'')+esc(p.codigo||"—")+'</b></span>'+
@@ -249,7 +250,7 @@ function filtrarAps(){
   var h="";
   Object.keys(ed).forEach(function(k){
     h+='<h2>'+esc(k)+'</h2><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr style="text-align:left"><th>Apartamento</th><th>Planta</th><th>Puerta</th><th>Parking</th><th>🔑 Cajetín · código</th><th>Plazas</th><th>Reales</th><th>Camas</th><th>WiFi (router/repetidor y clave)</th></tr>'+
-    ed[k].map(function(x){return '<tr style="border-top:1px solid var(--line,#ddd)"><td>'+(x.propio?'<u><b>'+esc(x.id)+'</b></u>':esc(x.id))+(x.mascotas?' 🐶':'')+'</td><td>'+esc(x.planta||"")+'</td><td>'+esc(x.puerta||"")+'</td><td>'+esc(x.parking||"")+'</td><td><b>'+(x.cajetin?'nº '+esc(x.cajetin)+' · ':'')+esc(x.codigo||"—")+'</b></td><td><b>'+(x.plazas==null?"?":x.plazas)+'</b></td><td>'+(x.propio&&x.plazas_reales?x.plazas_reales:"—")+'</td><td class="mut">'+esc(x.camas||"")+(x.altillo?' · altillo':'')+'</td><td class="mut">'+esc((x.wifi||"").replace(/^📶\s*/,""))+'</td></tr>'}).join("")+'</table></div>';
+    ed[k].map(function(x){return '<tr style="border-top:1px solid var(--line,#ddd)"><td>'+(x.propio?'<u><b>'+esc(x.id)+'</b></u>':esc(x.id))+(x.mascotas?' 🐶':'')+(x.portal?'<div class="mut">'+esc(x.portal)+'</div>':'')+'</td><td>'+esc(x.planta||"")+'</td><td>'+esc(x.puerta||"")+'</td><td>'+esc(x.parking||"")+'</td><td><b>'+(x.cajetin?'nº '+esc(x.cajetin)+' · ':'')+esc(x.codigo||"—")+'</b></td><td><b>'+(x.plazas==null?"?":x.plazas)+'</b></td><td>'+(x.propio&&x.plazas_reales?x.plazas_reales:"—")+'</td><td class="mut">'+esc(x.camas||"")+(x.altillo?' · altillo':'')+'</td><td class="mut">'+esc((x.wifi||"").replace(/^📶\s*/,""))+'</td></tr>'}).join("")+'</table></div>';
   });
   document.getElementById("tla").innerHTML=h||'<div class="mut">Nada</div>';
 }
