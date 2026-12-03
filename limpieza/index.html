@@ -109,6 +109,8 @@ label.lb{display:block;font-size:13px;font-weight:700;margin:6px 0 4px}
 details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;color:var(--mt);padding:8px 0;cursor:pointer}
 .espera{text-align:center;font-size:14px;font-weight:700;color:var(--wn);margin-top:6px}
 .grp{display:flex;flex-direction:column;gap:6px}.gl{background:var(--bg);border-radius:8px;padding:7px 10px;font-size:14px}.gl b{display:block;font-size:15px}.gl span{color:var(--mt);font-size:13px}
+.sec2{max-width:640px;margin:0 auto 10px;background:var(--card);border-radius:14px;box-shadow:var(--sh);padding:4px 10px 8px}.sec2>summary{font-family:var(--fd);font-weight:800;font-size:17px;padding:12px 2px;cursor:pointer;color:var(--mt)}.sec2.on>summary{color:var(--fg)}
+.sub2{font-size:13px;color:var(--mt);margin:0 2px 8px}.fila.se{border:2px solid #dc2626;background:var(--dnl)}
 </style>
 </head>
 <body>
@@ -190,13 +192,11 @@ function render(){
     if(!cur)h+='<div class="aqui"><h2>🎉 ¡Todo hecho!</h2><p style="text-align:center">'+(j&&!j.fin?'Ya puedes pulsar <b>Terminar jornada</b>.':'Buen trabajo.')+'</p>'+(j&&!j.fin?'<button class="big" style="background:#b91c1c" data-act="endshift">🏁 Terminar jornada</button>':'')+'</div>';
     else{
       h+='<div class="aqui"><h2>👉 EMPIEZA AQUÍ</h2>'+card(cur,!j||!!j.fin)+'</div>';
-      var resto=pend.filter(function(t){return t!==cur});
-      var rl=resto.filter(function(t){return t.tipo!=='activar'}),ra=resto.filter(function(t){return t.tipo==='activar'});
-      if(rl.length||ra.length){h+='<div class="prox"><h3>Después</h3>';var n=2;
-        if(ra.length){h+='<h3>⚡ Activar (no se limpia)</h3>';ra.forEach(function(t){h+=fila(t,n++)})}
-        if(rl.length){h+='<h3>🧹 Limpiar</h3>';rl.forEach(function(t){h+=fila(t,n++)})}
-        h+='</div>'}
     }
+    var A=O.filter(function(t){return t.tipo==='activar'}),L=O.filter(function(t){return t.tipo!=='activar'});
+    var pa=A.filter(function(t){return!hecho(t)}).length,pl=L.filter(function(t){return!hecho(t)}).length;
+    if(A.length)h+='<details class="sec2'+(pa?' on':'')+'"'+(pa?' open':'')+'><summary>⚡ ACTIVACIÓN · '+(pa?pa+' por activar':'✅ todo activado')+'</summary>'+(pa?'<p class="sub2">Primero, a primera hora, para que se calienten termo y calefacción. Por orden de edificio.</p>':'')+A.map(function(t,i){return fila(t,i+1)}).join('')+'</details>';
+    if(L.length)h+='<details class="sec2'+(pl?' on':'')+'"'+(pa?'':' open')+'><summary>🧹 LIMPIEZA · '+(pl?pl+' por hacer':'✅ todo hecho')+'</summary>'+L.map(function(t,i){return fila(t,i+1)}).join('')+'</details>';
     if(hechos.length)h+='<div class="prox"><details><summary style="font-weight:700;color:var(--mt);padding:8px 0">✅ Hechos hoy ('+hechos.length+')</summary>'+O.filter(hecho).map(function(t){return'<button class="fila hecho" data-act="ver" data-id="'+t.id+'"><span class="nn">✅ '+esc(t.apartamento)+'</span><span class="hh">'+(t.fin?hm(t.fin):'')+'</span></button>'}).join('')+'</details></div>';
   }
   $('aptEl').innerHTML=h;
@@ -232,13 +232,14 @@ function hecho(t){return t.solo_camas?!!t.camas_hechas:!!t.fin}
 function libre(t){return /LIBRE/i.test(t.nota||'')}
 function desde(t){if(t.tipo==='activar')return'a primera hora';if(t.tipo==='apagar'||t.tipo==='obra')return'';var x=libre(t)?'09:30':(t.hora_salida||'11:00');return x<'09:30'?'09:30':x}
 function ordenar(T){var R={'activar':-1,'salida-entrada':0,'salida':1,'obra':2,'apagar':3};
-  return T.slice().sort(function(a,b){if(a.tipo==='activar'||b.tipo==='activar')return R[a.tipo]-R[b.tipo];var da=libre(a)?'09:30':(a.hora_salida||'11:00'),db=libre(b)?'09:30':(b.hora_salida||'11:00');if(da<'09:30')da='09:30';if(db<'09:30')db='09:30';
+  return T.slice().sort(function(a,b){if(a.tipo==='activar'&&b.tipo==='activar'){var ka=(a.edificio||'')+'|'+String(a.planta||'').padStart(3,'0')+'|'+(a.puerta||''),kb=(b.edificio||'')+'|'+String(b.planta||'').padStart(3,'0')+'|'+(b.puerta||'');return ka<kb?-1:ka>kb?1:0}if(a.tipo==='activar'||b.tipo==='activar')return R[a.tipo]-R[b.tipo];var da=libre(a)?'09:30':(a.hora_salida||'11:00'),db=libre(b)?'09:30':(b.hora_salida||'11:00');if(da<'09:30')da='09:30';if(db<'09:30')db='09:30';
     var la=libre(a)?0:a.tipo==='apagar'?2:1,lb=libre(b)?0:b.tipo==='apagar'?2:1;if(la!==lb)return la-lb;if(da!==db)return da<db?-1:1;return R[a.tipo]-R[b.tipo]})}
-function fila(t,n){var d=desde(t);return'<button class="fila" data-act="ver" data-id="'+t.id+'"><span class="num">'+n+'</span><span class="nn">'+esc(t.apartamento)+'</span><span class="badge b-'+t.tipo+'">'+(libre(t)?'Libre':(TIPO[t.tipo]||['',t.tipo])[1])+'</span><span class="hh">'+(d?(t.tipo==='activar'?d:'desde '+d):'')+'</span></button>'}
+function fila(t,n){var d=desde(t);return'<button class="fila'+(hecho(t)?' hecho':'')+(t.tipo==='salida-entrada'&&!hecho(t)?' se':'')+'" data-act="ver" data-id="'+t.id+'"><span class="num">'+(hecho(t)?'✅':n)+'</span><span class="nn">'+esc(t.apartamento)+'</span><span class="badge b-'+t.tipo+'">'+(libre(t)?'Libre':(TIPO[t.tipo]||['',t.tipo])[1])+'</span><span class="hh">'+(d?(t.tipo==='activar'?d:'desde '+d):'')+'</span></button>'}
 function card(t,bloq){
   var done=!!t.fin,h='<div class="apt t-'+t.tipo+(done?' dn':'')+'"><div class="apt-h"><span class="apt-n">'+(done?'✅ ':'')+esc(t.apartamento)+'</span><span class="badge b-'+t.tipo+'">'+(TIPO[t.tipo]||['',t.tipo])[1]+'</span></div>';
   h+='<div class="loc">📍 '+esc(t.edificio||'')+' · Planta '+esc(t.planta||'')+' · Puerta '+esc(t.puerta||'')+(t.hora_salida?' · 🕐 Sale '+esc(t.hora_salida):'')+(t.hora_entrada?' · 🕔 Entra '+esc(t.hora_entrada):'')+'</div>';
   if(t.con&&t.con.length)h+='<div class="loc">👥 Con '+esc(t.con.join(', '))+'</div>';
+  if(t.tipo==='salida-entrada')h+='<div class="pwr" style="background:#b91c1c">🔴 HOY ENTRA OTRO CLIENTE<br><span style="font-size:14px">Tiene que estar listo antes de las '+esc(t.hora_entrada||'17:00')+'</span></div>';
   if(t.tipo==='apagar')h+='<div class="pwr off">🔴 No limpiar — solo apagar (bajar el cuadro de luz)</div>';
   else if(t.energia==='off')h+='<div class="pwr off">🔴 Apagado — bajar el cuadro de luz</div>';
   if(t.energia==='on')h+='<div class="pwr on">🟢 Dejar encendido</div>';
