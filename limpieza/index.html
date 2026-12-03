@@ -41,7 +41,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .badge{font-size:10px;font-weight:700;text-transform:uppercase;padding:2px 7px;border-radius:14px;letter-spacing:.5px;white-space:nowrap}
 .b-salida-entrada{background:var(--dnl);color:var(--dn)}.b-salida{background:var(--wnl);color:var(--wn)}.b-entrada,.b-activar{background:var(--okl);color:var(--ok)}.b-apagar{background:#b91c1c;color:#fff}.b-obra{background:var(--infol);color:var(--info)}
 .loc{font-size:12px;color:var(--mt);margin-bottom:6px}
-.code{background:var(--acl);color:var(--ac);font-family:var(--fd);font-size:15px;font-weight:700;padding:5px 10px;border-radius:var(--rs);display:inline-block;letter-spacing:2px;margin-bottom:6px}
+.code{background:var(--acl);color:var(--ac);font-family:var(--fd);font-size:22px;padding:10px 14px!important;font-weight:700;padding:5px 10px;border-radius:var(--rs);display:inline-block;letter-spacing:2px;margin-bottom:6px}
 .pwr{padding:11px;border-radius:var(--rs);text-align:center;font-family:var(--fd);font-size:16px;font-weight:800;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;color:#fff}
 .pwr.off{background:#b91c1c}.pwr.on{background:#047857}.pwr.router{background:#0369a1}
 .reqs,.llevar,.nota{border-radius:var(--rs);padding:8px 10px;margin-bottom:8px;font-size:13px}
@@ -256,6 +256,7 @@ function card(t,bloq){
   else if(done)h+='<div class="tr"><span class="tdisp">✅ '+fm(mins(t.inicio,t.fin))+'</span><button class="btn bgrey" data-act="reset" data-id="'+t.id+'" style="flex:0 0 auto">↩️ Reabrir</button></div>';
   else if(t.inicio)h+='<div class="tdisp" style="text-align:center;font-size:18px" data-tick="'+t.id+'">⏱ '+fm(mins(t.inicio))+'</div><button class="big bstop" style="background:#047857" data-act="stop" data-id="'+t.id+'">✅ Terminado</button>';
   else h+=(ya?'':'<p class="espera">⏳ Se queda libre a las '+esc(dd)+'</p>')+'<button class="big bstart" data-act="start" data-id="'+t.id+'">▶ Empiezo este piso</button>';
+  h+='<button class="btn" style="background:#92400e;width:100%;margin-top:8px;padding:11px;font-size:15px" data-act="llave" data-apt="'+esc(t.apartamento)+'">🔑 No está la llave</button>';
   h+='<details class="mas"><summary>🔧 Avisar de algo (roto, falta algo, daños…)</summary><div class="tr"><button class="btn binc" data-act="inc" data-apt="'+esc(t.apartamento)+'">🔧 Algo roto</button><button class="btn brep" data-act="rep" data-apt="'+esc(t.apartamento)+'">🔄 Reponer</button><button class="btn bmsg" data-act="msg" data-apt="'+esc(t.apartamento)+'">💬</button></div><div class="tr"><button class="btn bdan" data-act="dano" data-apt="'+esc(t.apartamento)+'">⚠️ Daños del cliente</button></div></details></div>';
   return h;
 }
@@ -347,6 +348,8 @@ document.addEventListener('click',async function(e){
   var a=t.dataset.act,id=t.dataset.id,apt=t.dataset.apt;
   if(a==='close')closeModal();
   else if(a==='ver'){modal(card(tareaDe(id),!D.jornada||!!D.jornada.fin)+'<button class="blink" data-act="close">Cerrar</button>')}
+  else if(a==='llave')modal('<h3>🔑 Llave de '+esc(apt)+'</h3><p style="font-size:14px;margin-bottom:10px;text-align:center">¿Qué pasa?</p><button class="bsub" style="margin-bottom:8px;padding:16px;font-size:16px" data-act="llaveok" data-k="cliente" data-apt="'+esc(apt)+'">🧳 El cliente NO ha dejado la llave</button><button class="bsub" style="margin-bottom:8px;padding:16px;font-size:16px;background:#92400e" data-act="llaveok" data-k="limpieza" data-apt="'+esc(apt)+'">🧹 No está la llave de limpieza</button><button class="blink" data-act="close">Cancelar</button>');
+  else if(a==='llaveok'){closeModal();act('mensaje',{p_apartamento:apt,p_texto:t.dataset.k==='cliente'?'🔑 URGENTE LLAVE: el cliente NO ha dejado la llave en '+apt+'. Recepción: llamar al cliente.':'🔑 URGENTE LLAVE: no está la llave de limpieza de '+apt+'. Recepción: buscar quién limpió por última vez.'},'🔑 Avisado a Recepción. Te dirán qué hacer.')}
   else if(a==='agday'){AGSEL=t.dataset.d;renderAg()}
   else if(a==='startshift')act('jornada',{p_accion:'empezar'},'¡Vamos allá! 💪');
   else if(a==='endshift')endShiftFlow();
