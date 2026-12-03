@@ -355,6 +355,8 @@ document.addEventListener('click',async function(e){
   else if(a==='startshift')act('jornada',{p_accion:'empezar'},'¡Vamos allá! 💪');
   else if(a==='endshift')endShiftFlow();
   else if(a==='endok'){closeModal();act('jornada',{p_accion:'terminar'},'¡Gran trabajo hoy! 🎉')}
+  else if(a==='start'&&!t.dataset.ok){var ab=D.tareas.filter(function(x){return x.inicio&&!x.fin&&x.id!==+id})[0];if(ab){modal('<h3 style="color:var(--wn)">⚠️ '+esc(ab.apartamento)+' sigue abierto</h3><p style="text-align:center;margin-bottom:12px">Lo empezaste y no le diste a <b>Terminado</b>. ¿Lo has terminado?</p><button class="bsub" style="padding:15px;margin-bottom:8px;background:var(--ok)" data-act="startcierra" data-ab="'+ab.id+'" data-id="'+id+'">✅ Sí, está terminado. Empiezo '+esc(tareaDe(id).apartamento)+'</button><button class="bsub" style="padding:15px;margin-bottom:8px" data-act="start" data-ok="1" data-id="'+id+'">⏸️ No, lo dejo a medias y empiezo este</button><button class="blink" data-act="close">Volver</button>');return}closeModal();act('tarea',{p_id:+id,p_accion:'empezar'},'⏱ En marcha')}
+  else if(a==='startcierra'){closeModal();if(await act('tarea',{p_id:+t.dataset.ab,p_accion:'terminar'},'✅ Cerrado'))act('tarea',{p_id:+id,p_accion:'empezar'},'⏱ En marcha')}
   else if(a==='start'){closeModal();act('tarea',{p_id:+id,p_accion:'empezar'},'⏱ En marcha')}
   else if(a==='stop'){closeModal();finishFlow(id)}
   else if(a==='apagado')act('tarea',{p_id:+id,p_accion:'terminar'},'🔴 Apagado confirmado');
