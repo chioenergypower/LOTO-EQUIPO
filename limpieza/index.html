@@ -188,7 +188,7 @@ function render(){
   var h='';
   if(!T.length)h='<div class="empty">Hoy no tienes pisos.<br>Si crees que es un error, escribe a Recepción.</div>';
   else{
-    var pend=O.filter(function(t){return!hecho(t)}),cur=pend.filter(function(t){return t.inicio})[0]||pend[0];
+    var pend=O.filter(function(t){return!hecho(t)}),enc=pend.filter(function(t){return t.inicio}).sort(function(x,y){return x.inicio<y.inicio?1:-1}),cur=enc[0]||pend[0];
     if(!cur)h+='<div class="aqui"><h2>🎉 ¡Todo hecho!</h2><p style="text-align:center">'+(j&&!j.fin?'Ya puedes pulsar <b>Terminar jornada</b>.':'Buen trabajo.')+'</p>'+(j&&!j.fin?'<button class="big" style="background:#b91c1c" data-act="endshift">🏁 Terminar jornada</button>':'')+'</div>';
     else{
       h+='<div class="aqui"><h2>👉 EMPIEZA AQUÍ</h2>'+card(cur,!j||!!j.fin)+'</div>';
