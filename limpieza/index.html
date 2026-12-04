@@ -123,6 +123,14 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 .nb{position:relative}
 .nbadge{position:absolute;top:0;right:calc(50% - 24px);background:#dc2626;color:#fff;border-radius:999px;font-size:11px;font-weight:800;min-width:18px;height:18px;line-height:18px;padding:0 5px}
 .msg.urg{border:2px solid #b91c1c}
+.msg{white-space:pre-line}
+.mapt{display:block;font-family:var(--fd);font-size:19px;font-weight:800;color:var(--fg);margin:2px 0 4px;text-transform:uppercase}
+.mtx{font-size:16px;line-height:1.45}
+.mday{font-family:var(--fd);font-size:18px;font-weight:800;margin:4px 0 10px;padding:8px 12px;border-radius:10px;background:var(--acl)}
+.mday.noche{background:#1e1b4b;color:#fff}
+.mt{display:flex;gap:8px;align-items:baseline;padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--bd);margin-bottom:6px;font-size:16px}
+.mt b{font-family:var(--fd);font-size:18px;text-transform:uppercase;min-width:0}
+.mt span{color:var(--mt);font-size:14px}
 </style>
 </head>
 <body>
@@ -224,7 +232,7 @@ function render(){
   $('hDet').innerHTML=D.mes.length?D.mes.map(function(x){var p=x.fecha.split('-');return'<div class="hr"><span>'+(+p[2])+' de '+MON[+p[1]-1]+'</span><span>'+fm(x.minutos)+'</span></div>'}).join(''):'<p class="empty">Todavía no hay horas este mes.</p>';
   var nb=+D.sin_leer||0,bd=$('msgBadge');bd.hidden=!nb;bd.textContent=nb;
   renderCambio();
-  $('msgL').innerHTML=D.mensajes.length?D.mensajes.map(function(m){return'<div class="msg '+(m.mio?'out':'in')+(m.urgente?' urg':'')+'"><div class="h"><span>'+(m.mio?'Tú → Recepción':'Recepción')+(m.apartamento?' · '+esc(m.apartamento):'')+'</span><span>'+hm(m.ts)+'</span></div>'+(m.urgente?'<b style="color:#b91c1c">🚨 CAMBIO DE ÚLTIMA HORA</b><br>':'')+esc(m.texto)+(!m.mio&&!m.leido&&m.urgente?'<br><button class="mini" data-act="cambiook" data-id="'+m.id+'" style="margin-top:6px">✅ Leído</button>':'')+'</div>'}).join(''):'<p class="empty">Sin mensajes todavía.</p>';
+  renderMsg();
 }
 function renderEst(){
   var eq=D.equipo_hoy||[],full=eq.filter(function(e){return!e.camas}),cam=eq.filter(function(e){return e.camas});
@@ -255,6 +263,32 @@ function renderCambio(){
   if(el.hidden){try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}}
   el.hidden=false;
 }
+
+function diaMad(ts){return new Date(ts).toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})}
+function txtMsg(m){var t=String(m.texto||'');if(m.apartamento){var re=new RegExp('^[\\s\\S]{0,3}?'+m.apartamento.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*[:·\\-–]?\\s*','i');t=t.replace(re,'')}return t}
+function tarjMsg(m){return'<div class="msg '+(m.mio?'out':'in')+(m.urgente?' urg':'')+'"><div class="h"><span>'+(m.mio?'Tú → Recepción':'De Recepción')+'</span><span>'+hm(m.ts)+'</span></div>'+(m.urgente?'<b style="color:#b91c1c">🚨 CAMBIO DE ÚLTIMA HORA</b>':'')+(m.apartamento?'<span class="mapt">📍 '+esc(m.apartamento)+'</span>':'')+'<div class="mtx">'+esc(txtMsg(m))+'</div>'+(!m.mio&&!m.leido&&m.urgente?'<button class="mini" data-act="cambiook" data-id="'+m.id+'" style="margin-top:6px">✅ Leído</button>':'')+'</div>'}
+function renderMsg(){
+  var j=D.jornada,hoy=D.fecha,hr=+new Date(now()).toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',hour12:false}).slice(0,2);
+  var noche=!!(j&&j.fin)||hr>=20,corte=j&&j.fin?j.fin:(noche?hoy+'T19:00:00Z':null);
+  var M=D.mensajes||[],act,ant,h='';
+  if(noche){act=M.filter(function(m){return diaMad(m.ts)===hoy&&(!corte||m.ts>=corte)});ant=M.filter(function(m){return act.indexOf(m)<0})}
+  else{act=M.filter(function(m){return diaMad(m.ts)===hoy});ant=M.filter(function(m){return diaMad(m.ts)!==hoy})}
+  if(noche){
+    var d=new Date(hoy+'T12:00:00');d.setDate(d.getDate()+1);var k=ymd(d);
+    h+='<div class="mday noche">🌙 PARA MAÑANA · '+DAY[d.getDay()]+' '+d.getDate()+'</div>';
+    if(!AG){h+='<p class="empty">Cargando mañana…</p>';if(!MSGAG){MSGAG=true;loadAg().then(function(){MSGAG=false;renderMsg()}).catch(function(){MSGAG=false})}}
+    else{var ts=AG.tareas.filter(function(t){return t.fecha===k});
+      h+=ts.length?ts.map(function(t){return'<div class="mt"><b>📍 '+esc(t.apartamento)+'</b><span>'+(TIPO[t.tipo]||['',t.tipo])[1]+(t.con&&t.con.length?' · 👥 con '+esc(t.con.join(' y ')):' · 👤 sola/solo')+'</span></div>'}).join(''):'<div class="libre">🌴 Mañana no tienes pisos.</div>'}
+    if(act.length)h+='<div class="mday" style="margin-top:12px">💬 Mensajes de esta noche</div>'+act.map(tarjMsg).join('');
+  }else{
+    h+='<div class="mday">☀️ HOY · '+DAY[new Date(hoy+'T12:00:00').getDay()]+' '+(+hoy.slice(8))+'</div>';
+    h+=act.length?act.map(tarjMsg).join(''):'<p class="empty">Hoy no hay mensajes.<br>Tu trabajo está en 🏠 Hoy.</p>';
+  }
+  if(ant.length){var by={},ks=[];ant.forEach(function(m){var x=diaMad(m.ts);if(!by[x]){by[x]=[];ks.push(x)}by[x].push(m)});
+    h+='<details style="margin-top:14px"><summary style="font-weight:700;color:var(--mt);padding:8px 0">📂 Mensajes de otros días</summary>'+ks.map(function(x){var dd=new Date(x+'T12:00:00');return'<div class="mday" style="font-size:14px;margin-top:8px">'+DAY[dd.getDay()]+' '+dd.getDate()+' de '+MON[dd.getMonth()]+'</div>'+by[x].map(tarjMsg).join('')}).join('')+'</details>'}
+  $('msgL').innerHTML=h;
+}
+var MSGAG=false;
 function hecho(t){return t.solo_camas?!!t.camas_hechas:!!t.fin}
 function libre(t){return /LIBRE/i.test(t.nota||'')}
 function desde(t){if(t.tipo==='activar')return'a primera hora';if(t.tipo==='apagar'||t.tipo==='obra')return'';var x=libre(t)?'09:30':(t.hora_salida||'11:00');return x<'09:30'?'09:30':x}
