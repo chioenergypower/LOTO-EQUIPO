@@ -104,7 +104,7 @@ a{color:var(--acc)}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-11-27-1332";
+var APPV="2026-12-05-ronda";
 async function verVersion(){try{var t=await (await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"})).text();var m=t.match(/var APPV="([^"]+)"/);if(m&&m[1]!==APPV){location.replace(location.pathname+"?v="+encodeURIComponent(m[1])+location.hash)}}catch(e){}}
 verVersion();setInterval(verVersion,120000);
 var D=null, tab="hoy", HIST=[];
@@ -297,8 +297,9 @@ function reducir(file){return new Promise(function(ok,ko){var fr=new FileReader(
 async function cargarActivar(){
   var box=document.getElementById("act"); if(!box)return;
   try{ var A=await rpc("rec_activar_lista",{p_fecha:null}); }catch(e){ box.innerHTML='<div class="alert b">'+esc(msgErr(e))+'</div>'; return; }
+  var T=null; try{ T=await rpc("rec_activar_turno",{p_accion:"estado"}); }catch(e){}
   var pend=A.pisos.filter(function(x){return !x.activado}).length;
-  var h='<div class="card"><b>⚡ Pisos para activar hoy ('+pend+' pendientes de '+A.pisos.length+')</b><div class="mut">Al llegar al piso: enciende calefacción y agua caliente, revisa que esté todo y pulsa ✅ Activado. Si pones algo nuevo (cafetera, secador…) apúntalo en 🔄 Reposición: se descuenta al propietario el mes siguiente. Si algo está roto, 🔧 Incidencia con foto.</div></div>';
+  var h=rondaHTML(T)+'<div class="card"><b>⚡ Pisos para activar hoy ('+pend+' pendientes de '+A.pisos.length+')</b><div class="mut">Al llegar al piso: enciende calefacción y agua caliente, revisa que esté todo y pulsa ✅ Activado. Si pones algo nuevo (cafetera, secador…) apúntalo en 🔄 Reposición: se descuenta al propietario el mes siguiente. Si algo está roto, 🔧 Incidencia con foto.</div></div>';
   if(!A.pisos.length) h+='<div class="mut">Hoy no hay pisos para activar.</div>';
   A.pisos.forEach(function(x,i){
     h+='<div class="card" style="'+(x.activado?'opacity:.6':'border-left:5px solid var(--acc)')+'"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><b style="font-size:17px">'+esc(x.apartamento)+'</b><span class="tag '+(x.activado?'s-limpio':'s-limpiando')+'">'+(x.activado?'✅ Activado por '+esc(x.activado_por||''):'⏳ Por activar')+'</span></div>'+
@@ -313,6 +314,22 @@ async function cargarActivar(){
     '</div>';
   });
   box.innerHTML=h;
+}
+// Ronda de activar (Chio 05/12): «Empiezo a activar» al salir y «Termino» al acabar; cuenta minutos y pisos.
+function rondaHTML(T){
+  if(!T) return '';
+  var hoy=T.hoy||{}, resumen='<div class="mut">Hoy: '+(hoy.rondas||0)+' ronda'+(hoy.rondas==1?'':'s')+' · '+(hoy.minutos||0)+' min · '+(hoy.pisos||0)+' piso'+(hoy.pisos==1?'':'s')+' activado'+(hoy.pisos==1?'':'s')+'</div>';
+  if(T.en_marcha) return '<div class="card" style="border-left:5px solid #16a34a"><b style="font-size:17px">🟢 Activando desde las '+esc(hora(T.desde))+'</b>'+resumen+
+    '<div class="acc"><button class="btn r" style="font-size:17px;padding:14px 20px" onclick="ronda(\'terminar\',this)">■ Termino</button></div></div>';
+  return '<div class="card"><b style="font-size:17px">🚗 ¿Sales a activar?</b><div class="mut">Pulsa al salir y pulsa «Termino» al acabar el último piso.</div>'+resumen+
+    '<div class="acc"><button class="btn" style="background:#16a34a;font-size:17px;padding:14px 20px" onclick="ronda(\'empezar\',this)">▶ Empiezo a activar</button></div></div>';
+}
+async function ronda(accion,b){
+  if(accion==="terminar"&&!confirmar(b.closest(".card"),"¿Has terminado de activar?"))return;
+  b.disabled=true;
+  try{ await rpc("rec_activar_turno",{p_accion:accion}); }catch(e){ alert2(b.closest(".card"),msgErr(e)); b.disabled=false; return; }
+  alertar(accion==="empezar"?"▶ Ronda empezada":"■ Ronda terminada");
+  cargarActivar();
 }
 function abrir(id){var e=document.getElementById(id);e.hidden=!e.hidden}
 async function activar(id,si){try{await rpc("rec_activado",{p_id:id,p_si:si});cargarActivar()}catch(e){alert2(document.getElementById("act"),msgErr(e))}}
