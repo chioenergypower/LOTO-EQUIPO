@@ -1,5 +1,5 @@
 -- 27 · Partes urgentes y apartado «🔧 Mantenimiento» en la app de limpieza (solo el técnico: jose_luis).
--- PROPUESTA · SIN APLICAR (06/12/2026). Ensayada entera en una transacción que se deshizo; en la base no hay nada de esto.
+-- APLICADO el 06/12/2026 con el OK de Chio («1 sí… pasa ya la aplicación de limpieza a real»). Migración partes_urgentes_mantenimiento_20261206.
 -- Regla: privado.reglas_proyecto, claves R-06.12-PARTES-URGENTES-FLUJO y R-06.12-PARTES-URGENTES-Y-VIGILAR-APPS.
 --
 -- Qué hace (todo detrás del interruptor ajustes.partes_urgentes_activo; con 'false' nada cambia):
@@ -206,7 +206,7 @@ begin
   piso := upper(coalesce(nullif(p.apartamento, ''), 'SIN PISO'));
   d := left(trim(p.descripcion), 120);
   arr := case when jsonb_typeof(p.notas) = 'array' then p.notas else '[]'::jsonb end;
-  -- Tarifa del técnico: ajuste partes_urgentes_tarifa; si no existe, la de limpieza. PENDIENTE de que Chio diga cómo se paga.
+  -- Tarifa del técnico: ajuste partes_urgentes_tarifa; si no existe, la de limpieza (Chio, 06/12: como su limpieza).
   tar := coalesce(nullif(privado._aj('partes_urgentes_tarifa', ''), '')::numeric, (select (valor #>> '{}')::numeric from ajustes where clave = 'tarifa_limpieza'), 9);
   if p_accion = 'voy' then
     perform _parte_parar(q.id) from partes q where q.inicio is not null
@@ -252,6 +252,6 @@ revoke all on function public.mant_partes(text), public.mant_responder(text, big
 grant execute on function public.mant_partes(text), public.mant_responder(text, bigint, text, text) to anon, authenticated, service_role;
 revoke all on function privado.parte_motivo_urgente(text, text, date), privado.partes_auto_urgente(), privado.partes_aviso_urgente(), privado.partes_urgentes_reloj() from public, anon, authenticated;
 
--- Al encender (con el OK de Chio):
+-- Encendido el 06/12/2026:
 --   update ajustes set valor = 'true' where clave = 'partes_urgentes_activo';
 --   select cron.schedule('partes-urgentes-reloj', '* * * * *', 'select privado.partes_urgentes_reloj();');
