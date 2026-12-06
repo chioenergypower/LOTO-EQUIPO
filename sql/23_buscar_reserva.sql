@@ -53,12 +53,13 @@ begin
     order by a.edificio, a.id) from apartamentos a left join apartamentos_ficha f on f.id=a.id),'[]'::jsonb);
 end $function$;
 
--- Compañeros a los que recepción puede escribir desde la app (solo nombre y puesto; nunca claves).
+-- Compañeros a los que recepción puede escribir desde la app (identificador, nombre y puesto; nunca claves).
+-- (El identificador se añadió con la migración rec_equipo_con_id_20261206: es el que usa su app para recibir mensajes.)
 create or replace function public.rec_equipo(p_k text)
 returns jsonb language plpgsql security definer set search_path to 'public' as $function$
 declare yo equipo;
 begin
   yo := _rec(p_k);
-  return coalesce((select jsonb_agg(jsonb_build_object('nombre', e.nombre, 'rol', e.rol, 'lider', e.lider) order by e.rol, e.nombre)
-                     from equipo e where e.activo and e.nombre <> yo.nombre), '[]'::jsonb);
+  return coalesce((select jsonb_agg(jsonb_build_object('id', e.id, 'nombre', e.nombre, 'rol', e.rol, 'lider', e.lider) order by e.rol, e.nombre)
+                     from equipo e where e.activo and e.id <> yo.id), '[]'::jsonb);
 end $function$;

@@ -139,7 +139,7 @@ body.pr #app{padding-bottom:28px}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-06-buscador";
+var APPV="2026-12-06-buscador2";
 async function verVersion(){try{var t=await (await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"})).text();var m=t.match(/var APPV="([^"]+)"/);if(m&&m[1]!==APPV){location.replace(location.pathname+"?v="+encodeURIComponent(m[1])+(/[?&]prueba(=|&|$)/.test(location.search)?"&prueba=1":"")+location.hash)}}catch(e){}}
 verVersion();setInterval(verVersion,120000);
 var D=null, tab="hoy", HIST=[];
@@ -448,7 +448,11 @@ async function responder(id){var t=document.getElementById("r"+id).value;if(!t.t
 function quitarNota(id,b){if(!confirmar(b.closest(".li"),"¿Quitarla de la lista?"))return;notaHecha(id)}
 async function notaHecha(id){try{await rpc("rec_nota_hecha",{p_id:id});cargar()}catch(e){}}
 async function nuevoParte(){var t=document.getElementById("pd").value.trim();if(!t)return;try{var n=await rpc("rec_parte",{p_apartamento:document.getElementById("pa").value,p_descripcion:t,p_urgente:document.getElementById("pu").checked});alert2(document.getElementById("app"),"✔ Parte #"+n+" creado y asignado a José.");cargar()}catch(e){alert2(document.getElementById("app"),msgErr(e))}}
-async function nuevoMensaje(){var t=document.getElementById("mt").value.trim();if(!t)return;try{var mp=document.getElementById("mp");await rpc("rec_mensaje",{p_para:mp?mp.value:"limpieza",p_apartamento:document.getElementById("ma").value,p_texto:t});alertar(mp&&mp.value!=="limpieza"?"✅ Enviado a "+mp.options[mp.selectedIndex].text.split(" · ")[0]:"✅ Enviado a limpieza");document.getElementById("mt").value="";cargar()}catch(e){alert2(document.getElementById("app"),msgErr(e))}}
+async function nuevoMensaje(){var t=document.getElementById("mt").value.trim();if(!t)return;try{var mp=document.getElementById("mp"),ap=document.getElementById("ma").value;
+  if(mp&&mp.value==="limpieza"){var L=(EQ||[]).filter(function(e){return e.rol==="limpieza"});if(!L.length){alertar("No he podido cargar la lista de compañeros. Reintenta.");return}
+    for(var i=0;i<L.length;i++)await rpc("rec_mensaje",{p_para:L[i].id,p_apartamento:ap,p_texto:t});alertar("✅ Enviado a "+L.length+" de limpieza")}
+  else{await rpc("rec_mensaje",{p_para:mp?mp.value:"limpieza",p_apartamento:ap,p_texto:t});alertar(mp?"✅ Enviado a "+mp.options[mp.selectedIndex].text.split(" · ")[0]:"✅ Enviado a limpieza")}
+  document.getElementById("mt").value="";cargar()}catch(e){alert2(document.getElementById("app"),msgErr(e))}}
 var REPO=[['Cafetera',20],['Secador',15],['Plancha',20],['Hervidor',12],['Tostadora',15],['Sartén',10],['Olla',12],['Vasos x6',5],['Cubiertos',8],['Platos',10],['Toalla baño',6],['Sábana',8],['Funda nórdica',15],['Almohada',5],['Bombilla',3],['Mando TV',10]];
 function reducir(file){return new Promise(function(ok,ko){var fr=new FileReader();fr.onerror=function(){ko(new Error('no_se_pudo_leer'))};fr.onload=function(){var im=new Image();im.onerror=function(){ko(new Error('foto_no_valida'))};im.onload=function(){var m=1280,w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,m/Math.max(w,h));var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',0.72))};im.src=fr.result};fr.readAsDataURL(file)})}
 async function cargarActivar(){
@@ -561,8 +565,8 @@ async function cargarEq(){ if(!EQ){try{EQ=await rpc("rec_equipo",{})}catch(e){EQ
 function pintarEq(){
   var b=document.getElementById("eqc"), m=document.getElementById("mp"); if(!b||!EQ)return;
   var ROL={limpieza:"🧹 Limpieza",mantenimiento:"🔧 Mantenimiento",recepcion:"🛎️ Recepción"}, L=EQ.filter(function(e){return e.nombre!=="Chio"});
-  if(m&&m.options.length<2)L.forEach(function(e){var o=document.createElement("option");o.value=slug(e.nombre);o.textContent=e.nombre+" · "+(ROL[e.rol]||e.rol).replace(/^\S+\s/,"");m.appendChild(o)});
-  b.innerHTML='<h2>👥 Compañeros</h2><div class="card">'+(L.map(function(e){return '<div class="li"><div style="min-width:0"><b>'+esc(e.nombre)+'</b><div class="mut">'+(ROL[e.rol]||esc(e.rol))+(e.lider?' · responsable':'')+'</div></div><button class="btn s" onclick="eqEscribir(\''+slug(e.nombre)+'\')">✉️ Escribirle</button></div>'}).join("")||'<span class="mut">Nadie</span>')+'</div>';
+  if(m&&m.options.length<2)L.forEach(function(e){var o=document.createElement("option");o.value=e.id;o.textContent=e.nombre+" · "+(ROL[e.rol]||e.rol).replace(/^\S+\s/,"");m.appendChild(o)});
+  b.innerHTML='<h2>👥 Compañeros</h2><div class="card">'+(L.map(function(e){return '<div class="li"><div style="min-width:0"><b>'+esc(e.nombre)+'</b><div class="mut">'+(ROL[e.rol]||esc(e.rol))+(e.lider?' · responsable':'')+'</div></div><button class="btn s" onclick="eqEscribir(\''+esc(e.id)+'\')">✉️ Escribirle</button></div>'}).join("")||'<span class="mut">Nadie</span>')+'</div>';
 }
 function eqEscribir(s){var m=document.getElementById("mp");if(!m)return;m.value=s;m.closest(".card").scrollIntoView({block:"center"});document.getElementById("mt").focus()}
 
