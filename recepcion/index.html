@@ -272,18 +272,21 @@ function elegir(ix,el){
   el.after(c); c.scrollIntoView({behavior:"smooth",block:"start"});
 }
 /* Reservas de recepción: estado, cómo va el pago (72 h + 8 h) y botón del comprobante. Solo en modo prueba por ahora. */
-var EST_RES={pendiente:"⏳ Pendiente de crear en ICNEA",creando:"⏳ Creándose en ICNEA…",creada:"✔ Creada en ICNEA · falta el pago","pago avisado":"💶 Comprobante recibido: apuntando el pago…",pagando:"💶 Comprobante recibido: apuntando el pago…",pagada:"💶 Pagada y cerrada",anulada:"✖ Anulada"};
+var EST_RES={pendiente:"⏳ Pendiente de crear en ICNEA",creando:"⏳ Creándose en ICNEA…",creada:"✔ Creada en ICNEA · falta el pago","pago avisado":"💶 Comprobante recibido: apuntando el pago…",pagando:"💶 Comprobante recibido: apuntando el pago…",pagada:"💶 Pagada y cerrada",cancelar:"⏰ Sin pago: cancelándose en ICNEA…",cancelando:"⏰ Sin pago: cancelándose en ICNEA…",anulada:"✖ Anulada"};
 function horasTxt(ms){var h=Math.abs(ms)/36e5;return h>=1?Math.round(h)+" h":Math.max(1,Math.round(h*60))+" min"}
 function tarjetaReserva(r){
   var sinPagar=["pendiente","creando","creada"].indexOf(r.estado)>=0, ok=r.estado==="pagada", pago="", boton="";
   if(sinPagar&&r.comprobante) pago='<div class="mut">💶 Comprobante recibido. La alarma de pago está parada.</div>';
   else if(sinPagar){
     var ahora=new Date(D.ahora).getTime(), q=new Date(r.vence).getTime()-ahora;
-    if(r.aviso72){var f=new Date(r.aviso72).getTime()+8*36e5-ahora; pago=f>0?'<div class="alert b" style="margin:6px 0">⏰ Plazo de 72 h vencido. Último aviso enviado: le quedan <b>'+horasTxt(f)+'</b> o se cancela.</div>':'<div class="alert b" style="margin:6px 0">🔴 Sin pagar después del último aviso: toca cancelar y abrir las fechas.</div>'}
+    if(r.aviso72){var f=new Date(r.aviso72).getTime()+8*36e5-ahora; pago=f>0?'<div class="alert b" style="margin:6px 0">⏰ Plazo de 72 h vencido. Último aviso enviado: le quedan <b>'+horasTxt(f)+'</b> o se cancela sola.</div>':'<div class="alert b" style="margin:6px 0">🔴 Sin pagar 8 h después del último aviso: el programa la cancela sola. Si no puede, os llega un mensaje.</div>'}
+    else if(r.aviso72_pedido) pago='<div class="alert b" style="margin:6px 0">⏰ Plazo de 72 h vencido. Claude le está enviando al cliente el último aviso; las 8 horas empiezan cuando se envíe.</div>';
     else pago=q>0?'<div class="mut" style="'+(q<24*36e5?'color:var(--warn)':'')+'">💶 Pago pendiente: le quedan <b>'+horasTxt(q)+'</b> de las 72 h.</div>':'<div class="alert b" style="margin:6px 0">⏰ Plazo de 72 h vencido hace '+horasTxt(q)+'.</div>';
     boton='<div id="cp_'+r.id+'" style="margin-top:8px"><button class="btn s" onclick="pedirComprobante('+r.id+')">💶 Ya he recibido el comprobante de pago</button></div>';
   }
-  return '<div class="card"><b>#'+r.id+' · '+esc(r.apartamento)+'</b> · '+fmt(r.llegada)+' → '+fmt(r.salida)+' · '+esc(r.nombre)+' · '+r.precio_total+' €'+(r.icnea_id?' <span class="mut">· ICNEA '+esc(r.icnea_id)+'</span>':'')+'<br><span class="tag '+(ok||r.estado==="creada"?"s-limpio":"s-limpiando")+'">'+(EST_RES[r.estado]||esc(r.estado))+'</span> <span class="mut">por '+esc(r.creado_por)+'</span>'+(r.error?'<div class="mut">'+esc(r.error)+'</div>':'')+pago+boton+'</div>';
+  else if(r.estado==="cancelar") boton='<div id="cp_'+r.id+'" style="margin-top:8px"><button class="btn s" onclick="pedirComprobante('+r.id+')">💶 Ya he recibido el comprobante de pago</button></div>';
+  var etq=r.estado==="anulada"&&/^CANCELADA SOLA/.test(r.error||"")?"✖ Cancelada sola por falta de pago":(EST_RES[r.estado]||esc(r.estado));
+  return '<div class="card"><b>#'+r.id+' · '+esc(r.apartamento)+'</b> · '+fmt(r.llegada)+' → '+fmt(r.salida)+' · '+esc(r.nombre)+' · '+r.precio_total+' €'+(r.icnea_id?' <span class="mut">· ICNEA '+esc(r.icnea_id)+'</span>':'')+'<br><span class="tag '+(ok||r.estado==="creada"?"s-limpio":"s-limpiando")+'">'+etq+'</span> <span class="mut">por '+esc(r.creado_por)+'</span>'+(r.error?'<div class="mut">'+esc(r.error)+'</div>':'')+pago+boton+'</div>';
 }
 function pedirComprobante(id){document.getElementById("cp_"+id).innerHTML='<div class="alert w" style="margin:0">¿Seguro que el cliente de la reserva <b>#'+id+'</b> te ha mandado el comprobante de pago? Se para la alarma y se da por pagada. <div class="acc"><button class="btn s" onclick="comprobante('+id+')">Sí, lo tengo</button> <button class="btn s" onclick="pintar()">No, cancelar</button></div></div>'}
 async function comprobante(id){var box=document.getElementById("cp_"+id);try{await rpc("rec_reserva_pago",{p_id:id});box.innerHTML='<div class="alert i" style="margin:0">✔ Apuntado. La alarma de pago queda parada.</div>';cargar()}catch(e){alert2(box,msgErr(e))}}
