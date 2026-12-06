@@ -214,15 +214,30 @@ function renderRef(){
     if(R.me_fui)h+='<div class="pend"><h4 style="font-size:14px">🚪 Avisaste de que te ibas a las '+esc(R.me_fui)+'. Recepción ya lo sabe.</h4></div>';
   }
   ie.innerHTML=hi;re.innerHTML=h;
+  if(D){try{renderShift();renderHoras()}catch(e){}}
+}
+// Parada y «volver a trabajar» (se encienden con el ajuste pausa_activa). Las horas descuentan el tiempo parado.
+function PA(){return!!(R&&D&&R.pausa_activa&&R.fecha===D.fecha)}
+function enPausa(){return PA()&&!!R.pausa&&!!D.jornada&&!D.jornada.fin}
+function jMin(){var j=D.jornada;if(!j)return 0;var m=mins(j.inicio,j.fin||null);if(R&&R.fecha===D.fecha){m-=(+R.pausa_min||0);if(R.pausa)m-=Math.max(0,mins(R.pausa.desde,j.fin||null))}return Math.max(0,m)}
+function renderShift(){
+  var j=D.jornada,s=$('shiftEl');
+  if(j&&j.fin)s.innerHTML='<div class="shift done"><h3 style="color:var(--mt)">Jornada terminada</h3><div class="tm">'+fm(jMin())+'</div><p style="font-size:12px;color:var(--mt);margin-top:4px">'+hm(j.inicio)+' → '+hm(j.fin)+'</p>'+(PA()?'<button class="sbtn" data-act="volver" style="margin-top:8px;padding:10px 22px">▶ Volver a trabajar</button>':'')+'</div>';
+  else if(j&&enPausa())s.innerHTML='<div class="shift" style="padding:12px;background:#92400e"><h3>⏸ En pausa desde las '+hm(R.pausa.desde)+'</h3><p style="font-size:13px;margin-top:2px">Este rato no cuenta.</p><button class="sbtn" data-act="seguir" style="margin-top:8px;font-size:17px;padding:13px 28px">▶ Seguir trabajando</button></div>';
+  else if(j)s.innerHTML='<div class="shift" style="padding:10px"><h3>⏰ Trabajando desde las '+hm(j.inicio)+' · <span id="sTm">'+fm(jMin())+'</span></h3>'+(PA()?'<button class="sbtn" data-act="parar" style="margin-top:6px;padding:9px 18px;margin-right:8px">⏸ Parar</button>':'')+'<button class="sbtn end" data-act="endshift" style="margin-top:6px;padding:9px 20px">🏁 Terminar jornada</button></div>';
+  else s.innerHTML='<div class="shift"><h3>Buenos días</h3><button class="sbtn" data-act="startshift" style="font-size:20px;padding:16px 34px">▶ Comenzar jornada</button></div>';
+}
+function renderHoras(){
+  var MES=(PA()&&R.mes)||D.mes;
+  var tot=MES.reduce(function(a,x){return a+x.minutos},0);
+  $('hTot').textContent=fm(tot);$('hEur').textContent=(tot/60*D.tarifa).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' € (a '+D.tarifa+' €/h)';
+  $('hDet').innerHTML=MES.length?MES.map(function(x){var p=x.fecha.split('-');return'<div class="hr"><span>'+(+p[2])+' de '+MON[+p[1]-1]+'</span><span>'+fm(x.minutos)+'</span></div>'}).join(''):'<p class="empty">Todavía no hay horas este mes.</p>';
 }
 function render(){
   var d=new Date(now());
   $('uName').textContent='¡Hola, '+D.yo.nombre+'!';
   $('uDate').textContent=DAY[d.getDay()]+' '+d.getDate()+' de '+MON[d.getMonth()];
-  var j=D.jornada,s=$('shiftEl');
-  if(j&&j.fin)s.innerHTML='<div class="shift done"><h3 style="color:var(--mt)">Jornada terminada</h3><div class="tm">'+fm(mins(j.inicio,j.fin))+'</div><p style="font-size:12px;color:var(--mt);margin-top:4px">'+hm(j.inicio)+' → '+hm(j.fin)+'</p></div>';
-  else if(j)s.innerHTML='<div class="shift" style="padding:10px"><h3>⏰ Trabajando desde las '+hm(j.inicio)+' · <span id="sTm">'+fm(mins(j.inicio))+'</span></h3><button class="sbtn end" data-act="endshift" style="margin-top:6px;padding:9px 20px">🏁 Terminar jornada</button></div>';
-  else s.innerHTML='<div class="shift"><h3>Buenos días</h3><button class="sbtn" data-act="startshift" style="font-size:20px;padding:16px 34px">▶ Comenzar jornada</button></div>';
+  var j=D.jornada;renderShift();
   var cm=[];D.tareas.forEach(function(t){(t.con||[]).forEach(function(n){if(cm.indexOf(n)<0)cm.push(n)})});
   $('uComp').innerHTML=D.tareas.length?(cm.length?'👥 Hoy trabajas con <b>'+esc(cm.join(' y '))+'</b>':'👤 Hoy trabajas <b>sola/solo</b>'):'';
   $('pendEl').innerHTML=D.llevar.length?'<div class="pend"><h4>⚠️ PENDIENTE DE LLEVAR</h4><ul>'+D.llevar.map(function(x){return'<li><span>'+esc(x.objeto)+' → <b>'+esc(x.apartamento)+'</b></span><button class="mini" data-act="llevado" data-id="'+x.id+'">Llevado ✅</button></li>'}).join('')+'</ul></div>':'';
@@ -247,9 +262,7 @@ function render(){
   $('repL').innerHTML=D.reposiciones.length?D.reposiciones.map(function(r){return'<li><span>'+esc(r.objeto)+(r.pendiente?' <span style="color:var(--wn)">(falta llevarlo)</span>':' <span style="color:var(--ok)">✅ repuesto</span>')+'</span><span class="tag">'+esc(r.apartamento)+'</span></li>'}).join(''):'<li style="color:var(--mt)">Sin reposiciones hoy.</li>';
   $('incL').innerHTML=D.incidencias.length?D.incidencias.map(function(i){return'<li><span>'+(i.urgente?'🔴 ':'')+esc(i.descripcion)+(i.nfotos?' · 📷 '+i.nfotos:'')+'</span><span class="tag">'+esc(i.apartamento)+'</span></li>'}).join(''):'<li style="color:var(--mt)">Sin incidencias hoy.</li>';
   $('danL').innerHTML=(D.danos||[]).length?D.danos.map(function(x){return'<li><span>'+esc(x.descripcion)+' · '+x.nfotos+' fotos'+(x.enviado?'':' <span style="color:var(--dn)">(sin enviar)</span>')+'</span><span class="tag">'+esc(x.apartamento)+'</span></li>'}).join(''):'<li style="color:var(--mt)">Ninguno hoy.</li>';
-  var tot=D.mes.reduce(function(a,x){return a+x.minutos},0);
-  $('hTot').textContent=fm(tot);$('hEur').textContent=(tot/60*D.tarifa).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' € (a '+D.tarifa+' €/h)';
-  $('hDet').innerHTML=D.mes.length?D.mes.map(function(x){var p=x.fecha.split('-');return'<div class="hr"><span>'+(+p[2])+' de '+MON[+p[1]-1]+'</span><span>'+fm(x.minutos)+'</span></div>'}).join(''):'<p class="empty">Todavía no hay horas este mes.</p>';
+  renderHoras();
   var nb=+D.sin_leer||0,bd=$('msgBadge');bd.hidden=!nb;bd.textContent=nb;
   renderCambio();
   renderMsg();
@@ -348,7 +361,7 @@ function card(t,bloq){
 setInterval(function(){
   if(!D)return;
   D.tareas.forEach(function(t){if(t.inicio&&!t.fin){var el=document.querySelector('[data-tick="'+t.id+'"]');if(el){var m=mins(t.inicio);el.textContent='⏱ '+fm(m);el.className='tdisp'+(m>t.minutos*1.5?' vslow':m>t.minutos*1.3?' slow':'')}}});
-  var s=$('sTm');if(s&&D.jornada&&!D.jornada.fin)s.textContent=fm(mins(D.jornada.inicio));
+  var s=$('sTm');if(s&&D.jornada&&!D.jornada.fin)s.textContent=fm(jMin());
 },15000);
 setInterval(function(){if(!MOD&&!BUSY&&document.visibilityState==='visible')load(true)},60000);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&!MOD)load(true)});
@@ -433,6 +446,7 @@ document.addEventListener('click',async function(e){
   var t=e.target.closest('[data-tab],[data-act]');if(!t)return;
   if(t.dataset.tab){['tHoy','tSem','tMat','tHrs','tMsg'].forEach(function(id){$(id).hidden=id!==t.dataset.tab});if(t.dataset.tab==='tSem')loadAg();if(t.dataset.tab==='tMsg'&&(+D.sin_leer||0)>0)rpc('mensajes_leidos').then(function(){load(true)}).catch(function(){});[].forEach.call(document.querySelectorAll('.nb'),function(b){b.classList.toggle('act',b===t)});window.scrollTo(0,0);return}
   var a=t.dataset.act,id=t.dataset.id,apt=t.dataset.apt;
+  if(enPausa()&&/^(start|startcierra|stop|finreq|camas|apagado)$/.test(a)){try{await rpc('jornada_pausa',{p_accion:'seguir'});R.pausa=null}catch(e3){}}
   if(a==='cambiook'){act('mensaje_leido',{p_id:+t.dataset.id},'✅ Leído');return}
   if(a==='close')closeModal();
   else if(a==='ver'){modal(card(tareaDe(id),!D.jornada||!!D.jornada.fin)+'<button class="blink" data-act="close">Cerrar</button>')}
@@ -445,6 +459,10 @@ document.addEventListener('click',async function(e){
   else if(a==='sollego')act('solo_respuesta',{p_resp:'llego'},'👍 Apuntado');
   else if(a==='solayuda'){if(BUSY)return;BUSY=true;$('sync').textContent='Enviando…';try{var rr=await rpc('solo_respuesta',{p_resp:'ayuda'});BUSY=false;toast(rr&&rr.ok?'🆘 '+rr.refuerzo+' va a ayudarte':'🆘 Avisado a Recepción: ahora no hay nadie libre');await load(true)}catch(e2){BUSY=false;$('sync').textContent='Sin enviar';toast('No se ha podido enviar. Avisa a Recepción.')}}
   else if(a==='endshift')endShiftFlow();
+  else if(a==='parar')act('jornada_pausa',{p_accion:'parar'},'⏸ En pausa. Este rato no cuenta.');
+  else if(a==='seguir')act('jornada_pausa',{p_accion:'seguir'},'▶ Seguimos');
+  else if(a==='volver')modal('<h3>▶ Volver a trabajar</h3><p style="text-align:center;margin-bottom:10px">¿Qué vas a hacer? El tiempo empieza a contar ahora y Recepción recibe el aviso.</p>'+[['⚡ Activar un piso','Activar un piso'],['🎒 Llevar algo (cuna, trona…)','Llevar algo'],['🔑 Llave / abrir la puerta','Llave o abrir la puerta'],['🧺 Lavadora','Lavadora'],['🧹 Seguir limpiando','Seguir limpiando'],['✏️ Otra cosa','Otra cosa']].map(function(x){return'<button class="bsub" style="padding:14px;margin-bottom:8px;font-size:15px" data-act="volverok" data-m="'+x[1]+'">'+x[0]+'</button>'}).join('')+'<button class="blink" data-act="close">Cancelar</button>');
+  else if(a==='volverok'){closeModal();act('jornada_pausa',{p_accion:'volver',p_motivo:t.dataset.m},'▶ En marcha. Recepción ya lo sabe.')}
   else if(a==='endok'){closeModal();act('jornada',{p_accion:'terminar'},'¡Gran trabajo hoy! 🎉')}
   else if(a==='start'&&!t.dataset.ok){var ab=D.tareas.filter(function(x){return x.inicio&&!x.fin&&x.id!==+id})[0];if(ab){modal('<h3 style="color:var(--wn)">⚠️ '+esc(ab.apartamento)+' sigue abierto</h3><p style="text-align:center;margin-bottom:12px">Lo empezaste y no le diste a <b>Terminado</b>. ¿Lo has terminado?</p><button class="bsub" style="padding:15px;margin-bottom:8px;background:var(--ok)" data-act="startcierra" data-ab="'+ab.id+'" data-id="'+id+'">✅ Sí, está terminado. Empiezo '+esc(tareaDe(id).apartamento)+'</button><button class="bsub" style="padding:15px;margin-bottom:8px" data-act="start" data-ok="1" data-id="'+id+'">⏸️ No, lo dejo a medias y empiezo este</button><button class="blink" data-act="close">Volver</button>');return}closeModal();act('tarea',{p_id:+id,p_accion:'empezar'},'⏱ En marcha')}
   else if(a==='startcierra'){closeModal();if(await act('tarea',{p_id:+t.dataset.ab,p_accion:'terminar'},'✅ Cerrado'))act('tarea',{p_id:+id,p_accion:'empezar'},'⏱ En marcha')}
