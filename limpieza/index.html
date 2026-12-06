@@ -121,6 +121,14 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 .cambio{background:#b91c1c;color:#fff;border-radius:10px;padding:10px 12px;font-weight:800;font-size:16px;margin:8px 0;line-height:1.35}
 .fila.cb{border:3px solid #b91c1c}
 .nb{position:relative}
+.manb{background:#991b1b;color:#fff;border-radius:16px;padding:14px;margin:0 0 12px}.manb h4{font-size:15px;margin-bottom:4px}.manb p{font-size:14px;margin-bottom:10px}
+.mrow{display:flex;gap:8px}.mrow button{flex:1;border:none;border-radius:12px;padding:14px 6px;font-size:16px;font-weight:800}
+.mcard{background:var(--card);border-radius:var(--r);padding:12px;box-shadow:var(--sh);margin:0 0 10px;border-left:5px solid var(--bd)}.mcard.urg{border-left-color:#dc2626}
+.mh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}.mh b{font-size:16px}.mh span{font-size:11px;color:var(--mt);white-space:nowrap}
+.mtag{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;margin:0 4px 4px 0;border:1px solid var(--bd)}.mtag.r{background:#dc2626;border-color:#dc2626;color:#fff}.mtag.g{background:var(--ok);border-color:var(--ok);color:#fff}
+.md{font-size:14px;margin:4px 0}.mc{font-size:13px;font-weight:600;margin:4px 0}.ml{font-size:11px;color:var(--mt);margin:2px 0 6px}
+.mbs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.mbt{border:1px solid var(--bd);background:none;color:inherit;border-radius:10px;padding:10px 4px;font-size:13px;font-weight:600}.mbt.ok{background:var(--ok);border-color:var(--ok);color:#fff}.mbt.no{color:#dc2626}
+.msec{font-size:13px;margin:14px 0 8px}.mdet summary{font-size:13px;font-weight:700;margin:14px 0 8px}
 .nbadge{position:absolute;top:0;right:calc(50% - 24px);background:#dc2626;color:#fff;border-radius:999px;font-size:11px;font-weight:800;min-width:18px;height:18px;line-height:18px;padding:0 5px}
 .msg.urg{border:2px solid #b91c1c}
 .msg{white-space:pre-line}
@@ -140,7 +148,7 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 <div id="app" hidden>
   <div class="bar"><div><h2 id="uName"></h2><div class="dt" id="uDate"></div><div id="uComp" style="font-size:15px;margin-top:4px"></div></div><span class="st" id="sync">Al día</span></div>
   <div class="tab" id="tHoy"><details class="guia" id="guiaEl"><summary>❓ Ayuda</summary><ol><li>Pulsa <b>Comenzar jornada</b>.</li><li>Haz el piso de <b>👉 EMPIEZA AQUÍ</b>: <b>Empiezo</b> al entrar, <b>Terminado</b> al salir.</li><li>La app te pone sola el siguiente.</li><li>Si algo está roto: <b>Avisar de algo</b>.</li></ol><p class="loc">🔒 Enlace solo tuyo.</p></details>
-<div id="iniEl"></div><div id="shiftEl"></div><div id="refEl"></div><div id="pendEl"></div><div id="resEl"></div><div id="aptEl"></div></div>
+<div id="manBan"></div><div id="iniEl"></div><div id="shiftEl"></div><div id="refEl"></div><div id="pendEl"></div><div id="resEl"></div><div id="aptEl"></div></div>
   <div class="tab" id="tSem" hidden><div id="agEl"><p class="empty">Cargando tu agenda…</p></div></div>
   <div class="tab" id="tMat" hidden>
     <div class="fc"><h3>✏️ Apuntar algo</h3><label class="lb" for="matT">1. ¿Qué es?</label><select class="fi" id="matT"><option value="almacen">🛒 Falta en el almacén (hay que comprar)</option><option value="repo">✅ REPONGO EN EL APARTAMENTO (ya lo he puesto)</option><option value="roto">🔧 Algo roto en un piso</option><option value="otro">💬 Otra cosa (aviso a Recepción)</option></select><label class="lb" for="matA">2. ¿En qué piso?</label><select class="fi" id="matA"><option value="">— Ninguno / almacén —</option></select><div id="matUW" hidden><label class="lb" for="matU">¿Es urgente?</label><select class="fi" id="matU"><option value="">— Elige —</option><option value="1">🔴 URGENTE: hay que arreglarlo hoy</option><option value="0">🟢 Puede esperar</option></select></div><label class="lb" for="matI">3. Escríbelo</label><input class="fi" id="matI" placeholder="Ejemplo: plato, lejía, enchufe roto…"><button class="bsub" data-act="addmat">Guardar</button></div>
@@ -152,12 +160,14 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
   <div class="tab" id="tHrs" hidden><div class="fc"><h3>Tus horas de este mes</h3><div class="htot" id="hTot"></div><div class="heur" id="hEur"></div><div id="hDet"></div></div></div>
   <div id="cambioEl" hidden role="alertdialog" aria-modal="true"></div>
   <div class="tab" id="tMsg" hidden><div class="fc"><h3>💬 Mensajes con Recepción</h3><button class="bsub" data-act="msg" data-apt="" style="margin-bottom:12px">✏️ Escribir a Recepción</button><div id="msgL"></div></div></div>
+  <div class="tab" id="tMan" hidden><div id="manEl"></div></div>
   <nav class="bnav">
     <button class="nb act" data-tab="tHoy"><span class="ni">🏠</span>Hoy</button>
     <button class="nb" data-tab="tSem"><span class="ni">📅</span>Agenda</button>
     <button class="nb" data-tab="tMat"><span class="ni">📦</span>Material</button>
     <button class="nb" data-tab="tHrs"><span class="ni">⏱️</span>Horas</button>
     <button class="nb" data-tab="tMsg"><span class="ni">💬</span>Mensajes<span class="nbadge" id="msgBadge" hidden></span></button>
+    <button class="nb" data-tab="tMan" id="nbMan" hidden><span class="ni">🔧</span>Mant.<span class="nbadge" id="manBadge" hidden></span></button>
   </nav>
 </div>
 <div id="modal" hidden></div>
@@ -166,7 +176,7 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 <script src="../api.js"></script>
 <script>
 "use strict";
-var D=null,OFF=0,BUSY=false,MOD=null,R=null;
+var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra']};
 var REPO=['Tostador','Cafetera','Secador','Sartén','Plato','Vaso','Tetera / hervidor','Tendedero'];
@@ -182,7 +192,7 @@ function gate(txt){$('app').hidden=true;$('gate').hidden=false;$('gateTxt').text
 
 async function load(silent){
   if(!lotoClave()){gate('Abre esta página con tu enlace personal. Si no lo tienes, pídeselo a Recepción.');return}
-  try{D=await rpc('mi_dia');OFF=new Date(D.ahora).getTime()-Date.now();$('gate').hidden=true;$('app').hidden=false;$('sync').textContent='Al día';render();cargaRef()}
+  try{D=await rpc('mi_dia');OFF=new Date(D.ahora).getTime()-Date.now();$('gate').hidden=true;$('app').hidden=false;$('sync').textContent='Al día';render();cargaRef();cargaMan()}
   catch(e){
     if(e.codigo==='enlace_no_valido'){lotoOlvidar();gate('Este enlace ya no es válido. Pide uno nuevo a Recepción.')}
     else if(!D)gate('No hay conexión. Comprueba la cobertura; la página volverá a intentarlo sola.');
@@ -232,6 +242,30 @@ function renderHoras(){
   var tot=MES.reduce(function(a,x){return a+x.minutos},0);
   $('hTot').textContent=fm(tot);$('hEur').textContent=(tot/60*D.tarifa).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' € (a '+D.tarifa+' €/h)';
   $('hDet').innerHTML=MES.length?MES.map(function(x){var p=x.fecha.split('-');return'<div class="hr"><span>'+(+p[2])+' de '+MON[+p[1]-1]+'</span><span>'+fm(x.minutos)+'</span></div>'}).join(''):'<p class="empty">Todavía no hay horas este mes.</p>';
+}
+// Apartado «Mantenimiento»: solo lo ve quien diga la base (mant_partes devuelve activo). Sin datos de huéspedes: piso, avería y fechas.
+async function cargaMan(){try{M=await rpc('mant_partes')}catch(e){return}renderMan()}
+function manDesde(ts){var m=mins(ts);return m<60?'hace '+Math.max(1,Math.round(m))+' min':m<1440?'hace '+Math.round(m/60)+' h':'hace '+Math.round(m/1440)+' días'}
+function manPiso(p){return esc(String(p.apartamento||'SIN PISO').toUpperCase())}
+function manDe(id){return M.partes.filter(function(p){return p.id===+id})[0]||{}}
+function manTags(p){return(p.urgente?'<span class="mtag r">🔴 Urgente</span>':'')+(p.en_curso?'<span class="mtag g">👍 Vas tú</span>':'')+(p.ocupado?'<span class="mtag">👥 Ocupado</span>':'')+(p.entra?'<span class="mtag">🧳 Entra '+esc(p.entra)+'</span>':'')+(p.compra?'<span class="mtag">🛒 Compra pedida</span>':'')+(p.respuesta==='no_puedo'&&!p.en_curso?'<span class="mtag">❌ Dijiste que no podías</span>':'')}
+function manCard(p){var b='';
+  if(!p.en_curso)b+='<button class="mbt ok" data-act="manvoy" data-id="'+p.id+'">👍 Voy</button>';
+  b+='<button class="mbt" data-act="manok" data-id="'+p.id+'">✅ Arreglado</button><button class="mbt" data-act="mancomp" data-id="'+p.id+'">🛒 Hay que comprar algo</button>';
+  if(p.en_curso||(p.urgente&&p.respuesta!=='no_puedo'))b+='<button class="mbt no" data-act="mannop" data-id="'+p.id+'">❌ No puedo ahora</button>';
+  return'<div class="mcard'+(p.urgente?' urg':'')+'"><div class="mh"><b>'+manPiso(p)+'</b><span>'+manDesde(p.creado)+'</span></div><div>'+manTags(p)+'</div><p class="md">'+esc(p.descripcion)+'</p>'+(p.compra?'<p class="mc">'+esc(p.compra)+'</p>':'')+'<p class="ml">'+esc([p.edificio,p.planta,p.puerta].filter(function(x){return x!=null&&x!==''}).join(' · '))+(p.reporta?' · avisó '+esc(p.reporta):'')+'</p>'+(+p.nfotos?'<button class="blink" style="text-align:left;padding:4px 0" data-act="manfot" data-id="'+p.id+'">📷 Ver fotos ('+p.nfotos+')</button>':'')+'<div class="mbs">'+b+'</div></div>'}
+function renderMan(){
+  var on=!!(M&&M.activo);$('nbMan').hidden=!on;
+  if(!on){$('manBan').innerHTML='';$('manEl').innerHTML='';return}
+  var P=M.partes,pend=P.filter(function(p){return p.urgente&&p.aviso&&!p.respuesta&&!p.en_curso}),bd=$('manBadge');bd.hidden=!pend.length;bd.textContent=pend.length;
+  $('manBan').innerHTML=pend.map(function(p){return'<div class="manb"><h4>🔴 PARTE URGENTE · '+manPiso(p)+'</h4><p>'+esc(p.descripcion)+'</p><div class="mrow"><button style="background:#16a34a;color:#fff" data-act="manvoy" data-id="'+p.id+'">👍 Voy</button><button style="background:#fff;color:#991b1b" data-act="mannop" data-id="'+p.id+'">❌ No puedo ahora</button></div></div>'}).join('');
+  var mios=P.filter(function(p){return p.en_curso}),urg=P.filter(function(p){return p.urgente&&!p.en_curso}),resto=P.filter(function(p){return!p.urgente&&!p.en_curso}).reverse();
+  var dt=$('manEl').querySelector('details'),ab=dt?dt.open:resto.length<=8;
+  var h='<div class="fc"><h3>🔧 Mantenimiento</h3><p style="font-size:13px;color:var(--mt);margin-bottom:10px">'+P.length+' partes abiertos · '+(urg.length+mios.filter(function(p){return p.urgente}).length)+' urgentes</p><button class="bsub" data-act="mannew">➕ Nuevo parte</button></div>';
+  if(mios.length)h+='<h4 class="msec">👍 Vas tú ('+mios.length+')</h4>'+mios.map(manCard).join('');
+  h+='<h4 class="msec">🔴 Urgentes ('+urg.length+')</h4>'+(urg.length?urg.map(manCard).join(''):'<p class="empty">Ninguno 👍</p>');
+  h+='<details class="mdet"'+(ab?' open':'')+'><summary>Los demás ('+resto.length+')</summary>'+resto.map(manCard).join('')+'</details>';
+  $('manEl').innerHTML=h;
 }
 function render(){
   var d=new Date(now());
@@ -444,7 +478,7 @@ document.addEventListener('change',function(e){
 document.addEventListener('change',function(e){if(e.target&&e.target.id==='matT')$('matUW').hidden=e.target.value!=='roto'});
 document.addEventListener('click',async function(e){
   var t=e.target.closest('[data-tab],[data-act]');if(!t)return;
-  if(t.dataset.tab){['tHoy','tSem','tMat','tHrs','tMsg'].forEach(function(id){$(id).hidden=id!==t.dataset.tab});if(t.dataset.tab==='tSem')loadAg();if(t.dataset.tab==='tMsg'&&(+D.sin_leer||0)>0)rpc('mensajes_leidos').then(function(){load(true)}).catch(function(){});[].forEach.call(document.querySelectorAll('.nb'),function(b){b.classList.toggle('act',b===t)});window.scrollTo(0,0);return}
+  if(t.dataset.tab){['tHoy','tSem','tMat','tHrs','tMsg','tMan'].forEach(function(id){$(id).hidden=id!==t.dataset.tab});if(t.dataset.tab==='tSem')loadAg();if(t.dataset.tab==='tMsg'&&(+D.sin_leer||0)>0)rpc('mensajes_leidos').then(function(){load(true)}).catch(function(){});[].forEach.call(document.querySelectorAll('.nb'),function(b){b.classList.toggle('act',b===t)});window.scrollTo(0,0);return}
   var a=t.dataset.act,id=t.dataset.id,apt=t.dataset.apt;
   if(enPausa()&&/^(start|startcierra|stop|finreq|camas|apagado)$/.test(a)){try{await rpc('jornada_pausa',{p_accion:'seguir'});R.pausa=null}catch(e3){}}
   if(a==='cambiook'){act('mensaje_leido',{p_id:+t.dataset.id},'✅ Leído');return}
@@ -459,6 +493,24 @@ document.addEventListener('click',async function(e){
   else if(a==='sollego')act('solo_respuesta',{p_resp:'llego'},'👍 Apuntado');
   else if(a==='solayuda'){if(BUSY)return;BUSY=true;$('sync').textContent='Enviando…';try{var rr=await rpc('solo_respuesta',{p_resp:'ayuda'});BUSY=false;toast(rr&&rr.ok?'🆘 '+rr.refuerzo+' va a ayudarte':'🆘 Avisado a Recepción: ahora no hay nadie libre');await load(true)}catch(e2){BUSY=false;$('sync').textContent='Sin enviar';toast('No se ha podido enviar. Avisa a Recepción.')}}
   else if(a==='endshift')endShiftFlow();
+  else if(a==='manvoy')act('mant_responder',{p_id:+id,p_accion:'voy'},'👍 Apuntado. Recepción ya lo sabe.');
+  else if(a==='mannop')act('mant_responder',{p_id:+id,p_accion:'no_puedo'},'❌ Avisado a Recepción.');
+  else if(a==='manok')modal('<h3>✅ Arreglado · '+manPiso(manDe(id))+'</h3><label class="lb" for="mNota">¿Qué has hecho? (corto)</label><textarea class="fi" id="mNota" rows="2" placeholder="Ejemplo: cambiado el enchufe"></textarea>'+fotoInput('mFot','📷 Foto de cómo queda (si quieres)',true)+'<button class="bsub" data-act="manokok" data-id="'+id+'">Guardar: está arreglado</button><button class="blink" data-act="close">Cancelar</button>');
+  else if(a==='manokok'){var nt=$('mNota').value.trim(),ff=filesDe('mFot');closeModal();
+    if(BUSY)return;BUSY=true;$('sync').textContent='Guardando…';
+    try{for(var q=0;q<ff.length&&q<10;q++){toast('📷 Subiendo foto '+(q+1)+' de '+ff.length+'…');await rpc('parte_foto',{p_id:+id,p_datos:await reducir(ff[q])})}
+      await rpc('mant_responder',{p_id:+id,p_accion:'arreglado',p_texto:nt});BUSY=false;toast('✅ Parte cerrado. Recepción ya lo sabe.');await load(true)}
+    catch(er){BUSY=false;$('sync').textContent='Sin guardar';toast(er.codigo==='sin_conexion'?'No se ha guardado: no hay conexión. Vuelve a intentarlo.':'No se ha podido guardar. Avisa a Recepción.')}}
+  else if(a==='mancomp')modal('<h3>🛒 Hay que comprar · '+manPiso(manDe(id))+'</h3><label class="lb" for="mComp">¿Qué hace falta? Modelo y medida</label><textarea class="fi" id="mComp" rows="3" placeholder="Ejemplo: nevera bajo encimera, 55 cm de ancho"></textarea><p style="font-size:12px;color:var(--mt);margin:6px 0 10px">La compra la hace Chio. Recepción recibe el aviso.</p><button class="bsub" data-act="mancompok" data-id="'+id+'">Enviar</button><button class="blink" data-act="close">Cancelar</button>');
+  else if(a==='mancompok'){var tx=$('mComp').value.trim();if(!tx){toast('Escribe qué hace falta');return}closeModal();act('mant_responder',{p_id:+id,p_accion:'comprar',p_texto:tx},'🛒 Enviado. La compra la hace Chio.')}
+  else if(a==='manfot'){try{var fo=await rpc('parte_fotos',{p_id:+id});modal('<h3>📷 Fotos · '+manPiso(manDe(id))+'</h3>'+(fo.length?fo.map(function(f){return'<img src="'+esc(f.datos)+'" alt="" style="width:100%;border-radius:10px;margin-bottom:8px">'}).join(''):'<p class="empty">Sin fotos</p>')+'<button class="blink" data-act="close">Cerrar</button>')}catch(er){toast('No se han podido cargar las fotos')}}
+  else if(a==='mannew')modal('<h3>➕ Nuevo parte</h3><label class="lb" for="mApt">Piso</label><select class="fi" id="mApt"><option value="">— Elige —</option>'+M.apartamentos.map(function(x){return'<option>'+esc(x)+'</option>'}).join('')+'</select><label class="lb" for="mDesc">¿Qué está roto o no funciona?</label><textarea class="fi" id="mDesc" rows="3"></textarea><label class="lb" for="mUrg">¿Es urgente?</label><select class="fi" id="mUrg"><option value="">— Elige —</option><option value="1">🔴 URGENTE</option><option value="0">🟢 Puede esperar</option></select>'+fotoInput('mFot','📷 Fotos',true)+'<button class="bsub" data-act="mannewok">Crear parte</button><button class="blink" data-act="close">Cancelar</button>');
+  else if(a==='mannewok'){var ap=$('mApt').value,de=$('mDesc').value.trim(),ur=$('mUrg').value==='1',fn=filesDe('mFot');if(!ap){toast('Elige el piso');return}if(!de){toast('Describe el problema');return}if($('mUrg').value===''){toast('Elige si es URGENTE o puede esperar');return}closeModal();
+    if(BUSY)return;BUSY=true;$('sync').textContent='Guardando…';
+    try{var np=await rpc('incidencia_v2',{p_apartamento:ap,p_descripcion:de,p_urgente:ur});
+      for(var w=0;w<fn.length&&w<10;w++){toast('📷 Subiendo foto '+(w+1)+' de '+fn.length+'…');await rpc('parte_foto',{p_id:np,p_datos:await reducir(fn[w])})}
+      BUSY=false;toast('🔧 Parte creado');await load(true)}
+    catch(er){BUSY=false;$('sync').textContent='Sin guardar';toast(er.codigo==='sin_conexion'?'No se ha guardado: no hay conexión. Vuelve a intentarlo.':'No se ha podido guardar. Avisa a Recepción.')}}
   else if(a==='parar')act('jornada_pausa',{p_accion:'parar'},'⏸ En pausa. Este rato no cuenta.');
   else if(a==='seguir')act('jornada_pausa',{p_accion:'seguir'},'▶ Seguimos');
   else if(a==='volver')modal('<h3>▶ Volver a trabajar</h3><p style="text-align:center;margin-bottom:10px">¿Qué vas a hacer? El tiempo empieza a contar ahora y Recepción recibe el aviso.</p>'+[['⚡ Activar un piso','Activar un piso'],['🎒 Llevar algo (cuna, trona…)','Llevar algo'],['🔑 Llave / abrir la puerta','Llave o abrir la puerta'],['🧺 Lavadora','Lavadora'],['🧹 Seguir limpiando','Seguir limpiando'],['✏️ Otra cosa','Otra cosa']].map(function(x){return'<button class="bsub" style="padding:14px;margin-bottom:8px;font-size:15px" data-act="volverok" data-m="'+x[1]+'">'+x[0]+'</button>'}).join('')+'<button class="blink" data-act="close">Cancelar</button>');
@@ -488,7 +540,7 @@ document.addEventListener('click',async function(e){
     if(BUSY)return;BUSY=true;$('sync').textContent='Guardando…';
     try{var pid=await rpc('incidencia_v2',{p_apartamento:apt,p_descripcion:d,p_urgente:u});
       for(var i=0;i<fs.length&&i<10;i++){toast('📷 Subiendo foto '+(i+1)+' de '+fs.length+'…');await rpc('parte_foto',{p_id:pid,p_datos:await reducir(fs[i])})}
-      BUSY=false;toast(u?'🔴 Urgente enviado. Avisamos a José y te decimos si va.':'🔧 Enviado a mantenimiento');await load(true)}
+      BUSY=false;toast(u?'🔴 Urgente enviado. Avisamos a mantenimiento y te decimos si va.':'🔧 Enviado a mantenimiento');await load(true)}
     catch(er){BUSY=false;$('sync').textContent='Sin guardar';toast(er.codigo==='sin_conexion'?'No se ha guardado: no hay conexión. Vuelve a intentarlo.':'No se ha podido guardar. Avisa a Recepción.')}}
   else if(a==='dano')modal('<h3>⚠️ Daños del cliente · '+esc(apt)+'</h3><p style="font-size:13px;margin-bottom:8px">Para reclamar a Booking o Airbnb cuando el cliente ha roto algo o ha usado mal el apartamento. <b>Mínimo 4 fotos</b>: de cerca y de lejos.</p><label class="lb" for="dPla">¿Por dónde reservó? (si no lo sabes, «No lo sé»)</label><select class="fi" id="dPla">'+PLAT.map(function(x){return'<option>'+x+'</option>'}).join('')+'</select><label class="lb" for="dDesc">¿Qué ha pasado?</label><textarea class="fi" id="dDesc" rows="3" placeholder="Ejemplo: sofá manchado de vino y lámpara rota"></textarea>'+fotoInput('dFot','📷 Fotos de los daños (mínimo 4) · <span id="dFotN">0 fotos</span>',true)+'<button class="bsub" data-act="danook" data-apt="'+esc(apt)+'" style="background:#7f1d1d">Enviar URGENTE a Recepción</button><button class="blink" data-act="close">Cancelar</button>');
   else if(a==='danook'){var dd=$('dDesc').value.trim(),pl=$('dPla').value,df=filesDe('dFot');if(!dd){toast('Escribe qué ha pasado');return}if(df.length<4){toast('Faltan fotos: mínimo 4 (llevas '+df.length+')');return}closeModal();
