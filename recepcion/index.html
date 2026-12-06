@@ -169,7 +169,7 @@ nav button.neon{border-color:#ff2fd0;font-weight:700}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-07-sofa";
+var APPV="2026-12-07-compra";
 /* Versión nueva: la app NO se recarga mientras haya algo abierto o a medio escribir (el chat, unas instrucciones, un formulario).
    Espera a que esté libre; mientras, sale un aviso arriba para actualizar a mano. */
 var VNUEVA="", ULT_TOQUE=0, ULT_CARGA=0, SIN_CON=false, VOLV=false;
@@ -216,7 +216,7 @@ try{var _tg=JSON.parse(sessionStorage.getItem("loto_tab")||"null");sessionStorag
 var ENSAYO=/[?&]prueba(=|&|$)/.test(location.search); /* ensayo (?prueba=1): habla con el asistente de prueba, que no envía ni guarda nada, y deja entrar con código */
 var PRUEBA=true; /* lo nuevo (agenda, buscador, chat, fichas…) ya es para todos: OK de Chio, 06/12/2026 */
 var NOMBRES={limpio:"🟢 Limpio",listo_para_entrar:"🟢 Listo · entra hoy",libre:"⚪ Libre",ocupado:"🔵 Ocupado",por_limpiar:"🔴 Por limpiar",limpiando:"🟠 Limpiando",bloqueado:"⛔ Cerrado"};
-var ERR={enlace_no_valido:"Tu enlace no es válido. Pide uno nuevo a Chio.",solo_recepcion:"Este enlace no es de recepción.",falta_email:"🔴 Sin email no hay reserva.",faltan_datos:"Faltan nombre o teléfono.",fechas_no_validas:"Revisa las fechas.",supera_plazas:"🔴 Supera las plazas de la Junta de ese piso.",no_disponible:"🔴 Ese piso ya no está libre en esas fechas.",sin_conexion:"Sin conexión. Reintenta.",no_se_puede:"Esa reserva ya está pagada o anulada, o no se puede marcar."};
+var ERR={enlace_no_valido:"Tu enlace no es válido. Pide uno nuevo a Chio.",solo_recepcion:"Este enlace no es de recepción.",falta_email:"🔴 Sin email no hay reserva.",faltan_datos:"Faltan nombre o teléfono.",fechas_no_validas:"Revisa las fechas.",supera_plazas:"🔴 Supera las plazas de la Junta de ese piso.",no_disponible:"🔴 Ese piso ya no está libre en esas fechas.",sin_conexion:"Sin conexión. Reintenta.",no_se_puede:"Esa reserva ya está pagada o anulada, o no se puede marcar.",material_no_existe:"Eso ya estaba marcado como comprado.",falta_texto:"Escribe qué hay que comprar."};
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function fmt(d){if(!d)return"";var x=new Date(d);return x.toLocaleDateString("es-ES",{weekday:"short",day:"numeric",month:"short"})}
 function hora(d){return d?new Date(d).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}):""}
@@ -424,6 +424,7 @@ function pintar(){
     if(PRUEBA){
       h+='<div class="avisos ag2" onclick="ir(\'mensajes\')"><span>✉️ Para escribir a un compañero o ver lo que os han escrito: pestaña 💬 Mensajes'+(MSN?' · <span class="nvo">'+MSN+(MSN>1?' nuevos':' nuevo')+'</span>':'')+'</span><span>Abrir ›</span></div>';
       h+='<details class="card"><summary><b>🔧 Partes de mantenimiento abiertos ('+D.partes.length+')</b></summary>'+(D.partes.map(function(p){return '<div class="li"><div style="min-width:0">'+(p.urgente?'🔴 ':'')+'<b>'+esc(p.apartamento)+'</b> · '+esc(p.estado)+' · <span class="mut">'+fmt(p.creado)+'</span><div class="clip" onclick="this.classList.toggle(\'abierta\')">'+esc(p.descripcion)+'</div></div></div>'}).join("")||'<div class="mut">Ninguno</div>')+'</details>';
+      h+='<div class="card" id="compra">'+compraHtml()+'</div>';
     } else {
     h+='<h2>Partes abiertos</h2>'+(D.partes.map(function(p){return '<div class="card">'+(p.urgente?'🔴 ':'')+'<b>'+esc(p.apartamento)+'</b> · '+esc(p.estado)+' · <span class="mut">'+fmt(p.creado)+'</span><div>'+esc(p.descripcion)+'</div></div>'}).join("")||'<div class="mut">Ninguno</div>');
     h+='<h2>Mensajes del equipo (3 días)</h2><div class="card">'+(D.mensajes_equipo.map(function(m){return '<div class="li"><div><b>'+esc(m.de)+'</b>'+(m.apartamento?' · '+esc(m.apartamento):'')+'<div>'+esc(m.texto)+'</div></div><span class="mut">'+hora(m.ts)+'</span></div>'}).join("")||'<span class="mut">Sin mensajes</span>')+'</div>';
@@ -435,7 +436,28 @@ function pintar(){
     else h+='<div class="alert w">🟠 Recomendar SIEMPRE traer cadenas (tela o hierro). Con nevadas la Guardia Civil no deja subir sin cadenas, aunque lleven neumáticos de invierno. Nosotros no salimos a ayudar en carretera.</div><button class="btn" onclick="preguntar(\'Dame el parte de nieve y el estado de la carretera de hoy\')">Pedir parte al asistente</button>';
   }
   a.innerHTML=h;
+  if(tab==="equipo"&&PRUEBA)cargarCompra();
 }
+/* ---- 🛒 Lista de la compra: lo que apunta Limpieza y lo que no había al ir a reponer ---- */
+var CP=null, CP_ERR="";
+function compraHtml(){
+  var h='<b>🛒 Lista de la compra</b>';
+  if(CP_ERR) return h+'<div class="alert b">'+esc(CP_ERR)+'</div>';
+  if(!CP) return h+'<div class="mut">Cargando…</div>';
+  var jefa=!!(D&&D.yo&&D.yo.id==="chio"); /* «Comprado» solo lo marca quien compra; Recepción solo ve la lista y apunta */
+  var ic={Amazon:"📦 Amazon · cosas de la casa",Carrefour:"🧴 Carrefour · productos de limpieza",Otros:"🛍️ Otros"};
+  if(!CP.compra.length) h+='<div class="mut">No hay nada pendiente de comprar.</div>';
+  ["Amazon","Carrefour","Otros"].forEach(function(t){var L=CP.compra.filter(function(m){return m.tienda===t});if(!L.length)return;
+    h+='<div class="mut" style="margin-top:10px"><b>'+ic[t]+' ('+L.length+')</b></div>'+L.map(function(m){return '<div class="li"><div style="min-width:0"><b>'+esc(m.texto)+'</b><div class="mut">'+esc(m.persona||"")+' · '+fmt(m.creado)+'</div></div>'+(jefa?'<button class="btn s" style="white-space:nowrap;align-self:center" onclick="compraHecha('+m.id+',this)">✅ Comprado</button>':'')+'</div>'}).join("")});
+  var ll=CP.llevar.filter(function(x){return !x.compra});
+  if(ll.length) h+='<div class="mut" style="margin-top:10px"><b>🕐 Pendiente de llevar al piso ('+ll.length+')</b></div>'+ll.map(function(x){return '<div class="li"><div style="min-width:0"><b>'+esc(x.objeto)+'</b> → '+esc(x.apartamento||"")+'<div class="mut">'+esc(x.persona||"")+' · '+fmt(x.creado)+'</div></div></div>'}).join("");
+  h+='<label style="margin-top:10px">Apuntar algo para comprar</label><input id="cpn" placeholder="Ej.: bolsas de basura, tostadora para Iris…"><div style="margin-top:8px"><button class="btn" onclick="compraNueva()">Apuntar</button></div>';
+  return h;
+}
+function pintarCompra(){var b=document.getElementById("compra");if(b)b.innerHTML=compraHtml()}
+async function cargarCompra(){try{CP=await rpc("rec_compra",{});CP_ERR=""}catch(e){CP_ERR=msgErr(e)} pintarCompra()}
+async function compraHecha(id,b){if(b)b.disabled=true;try{await rpc("rec_compra_hecha",{p_id:id});alertar("✅ Comprado. Sale de la lista.")}catch(e){alertar(msgErr(e))} cargarCompra()}
+async function compraNueva(){var i=document.getElementById("cpn"),v=i?i.value.trim():"";if(!v)return;try{await rpc("rec_compra_nueva",{p_texto:v});alertar("🛒 Apuntado en la lista de la compra")}catch(e){alertar(msgErr(e));return} cargarCompra()}
 /* ---- 06/12 (modo prueba): avisos cortos con botón, hoja de avisos y fichas de apartamento ---- */
 var HOJA=false, IDIOMA_OK=true, IDIOMAS=[["es","Español"],["en","Inglés"],["fr","Francés"],["de","Alemán"],["it","Italiano"],["pt","Portugués"],["nl","Neerlandés"]];
 function esMia(n){return !n.hecho&&(!!n.respuesta||!/^(Claude|Chio|Ale)$/.test(n.para||""))}
