@@ -105,7 +105,7 @@ a{color:var(--acc)}
 <script src="../api.js"></script>
 <script>
 var APPV="2026-12-05-ronda";
-async function verVersion(){try{var t=await (await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"})).text();var m=t.match(/var APPV="([^"]+)"/);if(m&&m[1]!==APPV){location.replace(location.pathname+"?v="+encodeURIComponent(m[1])+location.hash)}}catch(e){}}
+async function verVersion(){try{var t=await (await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"})).text();var m=t.match(/var APPV="([^"]+)"/);if(m&&m[1]!==APPV){location.replace(location.pathname+"?v="+encodeURIComponent(m[1])+(/[?&]prueba(=|&|$)/.test(location.search)?"&prueba=1":"")+location.hash)}}catch(e){}}
 verVersion();setInterval(verVersion,120000);
 var D=null, tab="hoy", HIST=[];
 var PRUEBA=/[?&]prueba(=|&|$)/.test(location.search); /* modo prueba: lo nuevo solo se ve con ?prueba=1 hasta el OK de Chio */
@@ -118,7 +118,11 @@ function msgErr(e){return ERR[e.codigo]||e.message||"Error"}
 
 async function cargar(auto){
   try{ D=await rpc("rec_panel",{p_fecha:null}); try{LLEG=await rpc("rec_llegados",{})}catch(e){LLEG={}} }
-  catch(e){ document.getElementById("app").innerHTML='<div class="alert b">'+esc(msgErr(e))+'</div>'; return; }
+  catch(e){ document.getElementById("app").innerHTML='<div class="alert b">'+esc(lotoClave()?msgErr(e):"🔑 En este navegador no está tu enlace personal. Abre la app con tu enlace de siempre (el que usas cada día)."+(PRUEBA?" Una vez dentro, pulsa «🧪 Modo prueba» arriba del todo.":""))+'</div>'; return; }
+  /* Solo Chio: entrar y salir del modo prueba con un toque, sin escribir nada en la dirección. */
+  if(D.yo&&D.yo.nombre==="Chio"&&!document.getElementById("lnkPrueba")){var lp=document.createElement("a");lp.id="lnkPrueba";lp.style.cssText="display:block;margin:6px 0;padding:8px 10px;border:2px dashed #e67e22;border-radius:10px;color:#b85c00;font-weight:600;text-decoration:none;text-align:center";
+    lp.textContent=PRUEBA?"🧪 Estás en MODO PRUEBA · toca aquí para salir":"🧪 Modo prueba (asistente nuevo) · toca aquí para entrar";lp.href=location.pathname+(PRUEBA?"":"?prueba=1")+location.hash;
+    var ap=document.getElementById("app");ap.parentNode.insertBefore(lp,ap)}
   var vieja=D.ultima_sync&&(Date.now()-new Date(D.ultima_sync))>864e5;
   document.getElementById("sub").textContent="Hola "+D.yo.nombre+" · "+fmt(D.fecha)+" · ICNEA sincronizado "+(D.ultima_sync?fmt(D.ultima_sync)+" "+hora(D.ultima_sync):"—")+(vieja?" ⚠️":"");
   if(auto){var ae=document.activeElement; if(tab==="reservas"||tab==="traspaso"||tab==="equipo"||tab==="activar"||(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))return;}
@@ -371,14 +375,16 @@ document.getElementById("tabs").onclick=function(e){if(e.target.dataset.t)ir(e.t
 var chat=document.getElementById("chat"), log=document.getElementById("log");
 /* Con ?prueba=1 en la dirección, el chat habla con el asistente NUEVO en modo prueba (para que Chio lo pruebe antes de pasarlo a todos). */
 var ASIS=/[?&]prueba(=|&|$)/.test(location.search)?"recepcion-asistente-prueba":"recepcion-asistente";
+var SIN_ENLACE="🔑 En este navegador no está tu enlace personal, por eso no puedo responderte. Abre la app con tu enlace de siempre (el que usas cada día)"+(PRUEBA?" y, una vez dentro, pulsa «🧪 Modo prueba» arriba del todo.":".");
 document.getElementById("fab").onclick=function(){chat.hidden=!chat.hidden; if(!chat.hidden)document.getElementById("q").focus()};
 function burbuja(t,cls){var d=document.createElement("div");d.className="m "+cls;d.textContent=t;log.appendChild(d);log.scrollTop=1e9;return d}
 async function preguntar(t){
   if(!t)return; chat.hidden=false; burbuja(t,"u"); var w=burbuja("…","a");
+  if(!lotoClave()){w.textContent=SIN_ENLACE;return}
   try{
     var r=await fetch(LOTO.url+"/functions/v1/"+ASIS,{method:"POST",headers:{"Content-Type":"application/json",apikey:LOTO.anon,Authorization:"Bearer "+LOTO.anon},body:JSON.stringify({k:lotoClave(),pregunta:t,historial:HIST})});
     var j=await r.json();
-    if(j.error){w.textContent=ERR[j.error]||("Error: "+j.error);return}
+    if(j.error){w.textContent=j.error==="faltan_datos"?SIN_ENLACE:(ERR[j.error]||("Error: "+j.error));return}
     w.innerHTML=esc(j.respuesta||"(sin respuesta)").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/^#+ ?/gm,""); HIST.push({pregunta:t,respuesta:j.respuesta}); HIST=HIST.slice(-6);
     (j.propuestas||[]).forEach(function(p){var c=document.createElement("div");c.className="m a";c.style.maxWidth="100%";c.innerHTML="<b>📝 Revisa y confirma la reserva</b>"+formReserva(p);log.appendChild(c);log.scrollTop=1e9});
   }catch(e){w.textContent="Sin conexión con el asistente. Reintenta."}
