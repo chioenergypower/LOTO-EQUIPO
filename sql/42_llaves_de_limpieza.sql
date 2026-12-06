@@ -41,20 +41,23 @@ end $t$;
 -- Marcar llaves como dejadas en su sitio. Solo las de mis pisos de hoy o las que dicen que tengo yo.
 create or replace function public.llaves_dejar(p_k text, p_apts text[]) returns int
 language plpgsql security definer set search_path to 'public' as $f$
-declare yo equipo; h date := _hoy(); a text; n int := 0;
+declare yo equipo; h date := _hoy(); a text; n int := 0; v_perdida boolean;
 begin
   yo := _quien(p_k);
   foreach a in array coalesce(p_apts, '{}') loop
     continue when not (exists (select 1 from tareas_limpieza t where t.fecha = h and t.apartamento = a and (yo.id = any(t.personas) or yo.id = any(t.solo_camas)))
                     or exists (select 1 from llaves_limpieza l where l.fecha = h and l.apartamento = a and l.la_tiene = yo.id));
+    v_perdida := exists (select 1 from llaves_limpieza l where l.fecha = h and l.apartamento = a and l.dejada is null and l.la_tiene = 'no_se');
     insert into llaves_limpieza(fecha, apartamento, dejada, dejada_por) values (h, a, now(), yo.id)
       on conflict (fecha, apartamento) do update set dejada = now(), dejada_por = yo.id where llaves_limpieza.dejada is null;
-    if found then n := n + 1; end if;
+    if found then n := n + 1;
+      if v_perdida then insert into mensajes(de, para, texto) values ('sistema', 'claude', '🔑 YA APARECIÓ la llave de limpieza de ' || a || ': la ha dejado ' || yo.nombre || ' en el cuarto de limpieza. Ya no hace falta preguntar.'); end if;
+    end if;
   end loop;
   return n;
 end $f$;
 
--- «No la tengo yo»: decir quién la tiene (un compañero) o «no_se». Al compañero le sale en su app; si nadie lo sabe, aviso a Recepción y a Claude.
+-- «No la tengo yo»: decir quién la tiene (un compañero) o «no_se». Al compañero le sale en su app; si nadie lo sabe, Claude pregunta a todo el equipo.
 create or replace function public.llaves_la_tiene(p_k text, p_apts text[], p_quien text) returns int
 language plpgsql security definer set search_path to 'public' as $f$
 declare yo equipo; h date := _hoy(); a text; v_q text := lower(trim(coalesce(p_quien, ''))); hechas text[] := '{}'; v_nom text;
@@ -72,9 +75,12 @@ begin
     if found then hechas := hechas || a; end if;
   end loop;
   if cardinality(hechas) = 0 then return 0; end if;
+  if v_q <> 'no_se' and exists (select 1 from mensajes m where m.para = 'claude' and m.ts > now() - interval '3 days' and m.texto like '🔑 FALTA LLAVE DE LIMPIEZA: %' and m.texto like '%' || hechas[1] || '%') then
+    insert into mensajes(de, para, texto) values ('sistema', 'claude', '🔑 Llave de limpieza de ' || array_to_string(hechas, ', ') || ': ' || yo.nombre || ' dice que la tiene ' || v_nom || '.');
+  end if;
   if v_q = 'no_se' then
-    insert into mensajes(de, para, texto) values (yo.id, 'recepcion', '🔑 FALTA LLAVE DE LIMPIEZA: ' || array_to_string(hechas, ', ') || '. No la tengo y no sé quién la tiene.');
-    insert into mensajes(de, para, texto) values ('sistema', 'claude', '🔑 FALTA LLAVE DE LIMPIEZA: ' || array_to_string(hechas, ', ') || '. ' || yo.nombre || ' no la tiene y no sabe quién la tiene. AVISAR A CHIO.');
+    -- Regla de Chio (07/12): a Recepción no se le avisa. Claude pregunta a todo el equipo por WhatsApp hasta que aparezca.
+    insert into mensajes(de, para, texto) values ('sistema', 'claude', '🔑 FALTA LLAVE DE LIMPIEZA: ' || array_to_string(hechas, ', ') || '. ' || yo.nombre || ' no la tiene y no sabe quién la tiene. PREGUNTAR A TODO EL EQUIPO POR WHATSAPP hasta que aparezca quién la tiene.');
   else
     insert into mensajes(de, para, texto) values (yo.id, v_q, '🔑 ' || yo.nombre || ' dice que tienes tú la llave de limpieza de: ' || array_to_string(hechas, ', ') || '. Déjala en el cuarto de limpieza y márcala en tu app.');
   end if;
@@ -91,12 +97,12 @@ create or replace function privado.llaves_revisar() returns text
 language plpgsql security definer set search_path to 'public', 'privado' as $f$
 declare h date := _hoy(); n int; lista text; txt text;
 begin
-  select count(*), string_agg(s.apartamento || ' (' || s.quien || coalesce('; dicen que la tiene ' || s.tiene, '') || ')', ' · ' order by s.apartamento)
+  select count(*), string_agg(s.apartamento || ' (' || s.quien || coalesce('; ' || s.tiene, '') || ')', ' · ' order by s.apartamento)
     into n, lista
   from (select t.apartamento,
                (select string_agg(distinct e.nombre, ', ') from tareas_limpieza t2 join equipo e on (e.id = any(t2.personas) or e.id = any(t2.solo_camas))
                  where t2.fecha = h and t2.apartamento = t.apartamento) quien,
-               (select case when l.la_tiene = 'no_se' then 'nadie lo sabe' else (select e.nombre from equipo e where e.id = l.la_tiene) end
+               (select case when l.la_tiene = 'no_se' then 'nadie sabe quién la tiene' else 'dicen que la tiene ' || (select e.nombre from equipo e where e.id = l.la_tiene) end
                   from llaves_limpieza l where l.fecha = h and l.apartamento = t.apartamento) tiene
           from tareas_limpieza t
          where t.fecha = h and (t.fin is not null or coalesce(t.camas_hechas, false)) and cardinality(t.personas) + cardinality(coalesce(t.solo_camas, '{}')) > 0
@@ -104,7 +110,7 @@ begin
          group by t.apartamento) s;
   if n = 0 then return 'todas marcadas'; end if;
   txt := left('🔑 Llaves de limpieza sin marcar hoy (' || n || '): ' || lista, 550);
-  insert into mensajes(de, para, texto) values ('sistema', 'claude', txt || ' · AVISAR A CHIO.');
+  insert into mensajes(de, para, texto) values ('sistema', 'claude', txt || ' · PREGUNTAR A TODO EL EQUIPO POR WHATSAPP hasta que aparezca quién las tiene.');
   begin perform privado.avisar('chio', txt, false); exception when others then null; end;
   return txt;
 end $f$;
