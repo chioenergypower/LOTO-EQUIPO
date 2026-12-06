@@ -1,0 +1,11 @@
+-- 43 · «No está la llave» (botón de Limpieza): a quién se avisa · 06/12/2026 (regla de Chio)
+-- Aplicada: llave_que_falta_a_quien_se_avisa_20261206. Sin cambios de estructura.
+-- «A recepción solo se le avisa si falta la del cliente para que lo llame, y Claude le escribe al cliente.»
+--   · Llave del CLIENTE: mensaje a Recepción (llamarle) + mensaje a Claude recepción («ESCRIBIR AL CLIENTE»).
+--   · Llave de LIMPIEZA: nada a Recepción. Mensaje a Claude recepción con la última limpieza y el último apunte de
+--     public.llaves_limpieza: «PREGUNTAR A TODO EL EQUIPO POR WHATSAPP hasta que aparezca quién la tiene».
+--   · En los dos casos siguen los mensajes en la app a Yudi y Julieta («hablad entre vosotras y buscadla»), como antes.
+-- Cambios: privado.aviso_llave() (disparador trg_aviso_llave de mensajes) reescrita con esas dos ramas, y en
+-- public.mensaje() el destinatario pasa a ser
+--   case when p_texto ~ 'URGENTE LLAVE' and p_texto !~ 'cliente' then 'claude' else 'recepcion' end
+-- El texto completo de la función está en la migración de la base (pg_get_functiondef('privado.aviso_llave()'::regprocedure)).
