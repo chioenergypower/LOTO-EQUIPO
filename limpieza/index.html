@@ -10,6 +10,8 @@
 :root{--bg:#f0f2f5;--card:#fff;--fg:#1a1d23;--mt:#6b7280;--ac:#2563eb;--acl:#dbeafe;--acd:#1d4ed8;--ok:#059669;--okl:#d1fae5;--wn:#b45309;--wnl:#fef3c7;--dn:#dc2626;--dnl:#fee2e2;--info:#0369a1;--infol:#e0f2fe;--bd:#e5e7eb;--sh:0 1px 3px rgba(0,0,0,.08);--r:12px;--rs:8px;--fd:'Space Grotesk',system-ui,sans-serif;--fb:'Inter',system-ui,sans-serif;--w:1120px}
 @media(prefers-color-scheme:dark){:root{--bg:#0f1117;--card:#1a1d27;--fg:#e8eaed;--mt:#9ca3af;--ac:#60a5fa;--acl:#1e3a5f;--acd:#3b82f6;--ok:#34d399;--okl:#064e3b;--wn:#fbbf24;--wnl:#78350f;--dn:#f87171;--dnl:#7f1d1d;--info:#38bdf8;--infol:#0c4a6e;--bd:#2d3140;--sh:0 1px 3px rgba(0,0,0,.3);color-scheme:dark}}
 *{box-sizing:border-box;margin:0}
+html,body{overscroll-behavior-y:contain}
+#ptr{position:fixed;left:0;right:0;top:0;z-index:60;text-align:center;font-weight:700;font-size:14px;padding:calc(10px + env(safe-area-inset-top,0px)) 10px 10px;background:#1d4ed8;color:#fff;transform:translateY(-110%);transition:transform .18s;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 body{background:var(--bg);color:var(--fg);font-family:var(--fb);font-size:14px;max-width:var(--w);margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:var(--fd)}
 [hidden]{display:none!important}
@@ -182,7 +184,8 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 <script src="../api.js"></script>
 <script>
 "use strict";
-var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null;
+var APPV="2026-12-06-deslizar";
+var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null,ULT=0,VNUEVA="",ULT_TOQUE=0;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra']};
 var REPO=['Tostador','Cafetera','Secador','Sartén','Plato','Vaso','Tetera / hervidor','Tendedero'];
@@ -198,7 +201,7 @@ function gate(txt){$('app').hidden=true;$('gate').hidden=false;$('gateTxt').text
 
 async function load(silent){
   if(!lotoClave()){gate('Abre esta página con tu enlace personal. Si no lo tienes, pídeselo a Recepción.');return}
-  try{D=await rpc('mi_dia');OFF=new Date(D.ahora).getTime()-Date.now();$('gate').hidden=true;$('app').hidden=false;$('sync').textContent='Al día';render();cargaRef();cargaMan()}
+  try{D=await rpc('mi_dia');OFF=new Date(D.ahora).getTime()-Date.now();$('gate').hidden=true;$('app').hidden=false;ULT=Date.now();$('sync').textContent='Al día · '+hm(ULT);render();cargaRef();cargaMan()}
   catch(e){
     if(e.codigo==='enlace_no_valido'){lotoOlvidar();gate('Este enlace ya no es válido. Pide uno nuevo a Recepción.')}
     else if(!D)gate('No hay conexión. Comprueba la cobertura; la página volverá a intentarlo sola.');
@@ -389,7 +392,7 @@ function renderCambio(){
 
 function diaMad(ts){return new Date(ts).toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'})}
 function txtMsg(m){var t=String(m.texto||'');if(m.apartamento){var re=new RegExp('^[\\s\\S]{0,3}?'+m.apartamento.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*[:·\\-–]?\\s*','i');t=t.replace(re,'')}return t}
-function tarjMsg(m){return'<div class="msg '+(m.mio?'out':'in')+(m.urgente?' urg':'')+'"><div class="h"><span>'+(m.mio?'Tú → Recepción':'De Recepción')+'</span><span>'+hm(m.ts)+'</span></div>'+(m.urgente?'<b style="color:#b91c1c">🚨 CAMBIO DE ÚLTIMA HORA</b>':'')+(m.apartamento?'<span class="mapt">📍 '+esc(m.apartamento)+'</span>':'')+'<div class="mtx">'+esc(txtMsg(m))+'</div>'+(!m.mio&&!m.leido&&m.urgente?'<button class="mini" data-act="cambiook" data-id="'+m.id+'" style="margin-top:6px">✅ Leído</button>':'')+'</div>'}
+function tarjMsg(m){return'<div class="msg '+(m.mio?'out':'in')+(m.urgente?' urg':'')+'"><div class="h"><span>'+(m.mio?'Tú → Recepción':'De '+esc(m.de||'Recepción'))+'</span><span>'+hm(m.ts)+'</span></div>'+(m.urgente?'<b style="color:#b91c1c">🚨 CAMBIO DE ÚLTIMA HORA</b>':'')+(m.apartamento?'<span class="mapt">📍 '+esc(m.apartamento)+'</span>':'')+'<div class="mtx">'+esc(txtMsg(m))+'</div>'+(!m.mio&&!m.leido&&m.urgente?'<button class="mini" data-act="cambiook" data-id="'+m.id+'" style="margin-top:6px">✅ Leído</button>':'')+'</div>'}
 function renderMsg(){
   var j=D.jornada,hoy=D.fecha,hr=+new Date(now()).toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',hour12:false}).slice(0,2);
   var noche=!!(j&&j.fin)||hr>=20,corte=j&&j.fin?j.fin:(noche?hoy+'T19:00:00Z':null);
@@ -454,6 +457,57 @@ setInterval(function(){
 },15000);
 setInterval(function(){if(!MOD&&!BUSY&&document.visibilityState==='visible')load(true)},60000);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&!MOD)load(true)});
+/* Al volver a la app o al recuperar la cobertura se actualiza sola; arriba a la derecha sale la hora de la última vez. */
+function alVolver(){if(document.visibilityState!=='visible'||MOD||BUSY||!D||Date.now()-ULT<20000)return;load(true);verVersion()}
+window.addEventListener('focus',alVolver);window.addEventListener('online',alVolver);window.addEventListener('pageshow',function(e){if(e.persisted)alVolver()});
+setInterval(function(){var s=$('sync');if(D&&ULT&&Date.now()-ULT>180000&&/^(Al día|Sin actualizar)/.test(s.textContent))s.textContent='Sin actualizar desde '+hm(ULT)},30000);
+/* Versión nueva de la app: se carga sola cuando no hay nada a medias (ni una ventana abierta ni algo guardándose). */
+['pointerdown','keydown','input'].forEach(function(ev){document.addEventListener(ev,function(){ULT_TOQUE=Date.now()},true)});
+function recargaNueva(){if(!VNUEVA)return;try{sessionStorage.setItem('loto_rec_ts',String(Date.now()))}catch(e){}location.replace(location.pathname+'?v='+encodeURIComponent(VNUEVA)+location.hash)}
+function mirarRecarga(){
+  if(!VNUEVA||MOD||BUSY)return;
+  var hace=1e9;try{hace=Date.now()-(+sessionStorage.getItem('loto_rec_ts')||0)}catch(e){}
+  if(hace>600000&&(document.hidden||Date.now()-ULT_TOQUE>60000))recargaNueva();
+}
+async function verVersion(){try{var t=await (await fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'})).text();var m=t.match(/var APPV="([^"]+)"/);if(m&&m[1]!==APPV){VNUEVA=m[1];mirarRecarga()}}catch(e){}}
+setTimeout(verVersion,5000);setInterval(verVersion,300000);setInterval(mirarRecarga,30000);
+/* Deslizar hacia abajo desde arriba del todo = actualizar. */
+async function refrescar(){
+  await verVersion();
+  if(VNUEVA&&!MOD&&!BUSY){recargaNueva();return '🔄 Cargando la versión nueva…'}
+  if(BUSY)return '⏳ Se está guardando algo. Espera un momento.';
+  await load(true);
+  if(AG&&!$('tSem').hidden)loadAg();
+  return /Sin conexión/.test($('sync').textContent)?'⚠️ Sin conexión. Reintenta en un momento.':'✅ Actualizado · '+hm(Date.now());
+}
+(function(){
+  var y0=null,dist=0,el=null,UMB=80,enCurso=false;
+  function barra(){if(!el){el=document.createElement('div');el.id='ptr';document.body.appendChild(el)}return el}
+  function quitar(){if(el)el.style.transform='translateY(-110%)'}
+  function noVale(t){
+    if(enCurso||MOD||!D)return true;
+    for(;t&&t.nodeType===1&&t!==document.body;t=t.parentNode){
+      if(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))return true;
+      var o=getComputedStyle(t).overflowY;if((o==='auto'||o==='scroll')&&t.scrollHeight>t.clientHeight+2)return true;
+    }
+    return false;
+  }
+  document.addEventListener('touchstart',function(e){y0=null;dist=0;if(e.touches.length!==1||window.scrollY>0||noVale(e.target))return;y0=e.touches[0].clientY},{passive:true});
+  document.addEventListener('touchmove',function(e){
+    if(y0==null)return;
+    if(window.scrollY>0||e.touches.length!==1){y0=null;quitar();return}
+    dist=e.touches[0].clientY-y0;
+    if(dist<12){quitar();return}
+    var b=barra();b.textContent=dist>UMB?'⬆️ Suelta para actualizar':'⬇️ Desliza para actualizar';b.style.transform='translateY('+Math.min(0,(dist/UMB-1)*110)+'%)';
+  },{passive:true});
+  function fin(){
+    if(y0==null)return;var d=dist;y0=null;dist=0;
+    if(d<=UMB){quitar();return}
+    var b=barra();enCurso=true;b.textContent='🔄 Actualizando…';b.style.transform='translateY(0)';
+    refrescar().then(function(t){b.textContent=t||'✅ Actualizado'},function(){b.textContent='⚠️ No se ha podido actualizar'}).then(function(){setTimeout(function(){enCurso=false;quitar()},1100)});
+  }
+  document.addEventListener('touchend',fin,{passive:true});document.addEventListener('touchcancel',function(){y0=null;dist=0;quitar()},{passive:true});
+})();
 
 /* agenda: semana y calendario del mes */
 var AG=null,AGSEL=null,DCOR=['L','M','X','J','V','S','D'];
