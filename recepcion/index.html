@@ -444,10 +444,11 @@ function compraHtml(){
   var h='<b>🛒 Lista de la compra</b>';
   if(CP_ERR) return h+'<div class="alert b">'+esc(CP_ERR)+'</div>';
   if(!CP) return h+'<div class="mut">Cargando…</div>';
+  var jefa=!!(D&&D.yo&&D.yo.id==="chio"); /* «Comprado» solo lo marca quien compra; Recepción solo ve la lista y apunta */
   var ic={Amazon:"📦 Amazon · cosas de la casa",Carrefour:"🧴 Carrefour · productos de limpieza",Otros:"🛍️ Otros"};
   if(!CP.compra.length) h+='<div class="mut">No hay nada pendiente de comprar.</div>';
   ["Amazon","Carrefour","Otros"].forEach(function(t){var L=CP.compra.filter(function(m){return m.tienda===t});if(!L.length)return;
-    h+='<div class="mut" style="margin-top:10px"><b>'+ic[t]+' ('+L.length+')</b></div>'+L.map(function(m){return '<div class="li"><div style="min-width:0"><b>'+esc(m.texto)+'</b><div class="mut">'+esc(m.persona||"")+' · '+fmt(m.creado)+'</div></div><button class="btn s" style="white-space:nowrap;align-self:center" onclick="compraHecha('+m.id+',this)">✅ Comprado</button></div>'}).join("")});
+    h+='<div class="mut" style="margin-top:10px"><b>'+ic[t]+' ('+L.length+')</b></div>'+L.map(function(m){return '<div class="li"><div style="min-width:0"><b>'+esc(m.texto)+'</b><div class="mut">'+esc(m.persona||"")+' · '+fmt(m.creado)+'</div></div>'+(jefa?'<button class="btn s" style="white-space:nowrap;align-self:center" onclick="compraHecha('+m.id+',this)">✅ Comprado</button>':'')+'</div>'}).join("")});
   var ll=CP.llevar.filter(function(x){return !x.compra});
   if(ll.length) h+='<div class="mut" style="margin-top:10px"><b>🕐 Pendiente de llevar al piso ('+ll.length+')</b></div>'+ll.map(function(x){return '<div class="li"><div style="min-width:0"><b>'+esc(x.objeto)+'</b> → '+esc(x.apartamento||"")+'<div class="mut">'+esc(x.persona||"")+' · '+fmt(x.creado)+'</div></div></div>'}).join("");
   h+='<label style="margin-top:10px">Apuntar algo para comprar</label><input id="cpn" placeholder="Ej.: bolsas de basura, tostadora para Iris…"><div style="margin-top:8px"><button class="btn" onclick="compraNueva()">Apuntar</button></div>';
