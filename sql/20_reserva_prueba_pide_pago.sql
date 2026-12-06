@@ -1,0 +1,8 @@
+-- 20 · Las reservas de PRUEBA de Chio o del equipo también piden a Claude el mensaje de pago (06/12/2026)
+-- ESTADO: APLICADO el 06/12/2026 (migración reserva_prueba_tambien_pide_pago_20261206).
+-- Por qué: Chio probó una reserva («Prueba Chio») y no le llegó nada del pago, porque las de PRUEBA no avisaban a Claude.
+-- Ahora, en public.rec_reserva_icnea_fin:
+--   · nombre «PRUEBA CODE…»  = ensayo del programa: silencio total (ni nota a Claude ni aviso urgente).
+--   · cualquier otro «PRUEBA…» = prueba de Chio o del equipo: Claude recibe la tarea 🧪 de enviar la confirmación
+--     y las formas de pago al teléfono de la reserva (que es de ellos). Sigue fuera de la alarma de 72 h.
+-- La función completa está en la base (pg_get_functiondef); aquí queda la explicación para no repetir datos.
