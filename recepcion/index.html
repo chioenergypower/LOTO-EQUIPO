@@ -139,7 +139,7 @@ body.pr #app{padding-bottom:28px}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-06-equipo-wa";
+var APPV="2026-12-06-micro";
 async function verVersion(){try{var t=await (await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"})).text();var m=t.match(/var APPV="([^"]+)"/);if(m&&m[1]!==APPV){location.replace(location.pathname+"?v="+encodeURIComponent(m[1])+(/[?&]prueba(=|&|$)/.test(location.search)?"&prueba=1":"")+location.hash)}}catch(e){}}
 verVersion();setInterval(verVersion,120000);
 var D=null, tab="hoy", HIST=[];
@@ -673,10 +673,28 @@ async function preguntar(t){
   }catch(e){w.textContent="Sin conexión con el asistente. Reintenta."}
 }
 if(ASIS!=="recepcion-asistente"){document.getElementById("fab").style.outline="3px dashed #e67e22";burbuja("🧪 MODO PRUEBA\nLo que le pidas al asistente (notas, avisos, mensajes) NO se envía.\nEl botón «Cerrar reserva» SÍ guarda de verdad: para probarlo usa el piso Loto y el nombre PRUEBA.","a")}
-document.getElementById("f").onsubmit=function(e){e.preventDefault();var q=document.getElementById("q");var t=q.value.trim();q.value="";if(window.__qaj)window.__qaj();preguntar(t)};
+document.getElementById("f").onsubmit=function(e){e.preventDefault();var q=document.getElementById("q");var t=q.value.trim();if(window.__micOff)window.__micOff();q.value="";if(window.__qaj)window.__qaj();preguntar(t)};
 document.querySelectorAll(".chips button").forEach(function(b){b.onclick=function(){var q=document.getElementById("q");if(b.textContent.indexOf("…")>-1){q.value=b.textContent;q.focus()}else preguntar(b.textContent)}});
 (function(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition,m=document.getElementById("mic");if(!SR){m.hidden=true;return}
   var rec=new SR();rec.lang="es-ES";rec.interimResults=true;var on=false;
+  if(PRUEBA){ /* dictado seguido: no se corta en las pausas; se para al tocar ⏹, al enviar o tras 25 s en silencio */
+    var quiero=false,vivo=false,base="",ult=0,t0=0,fallos=0,PH="";
+    var caja=function(){return document.getElementById("q")};
+    var pon=function(t){var q=caja();q.value=t;if(window.__qaj)window.__qaj();q.scrollTop=q.scrollHeight};
+    var pinta=function(){m.classList.toggle("on",quiero);m.textContent=quiero?"⏹":"🎤";m.title=quiero?"Parar el micrófono":"Dictar";var q=caja();if(!PH)PH=q.placeholder;q.placeholder=quiero?"🎙️ Te escucho… toca ⏹ para parar":PH};
+    var arranca=function(){rec.start();on=true;t0=Date.now()};
+    rec.continuous=true;
+    rec.onresult=function(e){if(!vivo)return;ult=Date.now();fallos=0;var t="";
+      for(var i=0;i<e.results.length;i++){var s=e.results[i][0].transcript.trim();if(!s)continue;if(t&&s.toLowerCase().indexOf(t.toLowerCase())===0)t=s;else t=(t?t+" ":"")+s}
+      pon((base?base+" ":"")+t)};
+    rec.onerror=function(e){if(e.error==="not-allowed"||e.error==="service-not-allowed"||e.error==="audio-capture")quiero=false};
+    rec.onend=function(){on=false;if(Date.now()-t0<1000)fallos++;
+      if(quiero&&fallos<3&&Date.now()-ult<25000){base=caja().value.trim();try{arranca();return}catch(e){}}
+      quiero=false;vivo=false;pinta()};
+    window.__micOff=function(){if(!quiero&&!vivo)return;quiero=false;vivo=false;try{rec.abort()}catch(e){}pinta()};
+    m.onclick=function(){if(quiero){quiero=false;try{rec.stop()}catch(e){}pinta();return}
+      if(on)return;base=caja().value.trim();ult=Date.now();fallos=0;try{arranca();quiero=true;vivo=true;pinta()}catch(e){}};
+    return}
   rec.onresult=function(e){var t="";for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;document.getElementById("q").value=t};
   rec.onend=function(){on=false;m.classList.remove("on")};
   m.onclick=function(){if(on){rec.stop();return}try{rec.start();on=true;m.classList.add("on")}catch(e){}};
