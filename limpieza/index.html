@@ -195,7 +195,7 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-07-cuarto";
+var APPV="2026-12-07-cuarto2";
 var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null,ULT=0,VNUEVA="",ULT_TOQUE=0;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra']};
@@ -450,10 +450,11 @@ function hecho(t){return t.solo_camas?!!t.camas_hechas:!!t.fin}
 function libre(t){return /LIBRE/i.test(t.nota||'')}
 function desde(t){if(t.tipo==='activar')return'a primera hora';if(t.tipo==='apagar'||t.tipo==='obra')return'';var x=libre(t)?'09:30':(t.hora_salida||'11:00');return x<'09:30'?'09:30':x}
 /* ---- 🔑 Llaves de limpieza: después del último piso se dejan en el cuarto de limpieza y se marcan una a una ---- */
-var KQ=null;
+var KQ=null,KFIN=false;
+function keySinDecir(){return(D.llaves||[]).filter(function(x){return!x.dejada&&!x.la_tiene})}
 function keyMias(){return(D.llaves||[]).filter(function(x){return!x.dejada&&(!x.la_tiene||x.la_tiene===D.yo.id)})}
 function keyTodoHecho(){return D.tareas.length>0&&D.tareas.every(hecho)}
-function keyNota(x){return x.la_tiene==='no_se'?'nadie sabe dónde está · se está preguntando a todo el equipo':x.la_tiene===D.yo.id?(x.dicho_por?esc(x.dicho_por)+' dice que la tienes tú':''):x.la_tiene?'dicen que la tiene '+esc(x.la_tiene_nombre||'un compañero'):''}
+function keyNota(x){return x.la_tiene==='no_se'?'nadie sabe dónde está · se está preguntando a todo el equipo':x.la_tiene===D.yo.id?(x.dicho_por&&x.dicho_por!==D.yo.nombre?esc(x.dicho_por)+' dice que la tienes tú':'la llevas tú: márcala al dejarla'):x.la_tiene?'dicen que la tiene '+esc(x.la_tiene_nombre||'un compañero'):''}
 function keyAviso(){
   var L=D.llaves||[];if(!L.length)return'';
   var paraMi=keyMias().filter(function(x){return x.la_tiene===D.yo.id});
@@ -465,18 +466,17 @@ function keyAviso(){
     +ver.map(function(x){var n=keyNota(x);return'<span class="kl">'+(x.dejada?'✅ <b>'+esc(x.apartamento)+'</b> · la dejó '+esc(x.por||'')+' a las '+hm(x.dejada):(x.la_tiene==='no_se'?'❓':x.la_tiene&&x.la_tiene!==D.yo.id?'👤':'⏳')+' <b>'+esc(x.apartamento)+'</b> · '+(n||'sin marcar'))+'</span>'}).join('')
     +'<button class="big" style="background:#b45309;margin-top:8px" data-act="keys">🔑 Marcar las llaves</button></div>'}
 function keyAuto(){try{if(MOD||BUSY||!keyTodoHecho()||!keyMias().length)return;var k='loto_kl_'+D.fecha;if(localStorage.getItem(k))return;localStorage.setItem(k,'1');keysFlow()}catch(e){}}
-function keysFlow(fin){
+function keysFlow(fin){KFIN=!!fin;
   var L=(D.llaves||[]).filter(function(x){return!x.dejada});if(!L.length){toast('🔑 Todas las llaves están en su sitio');return}
-  modal('<h3>🔑 Llaves de limpieza</h3><p style="font-size:14px;margin-bottom:8px;text-align:center">'+(fin?'Antes de terminar la jornada: d':'D')+'éjalas en el <b>cuarto de limpieza</b> y márcalas <b>una a una</b>.</p>'
+  modal('<h3>🔑 Llaves de limpieza</h3><p style="font-size:14px;margin-bottom:8px;text-align:center">'+(fin?'Antes de terminar la jornada hay que decir dónde está cada llave. D':'D')+'éjalas en el <b>cuarto de limpieza</b> y márcalas <b>una a una</b>.</p>'
     +L.map(function(x,i){var n=keyNota(x);return'<label class="chk" style="font-size:16px;font-weight:700"><input type="checkbox" id="kl'+i+'" data-kl="'+esc(x.apartamento)+'"> <span>'+esc(x.apartamento)+(n?'<span class="sm2">'+n+'</span>':'')+'</span></label>'}).join('')
     +(L.length>1?'<button class="blink" style="color:#b45309;font-weight:700;font-size:15px" data-act="keyall">☑️ Las tengo todas: marcar todas</button>':'')
     +'<button class="bsub" data-act="keyok" style="margin-top:8px;background:var(--ok);padding:14px;font-size:16px">Guardar</button>'
-    +(fin?'<button class="blink" data-act="endshift" data-sk="1">Aún las llevo encima: las marco al dejarlas</button>':'')
     +'<button class="blink" data-act="close">Volver</button>')}
 function keysQuien(q){KQ=q;var pl=q.length>1,con=[];D.tareas.forEach(function(t){(t.con||[]).forEach(function(n){if(con.indexOf(n)<0)con.push(n)})});
   var eq=(D.equipo_hoy||[]).filter(function(e){return e.id!==D.yo.id}).sort(function(a,b){return(con.indexOf(a.nombre)<0?1:0)-(con.indexOf(b.nombre)<0?1:0)});
   modal('<h3>🔑 Sin marcar: '+esc(q.join(', '))+'</h3><p style="font-size:15px;margin-bottom:10px;text-align:center">¿Quién '+(pl?'las':'la')+' tiene? Hay que saberlo siempre.</p>'
-    +'<button class="bsub" style="margin-bottom:8px;padding:14px;font-size:16px;background:#b45309" data-act="close">🔑 '+(pl?'Las':'La')+' tengo yo: '+(pl?'las':'la')+' marco al dejar'+(pl?'las':'la')+'</button>'
+    +'<button class="bsub" style="margin-bottom:8px;padding:14px;font-size:16px;background:#b45309" data-act="keyq" data-q="'+esc(D.yo.id)+'">🔑 '+(pl?'Las':'La')+' tengo yo: '+(pl?'las':'la')+' marco al dejar'+(pl?'las':'la')+'</button>'
     +eq.map(function(e){return'<button class="bsub" style="margin-bottom:8px;padding:14px;font-size:16px" data-act="keyq" data-q="'+esc(e.id)+'">👤 '+(pl?'Las':'La')+' tiene '+esc(e.nombre)+'</button>'}).join('')
     +'<button class="bsub" style="margin-bottom:8px;padding:14px;font-size:16px;background:#b91c1c" data-act="keyq" data-q="no_se">❓ No lo sé (se preguntará a todo el equipo)</button>')}
 function camAviso(){
@@ -656,7 +656,7 @@ function endShiftFlow(){
     t.peticiones.forEach(function(r){items.push('🛏️ ¿'+r+' puesto en '+t.apartamento+'?')});
     if(t.sofa_cama>0)items.push('🛋️ ¿Ropa del sofá cama dejada en '+t.apartamento+'?');
   });
-  var km=keyMias();if(km.length)items.push('🔑 Me quedan llaves de limpieza por dejar ('+km.map(function(x){return x.apartamento}).join(', ')+'). Las marco al dejarlas en el cuarto de limpieza');
+  var km=keyMias();if(km.length)items.push('🔑 Llevo encima llaves de limpieza ('+km.map(function(x){return x.apartamento}).join(', ')+'). Las dejo en el cuarto de limpieza y las marco');
   if(D.llevar.some(function(x){return!x.compra}))items.push('📦 ¿Has marcado lo pendiente de llevar? «Repuesto» si ya está puesto, «No hay» si no queda');
   if(!items.length)items.push('✅ Todo revisado');
   modal('<h3>✅ Antes de irte</h3><p style="font-size:13px;color:var(--mt);margin-bottom:8px;text-align:center">Confirma cada punto. Un apartamento de propietario encendido dispara su factura de luz.</p>'+items.map(function(x,i){return'<label class="chk"><input type="checkbox" id="ck'+i+'" data-ck> '+esc(x)+'</label>'}).join('')+'<button class="bsub" id="ckOk" data-act="endok" disabled style="margin-top:14px;background:var(--ok)">Confirmar y terminar jornada</button><button class="blink" data-act="close">Volver</button>');
@@ -685,13 +685,13 @@ document.addEventListener('click',async function(e){
   else if(a==='mevoyok'){closeModal();act('me_voy',{},'Avisado a Recepción. Jornada cerrada.')}
   else if(a==='sollego')act('solo_respuesta',{p_resp:'llego'},'👍 Apuntado');
   else if(a==='solayuda'){if(BUSY)return;BUSY=true;$('sync').textContent='Enviando…';try{var rr=await rpc('solo_respuesta',{p_resp:'ayuda'});BUSY=false;toast(rr&&rr.ok?'🆘 '+rr.refuerzo+' va a ayudarte':'🆘 Avisado a Recepción: ahora no hay nadie libre');await load(true)}catch(e2){BUSY=false;$('sync').textContent='Sin enviar';toast('No se ha podido enviar. Avisa a Recepción.')}}
-  else if(a==='endshift'){if(keyMias().length&&!t.dataset.sk)keysFlow(true);else endShiftFlow()}
+  else if(a==='endshift'){if(keySinDecir().length)keysFlow(true);else{KFIN=false;endShiftFlow()}}
   else if(a==='keys')keysFlow();
   else if(a==='keyall'){[].forEach.call(document.querySelectorAll('[data-kl]'),function(b){b.checked=true})}
   else if(a==='keyok'){var ksi=[],kno=[];[].forEach.call(document.querySelectorAll('[data-kl]'),function(b){(b.checked?ksi:kno).push(b.dataset.kl)});closeModal();
     if(ksi.length){var kok=await act('llaves_dejar',{p_apts:ksi},'🔑 '+(ksi.length>1?ksi.length+' llaves marcadas':'Llave marcada')+': en su sitio');if(!kok)return}
-    var kq=kno.filter(function(n){return keyMias().some(function(x){return x.apartamento===n})});if(kq.length)keysQuien(kq)}
-  else if(a==='keyq'){var kk=KQ||[],qq=t.dataset.q;KQ=null;closeModal();if(kk.length)act('llaves_la_tiene',{p_apts:kk,p_quien:qq},qq==='no_se'?'❓ Apuntado. Se va a preguntar a todo el equipo hasta que aparezca.':'👤 Apuntado. Le sale el aviso en su app.')}
+    var kq=kno.filter(function(n){return(KFIN?keySinDecir():keyMias()).some(function(x){return x.apartamento===n})});if(kq.length)keysQuien(kq);else if(KFIN){KFIN=false;endShiftFlow()}}
+  else if(a==='keyq'){var kk=KQ||[],qq=t.dataset.q;KQ=null;closeModal();if(kk.length){var kr=await act('llaves_la_tiene',{p_apts:kk,p_quien:qq},qq==='no_se'?'❓ Apuntado. Se va a preguntar a todo el equipo hasta que aparezca.':qq===D.yo.id?'🔑 Apuntado: la llevas tú. Márcala al dejarla.':'👤 Apuntado. Le sale el aviso en su app.');if(kr&&KFIN&&!keySinDecir().length){KFIN=false;endShiftFlow()}}}
   else if(a==='manvoy')act('mant_responder',{p_id:+id,p_accion:'voy'},'👍 Apuntado. Recepción ya lo sabe.');
   else if(a==='mannop')act('mant_responder',{p_id:+id,p_accion:'no_puedo'},'❌ Avisado a Recepción.');
   else if(a==='manjose')modal('<h3>🙅 No lo puedo hacer yo · '+manPiso(manDe(id))+'</h3><label class="lb" for="mJose">¿Por qué? (corto)</label><textarea class="fi" id="mJose" rows="2" placeholder="Ejemplo: hace falta un electricista"></textarea><p style="font-size:12px;color:var(--mt);margin:6px 0 10px">El parte pasa a '+esc(M.jose||'mantenimiento')+'. Recepción recibe el aviso y le pregunta qué día puede venir.</p><button class="bsub" data-act="manjoseok" data-id="'+id+'">Pasárselo</button><button class="blink" data-act="close">Cancelar</button>');

@@ -117,3 +117,7 @@ end $f$;
 
 select cron.unschedule(jobid) from cron.job where jobname = 'llaves-limpieza-revision';
 select cron.schedule('llaves-limpieza-revision', '0 20 * * *', 'select privado.llaves_revisar()');  -- 21:00 de Madrid en invierno
+
+-- 06/12 23:50 · «La tengo yo» también se apunta (migración llaves_la_tengo_yo_20261206): en llaves_la_tiene se quitó «and id <> yo.id»,
+-- no se manda mensaje cuando uno se apunta a sí mismo, y a Claude le llega «… dice que la lleva encima» si antes faltaba.
+-- Así la app no deja terminar la jornada sin decir quién tiene cada llave (regla de Chio).
