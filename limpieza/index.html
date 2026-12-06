@@ -32,6 +32,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .pend h4{font-size:13px;color:var(--wn);margin-bottom:6px}.pend li{font-size:13px;padding:4px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .pend ul{list-style:none;padding:0}
 .camw{background:#eff6ff;border:2px solid #1d4ed8;border-radius:var(--r);padding:10px 12px;margin-bottom:12px;font-size:14px}.camw.k{background:#fef3c7;border-color:#b45309}
+.camw.ok{background:#ecfdf5;border-color:#059669}
+.camw .kl{display:block;padding:3px 0;font-size:14px}
+.kcaj{background:#fef3c7;border-left:4px solid #b45309;border-radius:8px;padding:7px 10px;margin:6px 0;font-size:13px;color:#78350f}
+.chk .sm2{display:block;font-size:12px;font-weight:400;color:var(--mt)}
 .pwr .sm{display:block;font-size:13px;text-transform:none;letter-spacing:0;font-weight:700;margin-top:3px}
 .mini{background:var(--ok);color:#fff;border:none;border-radius:12px;padding:6px 10px;font-size:12px;font-weight:600;white-space:nowrap}.mini.no{background:#b91c1c}.pbt{display:flex;gap:6px;flex-shrink:0}.enc{font-size:11px;font-weight:700;color:var(--wn)}.pend p{font-size:12px;margin-bottom:6px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
@@ -163,7 +167,7 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 <div id="app" hidden>
   <div class="bar"><div><h2 id="uName"></h2><div class="dt" id="uDate"></div><div id="uComp" style="font-size:15px;margin-top:4px"></div></div><span class="st" id="sync">Al día</span></div>
   <div class="tab" id="tHoy"><details class="guia" id="guiaEl"><summary>❓ Ayuda</summary><ol><li>Pulsa <b>Comenzar jornada</b> (si se te olvida, empieza sola al pulsar <b>Empiezo</b> en tu primer piso).</li><li>Lo que <b>brilla en rosa</b> es lo siguiente que tienes que pulsar.</li><li>Haz el piso de <b>👉 EMPIEZA AQUÍ</b>: <b>Empiezo</b> al entrar, <b>Terminado</b> al salir.</li><li>La app te pone sola el siguiente.</li><li>Si algo está roto: <b>Avisar de algo</b>.</li></ol><p class="loc">🔒 Enlace solo tuyo.</p></details>
-<div id="manBan"></div><div id="iniEl"></div><div id="shiftEl"></div><div id="refEl"></div><div id="pendEl"></div><div id="camEl"></div><div id="resEl"></div><div id="aptEl"></div></div>
+<div id="manBan"></div><div id="iniEl"></div><div id="shiftEl"></div><div id="refEl"></div><div id="pendEl"></div><div id="camEl"></div><div id="keyEl"></div><div id="resEl"></div><div id="aptEl"></div></div>
   <div class="tab" id="tSem" hidden><div id="agEl"><p class="empty">Cargando tu agenda…</p></div></div>
   <div class="tab" id="tMat" hidden>
     <div class="fc"><h3>✏️ Apuntar algo</h3><label class="lb" for="matT">1. ¿Qué es?</label><select class="fi" id="matT"><option value="almacen">🛒 Falta en el almacén (hay que comprar)</option><option value="repo">✅ REPONGO EN EL APARTAMENTO (ya lo he puesto)</option><option value="voy">🕐 Lo repongo yo luego (queda pendiente de llevar)</option><option value="roto">🔧 Algo roto en un piso</option><option value="otro">💬 Otra cosa (aviso a Recepción)</option></select><label class="lb" for="matA">2. ¿En qué piso?</label><select class="fi" id="matA"><option value="">— Ninguno / almacén —</option></select><div id="matUW" hidden><label class="lb" for="matU">¿Es urgente?</label><select class="fi" id="matU"><option value="">— Elige —</option><option value="1">🔴 URGENTE: hay que arreglarlo hoy</option><option value="0">🟢 Puede esperar</option></select></div><label class="lb" for="matI">3. Escríbelo</label><input class="fi" id="matI" placeholder="Ejemplo: plato, lejía, enchufe roto…"><button class="bsub" data-act="addmat">Guardar</button></div>
@@ -191,7 +195,7 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-07-llaves";
+var APPV="2026-12-07-cuarto";
 var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null,ULT=0,VNUEVA="",ULT_TOQUE=0;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra']};
@@ -341,7 +345,7 @@ function render(){
   var cm=[];D.tareas.forEach(function(t){(t.con||[]).forEach(function(n){if(cm.indexOf(n)<0)cm.push(n)})});
   $('uComp').innerHTML=D.tareas.length?(cm.length?'👥 Hoy trabajas con <b>'+esc(cm.join(' y '))+'</b>':'👤 Hoy trabajas <b>sola/solo</b>'):'';
   $('pendEl').innerHTML=D.llevar.length?'<div class="pend"><h4>⚠️ PENDIENTE DE LLEVAR</h4><p>Cuando lo pongas en el piso, pulsa «Repuesto». Si no hay, pulsa «No hay» y entra en la lista de la compra.</p><ul>'+D.llevar.map(function(x){return'<li><span>'+esc(x.objeto)+' → <b>'+esc(x.apartamento)+'</b>'+(x.compra?'<br><span class="enc">🛒 En la lista de la compra</span>':'')+'</span><span class="pbt"><button class="mini" data-act="llevado" data-id="'+x.id+'">✅ Repuesto</button>'+(x.compra?'':'<button class="mini no" data-act="nohay" data-id="'+x.id+'">❌ No hay</button>')+'</span></li>'}).join('')+'</ul></div>':'';
-  $('camEl').innerHTML=camAviso();
+  $('camEl').innerHTML=camAviso();$('keyEl').innerHTML=keyAviso();keyAuto();
   var T=D.tareas,O=ordenar(T),lim=O.filter(function(t){return t.tipo!=='activar'}),act=O.filter(function(t){return t.tipo==='activar'}),hechos=T.filter(hecho);
   $('resEl').innerHTML=T.length?'<div class="res"><span>🧹 '+lim.length+' pisos</span>'+(act.length?'<span>⚡ '+act.length+' activar</span>':'')+'<span style="color:var(--ok)">✅ '+hechos.length+' de '+T.length+'</span></div>':'';
   var h='';
@@ -445,8 +449,38 @@ var MSGAG=false;
 function hecho(t){return t.solo_camas?!!t.camas_hechas:!!t.fin}
 function libre(t){return /LIBRE/i.test(t.nota||'')}
 function desde(t){if(t.tipo==='activar')return'a primera hora';if(t.tipo==='apagar'||t.tipo==='obra')return'';var x=libre(t)?'09:30':(t.hora_salida||'11:00');return x<'09:30'?'09:30':x}
+/* ---- 🔑 Llaves de limpieza: después del último piso se dejan en el cuarto de limpieza y se marcan una a una ---- */
+var KQ=null;
+function keyMias(){return(D.llaves||[]).filter(function(x){return!x.dejada&&(!x.la_tiene||x.la_tiene===D.yo.id)})}
+function keyTodoHecho(){return D.tareas.length>0&&D.tareas.every(hecho)}
+function keyNota(x){return x.la_tiene==='no_se'?'nadie sabe dónde está · Recepción avisada':x.la_tiene===D.yo.id?(x.dicho_por?esc(x.dicho_por)+' dice que la tienes tú':''):x.la_tiene?'dicen que la tiene '+esc(x.la_tiene_nombre||'un compañero'):''}
+function keyAviso(){
+  var L=D.llaves||[];if(!L.length)return'';
+  var paraMi=keyMias().filter(function(x){return x.la_tiene===D.yo.id});
+  if(!keyTodoHecho()&&!paraMi.length)return'';
+  var falta=L.filter(function(x){return!x.dejada});
+  if(!falta.length)return'<div class="camw ok">🔑 <b>Llaves de limpieza: todas en su sitio ✅</b></div>';
+  var ver=keyTodoHecho()?L:paraMi;
+  return'<div class="camw k"><b>🔑 LLAVES DE LIMPIEZA</b><br>Déjalas en el <b>cuarto de limpieza</b> y márcalas una a una.'
+    +ver.map(function(x){var n=keyNota(x);return'<span class="kl">'+(x.dejada?'✅ <b>'+esc(x.apartamento)+'</b> · la dejó '+esc(x.por||'')+' a las '+hm(x.dejada):(x.la_tiene==='no_se'?'❓':x.la_tiene&&x.la_tiene!==D.yo.id?'👤':'⏳')+' <b>'+esc(x.apartamento)+'</b> · '+(n||'sin marcar'))+'</span>'}).join('')
+    +'<button class="big" style="background:#b45309;margin-top:8px" data-act="keys">🔑 Marcar las llaves</button></div>'}
+function keyAuto(){try{if(MOD||BUSY||!keyTodoHecho()||!keyMias().length)return;var k='loto_kl_'+D.fecha;if(localStorage.getItem(k))return;localStorage.setItem(k,'1');keysFlow()}catch(e){}}
+function keysFlow(fin){
+  var L=(D.llaves||[]).filter(function(x){return!x.dejada});if(!L.length){toast('🔑 Todas las llaves están en su sitio');return}
+  modal('<h3>🔑 Llaves de limpieza</h3><p style="font-size:14px;margin-bottom:8px;text-align:center">'+(fin?'Antes de terminar la jornada: d':'D')+'éjalas en el <b>cuarto de limpieza</b> y márcalas <b>una a una</b>.</p>'
+    +L.map(function(x,i){var n=keyNota(x);return'<label class="chk" style="font-size:16px;font-weight:700"><input type="checkbox" id="kl'+i+'" data-kl="'+esc(x.apartamento)+'"> <span>'+esc(x.apartamento)+(n?'<span class="sm2">'+n+'</span>':'')+'</span></label>'}).join('')
+    +(L.length>1?'<button class="blink" style="color:#b45309;font-weight:700;font-size:15px" data-act="keyall">☑️ Las tengo todas: marcar todas</button>':'')
+    +'<button class="bsub" data-act="keyok" style="margin-top:8px;background:var(--ok);padding:14px;font-size:16px">Guardar</button>'
+    +(fin?'<button class="blink" data-act="endshift" data-sk="1">Aún las llevo encima: las marco al dejarlas</button>':'')
+    +'<button class="blink" data-act="close">Volver</button>')}
+function keysQuien(q){KQ=q;var pl=q.length>1,con=[];D.tareas.forEach(function(t){(t.con||[]).forEach(function(n){if(con.indexOf(n)<0)con.push(n)})});
+  var eq=(D.equipo_hoy||[]).filter(function(e){return e.id!==D.yo.id}).sort(function(a,b){return(con.indexOf(a.nombre)<0?1:0)-(con.indexOf(b.nombre)<0?1:0)});
+  modal('<h3>🔑 Sin marcar: '+esc(q.join(', '))+'</h3><p style="font-size:15px;margin-bottom:10px;text-align:center">¿Quién '+(pl?'las':'la')+' tiene?</p>'
+    +'<button class="bsub" style="margin-bottom:8px;padding:14px;font-size:16px;background:#b45309" data-act="close">🔑 '+(pl?'Las':'La')+' tengo yo: '+(pl?'las':'la')+' marco al dejar'+(pl?'las':'la')+'</button>'
+    +eq.map(function(e){return'<button class="bsub" style="margin-bottom:8px;padding:14px;font-size:16px" data-act="keyq" data-q="'+esc(e.id)+'">👤 '+(pl?'Las':'La')+' tiene '+esc(e.nombre)+'</button>'}).join('')
+    +'<button class="bsub" style="margin-bottom:8px;padding:14px;font-size:16px;background:#b91c1c" data-act="keyq" data-q="no_se">❓ No lo sé (se avisa a Recepción)</button>')}
 function camAviso(){
-  if(D.puesto_camas)return D.tareas.some(function(t){return t.solo_camas})?'<div class="camw k">🔑 <b>Las llaves de limpieza las llevas tú todo el día.</b> Cuídalas y no las dejes en ningún piso.<br>En cada piso, lo primero: <b>la llave del cliente, dentro del cajetín</b>.</div>':'';
+  if(D.puesto_camas)return D.tareas.some(function(t){return t.solo_camas})?'<div class="camw k">🔑 <b>Las llaves de limpieza las llevas tú todo el día.</b> Cuídalas y no las dejes en ningún piso. Al acabar el día van al cuarto de limpieza y se marcan una a una.<br>En cada piso, lo primero: <b>la llave del cliente, dentro del cajetín</b>. Nunca dentro del piso ni en el bolsillo.</div>':'';
   var n=null;D.tareas.forEach(function(t){if(t.camas_de)n=t.camas_de});if(!n)return'';
   var a=(D.camas_ahora||[]).filter(function(x){return x.nombre===n})[0],u=D.camas_ultima&&D.camas_ultima.nombre===n?D.camas_ultima:null;
   return'<div class="camw">📍 <b>'+esc(n)+'</b> (camas): '+(a?'está en <b>'+esc(a.apartamento)+'</b> desde las '+hm(a.desde):u?'ha dejado hechas las camas de <b>'+esc(u.apartamento)+'</b> a las '+hm(u.hora)+' y va al siguiente piso':'todavía no ha empezado')+'</div>'}
@@ -481,6 +515,7 @@ function card(t,bloq){
   if(!t.solo_camas&&!done&&(t.camas_de||t.camas_hechas))h+=camasEstado(t);
   if(t.peticiones.length&&!t.solo_camas)h+='<div class="reqs"><b style="font-size:16px">🎒 LLEVAR / PREPARAR para el cliente</b>'+t.peticiones.map(function(r,i){return'<label><input type="checkbox" id="rq'+t.id+'_'+i+'" data-req="'+t.id+'" data-n="'+esc(r)+'" '+(t.peticiones_hechas.indexOf(r)>=0?'checked':'')+'> '+esc(r)+'</label>'}).join('')+'</div>';
   h+='<div class="code">🔑 '+(t.cajetin?'Cajetín nº '+esc(t.cajetin)+' · Código ':'')+esc(t.codigo||'—')+'</div>';
+  if(!done&&!t.solo_camas)h+='<div class="kcaj">🔑 Nada más abrir la puerta: <b>la llave del cliente, al cajetín</b>. Nunca dentro del piso ni en el bolsillo.</div>';
   if(t.acceso)h+='<div class="loc">🚪 '+esc(t.acceso)+'</div>';
   var dd=desde(t),ya=!dd||t.tipo==='activar'||dd<=new Date(now()).toTimeString().slice(0,5);
   if(bloq)h+='<p class="espera">'+(PA()?'Has terminado la jornada. Pulsa «▶ Volver a trabajar» arriba para seguir.':'Ya has terminado la jornada de hoy.')+'</p>';
@@ -621,7 +656,7 @@ function endShiftFlow(){
     t.peticiones.forEach(function(r){items.push('🛏️ ¿'+r+' puesto en '+t.apartamento+'?')});
     if(t.sofa_cama>0)items.push('🛋️ ¿Ropa del sofá cama dejada en '+t.apartamento+'?');
   });
-  if(D.puesto_camas&&D.tareas.some(function(t){return t.solo_camas}))items.push('🔑 Llaves de limpieza: ¿las tienes todas contigo?');
+  var km=keyMias();if(km.length)items.push('🔑 Me quedan llaves de limpieza por dejar ('+km.map(function(x){return x.apartamento}).join(', ')+'). Las marco al dejarlas en el cuarto de limpieza');
   if(D.llevar.some(function(x){return!x.compra}))items.push('📦 ¿Has marcado lo pendiente de llevar? «Repuesto» si ya está puesto, «No hay» si no queda');
   if(!items.length)items.push('✅ Todo revisado');
   modal('<h3>✅ Antes de irte</h3><p style="font-size:13px;color:var(--mt);margin-bottom:8px;text-align:center">Confirma cada punto. Un apartamento de propietario encendido dispara su factura de luz.</p>'+items.map(function(x,i){return'<label class="chk"><input type="checkbox" id="ck'+i+'" data-ck> '+esc(x)+'</label>'}).join('')+'<button class="bsub" id="ckOk" data-act="endok" disabled style="margin-top:14px;background:var(--ok)">Confirmar y terminar jornada</button><button class="blink" data-act="close">Volver</button>');
@@ -650,7 +685,13 @@ document.addEventListener('click',async function(e){
   else if(a==='mevoyok'){closeModal();act('me_voy',{},'Avisado a Recepción. Jornada cerrada.')}
   else if(a==='sollego')act('solo_respuesta',{p_resp:'llego'},'👍 Apuntado');
   else if(a==='solayuda'){if(BUSY)return;BUSY=true;$('sync').textContent='Enviando…';try{var rr=await rpc('solo_respuesta',{p_resp:'ayuda'});BUSY=false;toast(rr&&rr.ok?'🆘 '+rr.refuerzo+' va a ayudarte':'🆘 Avisado a Recepción: ahora no hay nadie libre');await load(true)}catch(e2){BUSY=false;$('sync').textContent='Sin enviar';toast('No se ha podido enviar. Avisa a Recepción.')}}
-  else if(a==='endshift')endShiftFlow();
+  else if(a==='endshift'){if(keyMias().length&&!t.dataset.sk)keysFlow(true);else endShiftFlow()}
+  else if(a==='keys')keysFlow();
+  else if(a==='keyall'){[].forEach.call(document.querySelectorAll('[data-kl]'),function(b){b.checked=true})}
+  else if(a==='keyok'){var ksi=[],kno=[];[].forEach.call(document.querySelectorAll('[data-kl]'),function(b){(b.checked?ksi:kno).push(b.dataset.kl)});closeModal();
+    if(ksi.length){var kok=await act('llaves_dejar',{p_apts:ksi},'🔑 '+(ksi.length>1?ksi.length+' llaves marcadas':'Llave marcada')+': en su sitio');if(!kok)return}
+    var kq=kno.filter(function(n){return keyMias().some(function(x){return x.apartamento===n})});if(kq.length)keysQuien(kq)}
+  else if(a==='keyq'){var kk=KQ||[],qq=t.dataset.q;KQ=null;closeModal();if(kk.length)act('llaves_la_tiene',{p_apts:kk,p_quien:qq},qq==='no_se'?'❓ Avisado a Recepción':'👤 Apuntado. Le sale el aviso en su app.')}
   else if(a==='manvoy')act('mant_responder',{p_id:+id,p_accion:'voy'},'👍 Apuntado. Recepción ya lo sabe.');
   else if(a==='mannop')act('mant_responder',{p_id:+id,p_accion:'no_puedo'},'❌ Avisado a Recepción.');
   else if(a==='manjose')modal('<h3>🙅 No lo puedo hacer yo · '+manPiso(manDe(id))+'</h3><label class="lb" for="mJose">¿Por qué? (corto)</label><textarea class="fi" id="mJose" rows="2" placeholder="Ejemplo: hace falta un electricista"></textarea><p style="font-size:12px;color:var(--mt);margin:6px 0 10px">El parte pasa a '+esc(M.jose||'mantenimiento')+'. Recepción recibe el aviso y le pregunta qué día puede venir.</p><button class="bsub" data-act="manjoseok" data-id="'+id+'">Pasárselo</button><button class="blink" data-act="close">Cancelar</button>');
