@@ -70,6 +70,19 @@ a{color:var(--acc)}
 .mic{width:44px;flex:none;border-radius:9px;border:1px solid var(--line);background:var(--bg);font-size:18px;cursor:pointer}
 .mic.on{background:var(--bad);color:#fff}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:0 8px 6px}
+.card,.piso,.alert{overflow-wrap:anywhere}
+.li>span.mut{white-space:nowrap;flex:none}
+.avisos{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--badb);color:var(--bad);border-radius:10px;padding:9px 12px;margin-bottom:10px;font-weight:600;cursor:pointer}
+.clip{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;cursor:pointer}
+.clip.abierta{display:block}
+.nota .mas{font-size:12px;color:var(--acc);margin-top:2px}
+#hoja{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+#hoja .in{background:var(--bg);width:min(560px,100%);max-height:86vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom))}
+.ap .apg{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:8px 0;font-size:14px}
+.ap .apg span{min-width:0;overflow-wrap:anywhere}
+.wf{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.wf span{min-width:0;overflow-wrap:anywhere;flex:1 1 170px;font-size:14px}
+#lnkPrueba.mini{display:inline-block;margin:6px 16px 0;padding:3px 10px;border:1px dashed #e67e22;border-radius:14px;color:#e67e22;font-size:12px;font-weight:600;text-decoration:none}
 .chips button{flex:none;font-size:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:14px;padding:5px 9px;cursor:pointer}
 </style>
 </head>
@@ -86,6 +99,7 @@ a{color:var(--acc)}
   <button data-t="sierra">Nieve y carretera</button>
 </nav>
 <main id="app"></main>
+<div id="hoja" hidden onclick="if(event.target===this)cerrarAvisos()"></div>
 
 <button id="fab" title="Preguntar">💬</button>
 <section id="chat" hidden>
@@ -104,7 +118,7 @@ a{color:var(--acc)}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-06-codigo";
+var APPV="2026-12-06-avisos";
 async function verVersion(){try{var t=await (await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"})).text();var m=t.match(/var APPV="([^"]+)"/);if(m&&m[1]!==APPV){location.replace(location.pathname+"?v="+encodeURIComponent(m[1])+(/[?&]prueba(=|&|$)/.test(location.search)?"&prueba=1":"")+location.hash)}}catch(e){}}
 verVersion();setInterval(verVersion,120000);
 var D=null, tab="hoy", HIST=[];
@@ -125,9 +139,11 @@ async function cargar(auto){
   /* Solo Chio: entrar y salir del modo prueba con un toque, sin escribir nada en la dirección. */
   if(D.yo&&D.yo.nombre==="Chio"&&!document.getElementById("lnkPrueba")){var lp=document.createElement("a");lp.id="lnkPrueba";lp.style.cssText="display:block;margin:6px 0;padding:8px 10px;border:2px dashed #e67e22;border-radius:10px;color:#b85c00;font-weight:600;text-decoration:none;text-align:center";
     lp.textContent=PRUEBA?"🧪 Estás en MODO PRUEBA · toca aquí para salir":"🧪 Modo prueba (asistente nuevo) · toca aquí para entrar";lp.href=location.pathname+(PRUEBA?"":"?prueba=1")+location.hash;
+    if(PRUEBA){lp.style.cssText="";lp.className="mini";lp.textContent="🧪 Modo prueba · salir"}
     var ap=document.getElementById("app");ap.parentNode.insertBefore(lp,ap)}
   var vieja=D.ultima_sync&&(Date.now()-new Date(D.ultima_sync))>864e5;
   document.getElementById("sub").textContent="Hola "+D.yo.nombre+" · "+fmt(D.fecha)+" · ICNEA sincronizado "+(D.ultima_sync?fmt(D.ultima_sync)+" "+hora(D.ultima_sync):"—")+(vieja?" ⚠️":"");
+  if(PRUEBA){var mm=mias(),visto=0;try{visto=+(localStorage.getItem("loto_aviso_visto")||0)}catch(e){} if(mm.some(function(n){return n.id>visto}))HOJA=true; pintarHoja()}
   if(auto){var ae=document.activeElement; if(tab==="reservas"||tab==="traspaso"||tab==="equipo"||tab==="activar"||(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))return;}
   pintar();
 }
@@ -221,8 +237,9 @@ function pintar(){
   if(vieja) h+='<div class="alert w">⚠️ Los datos de ICNEA no se han actualizado desde '+fmt(D.ultima_sync)+'. Antes de cerrar una reserva, confírmala en ICNEA.</div>';
   var pend=D.notas.filter(function(n){return !n.hecho});
   var urg=pend.filter(function(n){return n.importante});
-  if(urg.length) h+='<div class="alert w"><b>🔴 Tareas importantes pendientes ('+urg.length+')</b>'+urg.map(function(n){return '<div style="margin-top:6px;white-space:pre-wrap">• '+(n.apartamento?'<b>'+esc(n.apartamento)+':</b> ':'')+esc(n.texto)+'<div class="acc">'+(n.telefono?'<a class="btn s tel" href="tel:'+esc(n.telefono.replace(/\s/g,''))+'">📞 Llamar '+esc(n.telefono)+'</a>':'')+(n.tipo==='pregunta'?'<a class="btn s" href="#" onclick="ir(\'traspaso\');return false">💬 Responder</a>':(n.para==='Claude'||n.para==='Chio'?'<span class="mut">⏳ '+esc(n.para)+'</span>':'<button class="btn s" onclick="notaHecha('+n.id+')">✔ Hecho</button>'))+'</div></div>'}).join("")+'</div>';
-  if(tab!=="traspaso"&&pend.length>urg.length) h+='<div class="alert i">📌 Tienes '+(pend.length-urg.length)+' nota(s) de traspaso pendientes. <a href="#" onclick="ir(\'traspaso\');return false">Ver</a></div>';
+  if(PRUEBA){var mi=pend.filter(esMia); if(mi.length) h+='<div class="avisos" onclick="verAvisos()"><span>🔔 '+mi.length+(mi.length>1?' avisos':' aviso')+' por atender</span><span>Ver ›</span></div>'}
+  else if(urg.length) h+='<div class="alert w"><b>🔴 Tareas importantes pendientes ('+urg.length+')</b>'+urg.map(function(n){return '<div style="margin-top:6px;white-space:pre-wrap">• '+(n.apartamento?'<b>'+esc(n.apartamento)+':</b> ':'')+esc(n.texto)+'<div class="acc">'+(n.telefono?'<a class="btn s tel" href="tel:'+esc(n.telefono.replace(/\s/g,''))+'">📞 Llamar '+esc(n.telefono)+'</a>':'')+(n.tipo==='pregunta'?'<a class="btn s" href="#" onclick="ir(\'traspaso\');return false">💬 Responder</a>':(n.para==='Claude'||n.para==='Chio'?'<span class="mut">⏳ '+esc(n.para)+'</span>':'<button class="btn s" onclick="notaHecha('+n.id+')">✔ Hecho</button>'))+'</div></div>'}).join("")+'</div>';
+  if(!PRUEBA&&tab!=="traspaso"&&pend.length>urg.length) h+='<div class="alert i">📌 Tienes '+(pend.length-urg.length)+' nota(s) de traspaso pendientes. <a href="#" onclick="ir(\'traspaso\');return false">Ver</a></div>';
   if(tab==="hoy"){
     var c={}; D.pisos.forEach(function(p){c[p.estado]=(c[p.estado]||0)+1});
     var lleg=D.pisos.filter(function(p){return p.llega}), sal=D.pisos.filter(function(p){return p.sale});
@@ -244,7 +261,10 @@ function pintar(){
   if(tab==="traspaso"){
     var notaH=function(n){return '<div class="card" style="'+(n.hecho?'opacity:.55;text-decoration:line-through':'')+'"><div class="row" style="justify-content:space-between"><b>'+(n.importante?'🔴 ':'')+esc(n.de)+(n.apartamento?' · '+esc(n.apartamento):'')+'</b><span class="mut">'+fmt(n.ts)+' '+hora(n.ts)+'</span></div><div style="white-space:pre-wrap;margin:6px 0">'+esc(n.texto)+'</div>'+(n.telefono?'<div class="acc">'+(n.telefono?'<a class="btn s tel" href="tel:'+esc(n.telefono.replace(/\s/g,''))+'">📞 Llamar '+esc(n.telefono)+'</a>':'')+'</div>':'')+(n.respuesta?'<div class="mut">💬 Respuesta de '+esc(n.respondido_por||'')+': '+esc(n.respuesta)+'</div>':'')+(n.hecho?'<span class="mut">✔ Hecho por '+esc(n.hecho_por)+'</span>':(n.tipo==='pregunta'?'<textarea id="r'+n.id+'" rows="2" placeholder="Tu respuesta (se guarda en la base para la próxima vez)"></textarea><button class="btn s" onclick="responder('+n.id+')">💬 Responder</button>':(n.para==='Claude'||n.para==='Chio'?'<span class="mut">⏳ Pendiente de '+esc(n.para)+'</span>':'<button class="btn s" onclick="notaHecha('+n.id+')">✔ Hecho</button>')))+'</div>'};
     var hechas=D.notas.filter(function(n){return n.hecho});
-    h+='<h2>📌 Pendientes</h2>'+(pend.map(notaH).join("")||'<div class="mut">Nada pendiente 🎉</div>');
+    if(PRUEBA){var mi2=pend.filter(esMia), esp=pend.filter(esEspera);
+      h+='<h2>📌 Por atender</h2>'+(mi2.map(function(n){return notaCorta(n,"t")}).join("")||'<div class="mut">Nada pendiente 🎉</div>');
+      if(esp.length) h+='<details class="card"><summary><b>⏳ Enviado, esperando respuesta ('+esp.length+')</b></summary>'+esp.map(function(n){return '<div class="li"><div style="min-width:0"><b>'+esc(n.apartamento||"General")+'</b> <span class="mut">· a '+esc(n.para)+' · '+fmt(n.ts)+'</span><div class="clip mut" onclick="this.classList.toggle(\'abierta\')">'+esc(n.texto)+'</div></div></div>'}).join("")+'</details>';
+    } else h+='<h2>📌 Pendientes</h2>'+(pend.map(notaH).join("")||'<div class="mut">Nada pendiente 🎉</div>');
     h+='<details class="card" style="margin-top:16px"><summary><b>✍️ Dejar un aviso para el compañero del otro turno</b> <span class="mut">(opcional)</span></summary><div class="mut" style="margin:6px 0">Sirve para pasar información al recepcionista que entra después de ti (Sete ↔ Santi): algo que quedó pendiente, un cliente que llama mañana, etc. Las preguntas de Claude y las tareas no se escriben aquí: se contestan con su botón 💬 Responder.</div><textarea id="nt" rows="3" placeholder="Ej.: Cliente de Iris llega a las 22:00, ya tiene instrucciones. Llamar mañana a…"></textarea><div class="f2"><div><label>Apartamento (opcional)</label><input id="na"></div><div><label>&nbsp;</label><label style="display:flex;gap:6px;align-items:center;color:var(--fg)"><input type="checkbox" id="ni" style="width:auto"> 🔴 Importante</label></div></div><div style="margin-top:8px"><button class="btn" onclick="nuevaNota()">Guardar aviso</button></div></details>';
   }
   if(tab==="reservas"){
@@ -267,19 +287,66 @@ function pintar(){
     var aps=D.pisos.map(function(p){return '<option>'+esc(p.apartamento)+'</option>'}).join("");
     h+='<div class="card"><b>🔧 Avisar avería a mantenimiento</b><label>Apartamento</label><select id="pa">'+aps+'</select><label>Qué pasa</label><textarea id="pd" rows="2"></textarea><label style="display:flex;gap:6px;align-items:center;color:var(--fg)"><input type="checkbox" id="pu" style="width:auto"> 🔴 Urgente (hay cliente dentro / entra hoy)</label><div style="margin-top:8px"><button class="btn" onclick="nuevoParte()">Crear parte</button></div></div>';
     h+='<div class="card"><b>🧹 Mensaje a limpieza</b><div class="mut">Solo apartamento, hora y peticiones. Nunca datos del cliente.</div><label>Apartamento</label><select id="ma"><option value="">—</option>'+aps+'</select><label>Mensaje</label><textarea id="mt" rows="2" placeholder="Ej.: Iris entra a las 15:00, dejar cuna."></textarea><div style="margin-top:8px"><button class="btn" onclick="nuevoMensaje()">Enviar a limpieza</button></div></div>';
+    if(PRUEBA){
+      var esRec=function(m){return /^(recepci[oó]n|santi|sete|chio)/i.test(m.de||"")};
+      var env=D.mensajes_equipo.filter(esRec), reci=D.mensajes_equipo.filter(function(m){return !esRec(m)&&/^recepci/i.test(m.para||"")});
+      h+='<h2>📤 Enviado por recepción (3 días)</h2><div class="card">'+(env.map(function(m){return '<div class="li"><div style="min-width:0"><b>Para '+esc(m.para||"")+'</b>'+(m.apartamento?' · '+esc(m.apartamento):'')+'<div class="clip" onclick="this.classList.toggle(\'abierta\')">'+esc(m.texto)+'</div><div class="mut">'+(m.leido?'✅ Leído · '+fmt(m.leido)+' '+hora(m.leido):'📨 Entregado en su app · todavía sin abrir')+'</div></div><span class="mut">'+hora(m.ts)+'</span></div>'}).join("")||'<span class="mut">Nada enviado</span>')+'</div>';
+      h+='<h2>📥 Mensajes para recepción (3 días)</h2><div class="card">'+(reci.map(function(m){return '<div class="li"><div style="min-width:0"><b>'+esc(m.de)+'</b>'+(m.apartamento?' · '+esc(m.apartamento):'')+'<div class="clip" onclick="this.classList.toggle(\'abierta\')">'+esc(m.texto)+'</div></div><span class="mut">'+hora(m.ts)+'</span></div>'}).join("")||'<span class="mut">Sin mensajes</span>')+'</div>';
+      h+='<details class="card"><summary><b>🔧 Partes de mantenimiento abiertos ('+D.partes.length+')</b></summary>'+(D.partes.map(function(p){return '<div class="li"><div style="min-width:0">'+(p.urgente?'🔴 ':'')+'<b>'+esc(p.apartamento)+'</b> · '+esc(p.estado)+' · <span class="mut">'+fmt(p.creado)+'</span><div class="clip" onclick="this.classList.toggle(\'abierta\')">'+esc(p.descripcion)+'</div></div></div>'}).join("")||'<div class="mut">Ninguno</div>')+'</details>';
+    } else {
     h+='<h2>Partes abiertos</h2>'+(D.partes.map(function(p){return '<div class="card">'+(p.urgente?'🔴 ':'')+'<b>'+esc(p.apartamento)+'</b> · '+esc(p.estado)+' · <span class="mut">'+fmt(p.creado)+'</span><div>'+esc(p.descripcion)+'</div></div>'}).join("")||'<div class="mut">Ninguno</div>');
     h+='<h2>Mensajes del equipo (3 días)</h2><div class="card">'+(D.mensajes_equipo.map(function(m){return '<div class="li"><div><b>'+esc(m.de)+'</b>'+(m.apartamento?' · '+esc(m.apartamento):'')+'<div>'+esc(m.texto)+'</div></div><span class="mut">'+hora(m.ts)+'</span></div>'}).join("")||'<span class="mut">Sin mensajes</span>')+'</div>';
+    }
   }
   if(tab==="sierra"){
     h+='<div class="card"><b>❄️ Sierra Nevada</b><div class="mut">Pide el parte actualizado al asistente (botón 💬) o abre las webs oficiales:</div><div class="li"><span>Estación (pistas, remontes, nieve)</span><a href="https://sierranevada.es/es/" target="_blank" rel="noopener">Abrir</a></div><div class="li"><span>Carreteras DGT (A-395 / GR-420) · teléfono 011</span><a href="https://infocar.dgt.es/etraffic/" target="_blank" rel="noopener">Abrir</a></div><div class="li"><span>AEMET montaña · Sierra Nevada</span><a href="https://www.aemet.es/es/eltiempo/prediccion/montana?w=1&p=nev1" target="_blank" rel="noopener">Abrir</a></div></div>';
-    h+='<div class="alert w">🟠 Recomendar SIEMPRE traer cadenas (tela o hierro). Con nevadas la Guardia Civil no deja subir sin cadenas, aunque lleven neumáticos de invierno. Nosotros no salimos a ayudar en carretera.</div><div class="alert i">🚧 Hay obras: Google Maps solo hasta el cruce de la Zona Alta; allí derecha (curva cerrada) y recto, y a los 3–5 min desvío a la derecha con cartel ZONA ALTA.</div><button class="btn" onclick="preguntar(\'Dame el parte de nieve y el estado de la carretera de hoy\')">Pedir parte al asistente</button>';
+    if(PRUEBA) h+='<div class="alert i">⛓️ <b>Cadenas:</b> se avisa al cliente solo si hay previsión de nieve durante su estancia, o riesgo el día que llega o el día que se va. Con nevada la Guardia Civil no deja subir sin cadenas, aunque lleven neumáticos de invierno. Nosotros no salimos a ayudar en carretera.</div><button class="btn" onclick="preguntar(\'Dame el parte de nieve y el estado de la carretera de hoy\')">Pedir parte al asistente</button>';
+    else h+='<div class="alert w">🟠 Recomendar SIEMPRE traer cadenas (tela o hierro). Con nevadas la Guardia Civil no deja subir sin cadenas, aunque lleven neumáticos de invierno. Nosotros no salimos a ayudar en carretera.</div><div class="alert i">🚧 Hay obras: Google Maps solo hasta el cruce de la Zona Alta; allí derecha (curva cerrada) y recto, y a los 3–5 min desvío a la derecha con cartel ZONA ALTA.</div><button class="btn" onclick="preguntar(\'Dame el parte de nieve y el estado de la carretera de hoy\')">Pedir parte al asistente</button>';
   }
   a.innerHTML=h;
+}
+/* ---- 06/12 (modo prueba): avisos cortos con botón, hoja de avisos y fichas de apartamento ---- */
+var HOJA=false, IDIOMA_OK=false, IDIOMAS=[["es","Español"],["en","Inglés"],["fr","Francés"],["de","Alemán"],["it","Italiano"],["pt","Portugués"],["nl","Neerlandés"]];
+function esMia(n){return !n.hecho&&(!!n.respuesta||!/^(Claude|Chio|Ale)$/.test(n.para||""))}
+function esEspera(n){return !n.hecho&&!esMia(n)&&/^(Claude|Chio)$/.test(n.para||"")}
+function mias(){return D?D.notas.filter(esMia):[]}
+function notaCorta(n,pre){
+  var t=n.texto||"", largo=t.length>110;
+  var h='<div class="card nota"><div class="row" style="justify-content:space-between;gap:6px"><b>'+(n.importante?'🔴 ':'')+esc(n.apartamento||n.de||"")+'</b><span class="mut">'+esc(n.apartamento?(n.de||"")+' · ':'')+fmt(n.ts)+'</span></div>';
+  h+='<div class="clip" onclick="this.classList.toggle(\'abierta\')">'+esc(t)+'</div>'+(largo?'<div class="mas">Toca el texto para verlo entero</div>':'');
+  if(n.respuesta)h+='<div class="alert i" style="margin:6px 0 0">💬 '+esc(n.respondido_por||"Respuesta")+': '+esc(n.respuesta)+'</div>';
+  h+='<div class="acc">'+(n.telefono?'<a class="btn s tel" href="tel:'+esc(n.telefono.replace(/\s/g,""))+'">📞 Llamar</a>':'');
+  h+=(n.tipo==="pregunta"&&!n.respuesta)?'<button class="btn" onclick="abrirResp(\''+pre+'\','+n.id+')">💬 Responder</button>':'<button class="btn" onclick="notaHecha('+n.id+')">✔ '+(n.respuesta?'Aceptar':'Hecho')+'</button>';
+  return h+'</div><div id="'+pre+'rb'+n.id+'"></div></div>';
+}
+function abrirResp(pre,id){document.getElementById(pre+"rb"+id).innerHTML='<textarea id="'+pre+'r'+id+'" rows="2" placeholder="Tu respuesta" style="margin-top:8px"></textarea><div class="acc"><button class="btn" onclick="responder2(\''+pre+'\','+id+')">Enviar respuesta</button></div>';document.getElementById(pre+"r"+id).focus()}
+async function responder2(pre,id){var t=document.getElementById(pre+"r"+id).value;if(!t.trim())return;try{await rpc("rec_nota_responder",{p_id:id,p_respuesta:t});document.getElementById(pre+"rb"+id).innerHTML="";alertar("✅ Respuesta enviada");cargar()}catch(e){alertar(msgErr(e))}}
+function verAvisos(){HOJA=true;pintarHoja()}
+function cerrarAvisos(){HOJA=false;var m=mias();if(m.length){try{localStorage.setItem("loto_aviso_visto",String(Math.max.apply(null,m.map(function(n){return n.id}))))}catch(e){}}pintarHoja()}
+function pintarHoja(){
+  var el=document.getElementById("hoja"); if(!PRUEBA||!D){el.hidden=true;return}
+  var m=mias(); if(!HOJA||!m.length){HOJA=false;el.hidden=true;return}
+  var ae=document.activeElement; if(!el.hidden&&ae&&el.contains(ae)&&/TEXTAREA|INPUT/.test(ae.tagName))return;
+  el.innerHTML='<div class="in"><div class="row" style="justify-content:space-between;margin-bottom:8px"><b style="font-size:17px">🔔 Avisos por atender ('+m.length+')</b><button class="btn s" onclick="cerrarAvisos()">Cerrar</button></div>'+m.map(function(n){return notaCorta(n,"h")}).join("")+'</div>';
+  el.hidden=false;
+}
+function camasTxt(x){
+  var c=x.camas_ficha!=null?x.camas_ficha:(/plazas|junta|duermen/i.test(x.camas||"")?"":(x.camas||""));
+  return c.replace(/\s*\((según|segun) ICNEA[^)]*\)/i,"").replace(/\s*\(Chio[^)]*\)/g,"").replace(/(\d+) cama\(s\) de matrimonio/g,function(m,n){return n+(n==="1"?" cama":" camas")+" de matrimonio"}).replace(/(\d+) cama\(s\) individual\(es\)/g,function(m,n){return n+(n==="1"?" cama individual":" camas individuales")}).replace(/\s*·\s*con altillo/i,"").trim();
+}
+function copiarTxt(b){var t=b.getAttribute("data-t");try{navigator.clipboard.writeText(t).then(function(){alertar("Copiado ✅")},function(){alertar("No se pudo copiar")})}catch(e){alertar("No se pudo copiar")}}
+function apFicha(x){
+  var wifi=(x.wifi||"").replace(/^📶\s*/,""), camas=camasTxt(x), sitio=[x.portal,x.planta?"Planta "+x.planta:"",x.puerta?"Puerta "+x.puerta:""].filter(Boolean).join(" · ");
+  return '<div class="card ap"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b style="font-size:16px;min-width:0">'+(x.propio?'<u>'+esc(x.id)+'</u>':esc(x.id))+(x.mascotas?' 🐶':'')+'</b>'+(x.plazas==null?'':'<span class="tag s-ocupado" style="margin:0;white-space:nowrap">👥 '+x.plazas+' plazas</span>')+'</div>'+
+    '<div class="apg"><span>📍 '+esc(sitio||"—")+'</span><span>🅿️ '+esc(x.parking||"—")+'</span><span style="grid-column:1/-1">🔑 <b>'+(x.cajetin?'Cajetín nº '+esc(x.cajetin)+' · ':'')+'Código '+esc(x.codigo||"—")+'</b></span></div>'+
+    (camas||x.altillo?'<div class="mut">🛏️ '+esc(camas||"")+(x.altillo?(camas?' · ':'')+'con altillo':'')+'</div>':'')+
+    (wifi?'<div class="wf"><span>📶 '+esc(wifi)+'</span><button class="btn s" data-t="'+esc(wifi)+'" onclick="copiarTxt(this)">📋 Copiar wifi</button></div>':'')+'</div>';
 }
 var APS=null;
 async function cargarAps(){
   var box=document.getElementById("aps");
   try{ if(!APS) APS=await rpc("rec_apartamentos",{}); }catch(e){ box.innerHTML='<div class="alert b">'+esc(msgErr(e))+'</div>'; return; }
+  if(PRUEBA){ box.innerHTML='<input id="fa" placeholder="🔎 Buscar apartamento, edificio o parking…" oninput="filtrarAps()" style="margin-bottom:6px"><div class="mut" style="margin-bottom:8px"><u><b>Subrayados</b></u> = pisos de Loto. 🔑 Los códigos son solo para vosotros.</div><div id="tla"></div>'; filtrarAps(); return; }
   var h='<div class="alert i">🏢 Ordenados por edificio y nombre. <u><b>Subrayados</b></u> = apartamentos de Loto (propios). <b>Plazas</b> = las de plataforma (las que se ponen en ICNEA). <b>Reales</b> = las que caben por camas en los nuestros: solo en venta directa nuestra y <b>de palabra</b>; en ICNEA siempre las de plataforma.</div><div class="alert w">🔑 Los códigos de cajetín son solo para vosotros: al cliente se le dan únicamente en las instrucciones de llegada (o el día que llega). Nunca a otros clientes, a limpieza por WhatsApp ni en notas.</div><input id="fa" placeholder="🔎 Buscar apartamento, edificio o parking…" oninput="filtrarAps()" style="margin-bottom:10px"><div id="tla"></div>';
   box.innerHTML=h; filtrarAps();
 }
@@ -287,6 +354,7 @@ function filtrarAps(){
   var q=(document.getElementById("fa").value||"").toLowerCase(), ed={};
   APS.filter(function(x){return !q||JSON.stringify(x).toLowerCase().indexOf(q)>=0}).forEach(function(x){(ed[x.edificio||"Otros"]=ed[x.edificio||"Otros"]||[]).push(x)});
   var h="";
+  if(PRUEBA){ Object.keys(ed).forEach(function(k){h+='<h2>🏢 '+esc(k)+'</h2>'+ed[k].map(apFicha).join("")}); document.getElementById("tla").innerHTML=h||'<div class="mut">Nada</div>'; return; }
   Object.keys(ed).forEach(function(k){
     h+='<h2>'+esc(k)+'</h2><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr style="text-align:left"><th>Apartamento</th><th>Planta</th><th>Puerta</th><th>Parking</th><th>🔑 Cajetín · código</th><th>Plazas</th><th>Reales</th><th>Camas</th><th>WiFi (router/repetidor y clave)</th></tr>'+
     ed[k].map(function(x){return '<tr style="border-top:1px solid var(--line,#ddd)"><td>'+(x.propio?'<u><b>'+esc(x.id)+'</b></u>':esc(x.id))+(x.mascotas?' 🐶':'')+(x.portal?'<div class="mut">'+esc(x.portal)+'</div>':'')+'</td><td>'+esc(x.planta||"")+'</td><td>'+esc(x.puerta||"")+'</td><td>'+esc(x.parking||"")+'</td><td><b>'+(x.cajetin?'nº '+esc(x.cajetin)+' · ':'')+esc(x.codigo||"—")+'</b></td><td><b>'+(x.plazas==null?"?":x.plazas)+'</b></td><td>'+(x.propio&&x.plazas_reales?x.plazas_reales:"—")+'</td><td class="mut">'+esc(x.camas||"")+(x.altillo?' · altillo':'')+'</td><td class="mut">'+esc((x.wifi||"").replace(/^📶\s*/,""))+'</td></tr>'}).join("")+'</table></div>';
@@ -297,7 +365,7 @@ function formReserva(r){
   var aps=D.pisos.map(function(p){return '<option'+(p.apartamento===r.apartamento?' selected':'')+'>'+esc(p.apartamento)+'</option>'}).join("");
   if(r.apartamento&&!D.pisos.some(function(p){return p.apartamento===r.apartamento}))aps='<option selected>'+esc(r.apartamento)+'</option>'+aps;
   function v(k){return r[k]==null?"":esc(r[k])}
-  return '<div class="f2"><div><label>Apartamento</label><select data-k="apartamento">'+aps+'</select></div><div><label>Precio total €</label><input type="number" step="0.01" data-k="precio_total" value="'+v("precio_total")+'"></div><div><label>Llegada</label><input type="date" data-k="llegada" value="'+v("llegada")+'"></div><div><label>Salida</label><input type="date" data-k="salida" value="'+v("salida")+'"></div><div><label>Adultos</label><input type="number" min="1" data-k="adultos" value="'+(r.adultos||2)+'"></div><div><label>Niños</label><input type="number" min="0" data-k="ninos" value="'+(r.ninos||0)+'"></div><div><label>Nombre</label><input data-k="nombre" value="'+v("nombre")+'"></div><div><label>Apellidos</label><input data-k="apellidos" value="'+v("apellidos")+'"></div><div><label>Email 🔴</label><input type="email" data-k="email" value="'+v("email")+'"></div><div><label>Teléfono</label><input type="tel" data-k="telefono" value="'+v("telefono")+'"></div></div><label>Notas (cuna, hora de llegada…)</label><input data-k="notas" value="'+v("notas")+'"><div style="margin-top:8px"><button class="btn" onclick="cerrarReserva(this)">✅ Cerrar reserva</button></div>';
+  return '<div class="f2"><div><label>Apartamento</label><select data-k="apartamento">'+aps+'</select></div><div><label>Precio total €</label><input type="number" step="0.01" data-k="precio_total" value="'+v("precio_total")+'"></div><div><label>Llegada</label><input type="date" data-k="llegada" value="'+v("llegada")+'"></div><div><label>Salida</label><input type="date" data-k="salida" value="'+v("salida")+'"></div><div><label>Adultos</label><input type="number" min="1" data-k="adultos" value="'+(r.adultos||2)+'"></div><div><label>Niños</label><input type="number" min="0" data-k="ninos" value="'+(r.ninos||0)+'"></div><div><label>Nombre</label><input data-k="nombre" value="'+v("nombre")+'"></div><div><label>Apellidos</label><input data-k="apellidos" value="'+v("apellidos")+'"></div><div><label>Email 🔴</label><input type="email" data-k="email" value="'+v("email")+'"></div><div><label>Teléfono</label><input type="tel" data-k="telefono" value="'+v("telefono")+'"></div>'+(IDIOMA_OK?'<div><label>Idioma del cliente</label><select data-k="idioma">'+IDIOMAS.map(function(i){return '<option value="'+i[0]+'"'+((r.idioma||"es")===i[0]?' selected':'')+'>'+i[1]+'</option>'}).join("")+'</select></div>':'')+'</div><label>Notas (cuna, hora de llegada…)</label><input data-k="notas" value="'+v("notas")+'"><div style="margin-top:8px"><button class="btn" onclick="cerrarReserva(this)">✅ Cerrar reserva</button></div>';
 }
 function elegir(ix,el){
   var x=window.__R[ix], q=window.__Q; document.querySelectorAll(".fr-sel").forEach(function(e){e.remove()});
@@ -349,7 +417,7 @@ async function nuevaNota(){try{await rpc("rec_nota",{p_texto:document.getElement
 async function responder(id){var t=document.getElementById("r"+id).value;if(!t.trim())return;try{await rpc("rec_nota_responder",{p_id:id,p_respuesta:t});cargar()}catch(e){alert2(document.getElementById("app"),msgErr(e))}}
 async function notaHecha(id){try{await rpc("rec_nota_hecha",{p_id:id});cargar()}catch(e){}}
 async function nuevoParte(){var t=document.getElementById("pd").value.trim();if(!t)return;try{var n=await rpc("rec_parte",{p_apartamento:document.getElementById("pa").value,p_descripcion:t,p_urgente:document.getElementById("pu").checked});alert2(document.getElementById("app"),"✔ Parte #"+n+" creado y asignado a José.");cargar()}catch(e){alert2(document.getElementById("app"),msgErr(e))}}
-async function nuevoMensaje(){var t=document.getElementById("mt").value.trim();if(!t)return;try{await rpc("rec_mensaje",{p_para:"limpieza",p_apartamento:document.getElementById("ma").value,p_texto:t});cargar()}catch(e){alert2(document.getElementById("app"),msgErr(e))}}
+async function nuevoMensaje(){var t=document.getElementById("mt").value.trim();if(!t)return;try{await rpc("rec_mensaje",{p_para:"limpieza",p_apartamento:document.getElementById("ma").value,p_texto:t});alertar("✅ Enviado a limpieza");cargar()}catch(e){alert2(document.getElementById("app"),msgErr(e))}}
 var REPO=[['Cafetera',20],['Secador',15],['Plancha',20],['Hervidor',12],['Tostadora',15],['Sartén',10],['Olla',12],['Vasos x6',5],['Cubiertos',8],['Platos',10],['Toalla baño',6],['Sábana',8],['Funda nórdica',15],['Almohada',5],['Bombilla',3],['Mando TV',10]];
 function reducir(file){return new Promise(function(ok,ko){var fr=new FileReader();fr.onerror=function(){ko(new Error('no_se_pudo_leer'))};fr.onload=function(){var im=new Image();im.onerror=function(){ko(new Error('foto_no_valida'))};im.onload=function(){var m=1280,w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,m/Math.max(w,h));var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',0.72))};im.src=fr.result};fr.readAsDataURL(file)})}
 async function cargarActivar(){

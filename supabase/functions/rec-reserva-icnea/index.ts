@@ -1,4 +1,6 @@
 // rec-reserva-icnea · Crea en ICNEA las reservas que Recepción cierra en la app (privado.rec_reservas) y apunta su pago.
+// v3 (06/12, tarde; SIN DESPLEGAR hasta el OK de Chio): envía el idioma del cliente (customer_language, ISO 639-1; por defecto «es»)
+// para que ICNEA no le escriba en inglés. Necesita antes la migración sql/18.
 // OK de Chio del 06/12/2026. Probado antes en el piso Loto. v2 (06/12, noche): todos los pisos y cancelación sola sin pago.
 //
 // Quién puede llamarla: solo la base, con la clave del reloj (cabecera x-reloj-clave), igual que icnea-sync.
@@ -64,7 +66,7 @@ async function icnea(url: string, body: string) {
 
 type Noche = { day: string; price: string };
 type Reserva = { id: number; estado: string; apartamento: string; icnea: number | null; llegada: string; salida: string; adultos: number; ninos: number; bebes: number;
-  nombre: string; email: string; telefono: string; precio_total: number; notas: string | null; creado_por: string; icnea_id: string | null; no?: string };
+  nombre: string; email: string; telefono: string; precio_total: number; notas: string | null; creado_por: string; icnea_id: string | null; idioma?: string | null; no?: string };
 
 // El total acordado repartido entre las noches; el pico va a la última para que sume exacto.
 const repartir = (noches: string[], centimos: number): Noche[] => { const n = noches.length, base = Math.floor(centimos / n);
@@ -76,10 +78,10 @@ function nochesDeFicha(x: string): Noche[] {
   return r.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.day)).map((d) => ({ day: d.day, price: (Number(d.price.replace(",", ".")) || 0).toFixed(2) }))
     .sort((a, b) => a.day.localeCompare(b.day));
 }
-function cuerpo(accion: "add" | "cancel", lodging: string, o: { ref: string; fecha: string; notas: string; nombre: string; telefono?: string; email?: string;
+function cuerpo(accion: "add" | "cancel", lodging: string, o: { ref: string; fecha: string; notas: string; nombre: string; telefono?: string; email?: string; idioma?: string;
   agencia: string; numero: string; tarifa: string; adultos: number; ninos: number; bebes: number; noches: Noche[] }): string {
   return `<lodgings><lodging><lodging_id>${lodging}</lodging_id><action>${accion}</action>` + xml("reservation", o.ref) + xml("reservation_date", o.fecha) +
-    xml("reservation_remarks", o.notas) + xml("customer_email", o.email) + xml("customer_name", o.nombre) + xml("customer_telephone", o.telefono) +
+    xml("reservation_remarks", o.notas) + xml("customer_email", o.email) + xml("customer_name", o.nombre) + xml("customer_telephone", o.telefono) + xml("customer_language", o.idioma) +
     `<currency>EUR</currency>` + xml("agency_name", o.agencia) + xml("agency_reservation", o.numero) +
     `<rooms><room><room_id>1</room_id>` + xml("rate_id", o.tarifa) + `<people>${o.adultos}</people><children>${o.ninos}</children><babies>${o.bebes}</babies>` +
     `<dates>${o.noches.map((d) => `<date><day>${d.day}</day><price>${d.price}</price></date>`).join("")}</dates></room></rooms></lodging></lodgings>`;
@@ -128,7 +130,7 @@ async function plan(link: string, r: Reserva): Promise<{ cuerpo: string; lodging
   if (!/^[\w-]{1,10}$/.test(d.tarifa)) return { no: "ICNEA no da tarifa para esas noches" };
   const notas = [r.notas?.trim(), `Reserva directa · recepción #${r.id} (${r.creado_por})`].filter(Boolean).join(" · ");
   return { lodging, centimos, cuerpo: cuerpo("add", lodging, { ref: "RC" + String(r.id).padStart(8, "0"), fecha: ahora(), notas,
-    nombre: r.nombre, telefono: r.telefono, email: r.email, agencia: "Página web", numero: "Claudia", tarifa: d.tarifa,
+    nombre: r.nombre, telefono: r.telefono, email: r.email, idioma: /^[a-z]{2}$/.test(r.idioma ?? "") ? r.idioma! : "es", agencia: "Página web", numero: "Claudia", tarifa: d.tarifa,
     adultos: Math.max(1, r.adultos ?? 1), ninos: r.ninos ?? 0, bebes: r.bebes ?? 0, noches: repartir(noches, centimos) }) };
 }
 
