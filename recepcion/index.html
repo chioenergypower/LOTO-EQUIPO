@@ -352,18 +352,21 @@ document.getElementById("tabs").onclick=function(e){if(e.target.dataset.t)ir(e.t
 
 /* ── Asistente ── */
 var chat=document.getElementById("chat"), log=document.getElementById("log");
+/* Con ?prueba=1 en la dirección, el chat habla con el asistente NUEVO en modo prueba (para que Chio lo pruebe antes de pasarlo a todos). */
+var ASIS=/[?&]prueba(=|&|$)/.test(location.search)?"recepcion-asistente-prueba":"recepcion-asistente";
 document.getElementById("fab").onclick=function(){chat.hidden=!chat.hidden; if(!chat.hidden)document.getElementById("q").focus()};
 function burbuja(t,cls){var d=document.createElement("div");d.className="m "+cls;d.textContent=t;log.appendChild(d);log.scrollTop=1e9;return d}
 async function preguntar(t){
   if(!t)return; chat.hidden=false; burbuja(t,"u"); var w=burbuja("…","a");
   try{
-    var r=await fetch(LOTO.url+"/functions/v1/recepcion-asistente",{method:"POST",headers:{"Content-Type":"application/json",apikey:LOTO.anon,Authorization:"Bearer "+LOTO.anon},body:JSON.stringify({k:lotoClave(),pregunta:t,historial:HIST})});
+    var r=await fetch(LOTO.url+"/functions/v1/"+ASIS,{method:"POST",headers:{"Content-Type":"application/json",apikey:LOTO.anon,Authorization:"Bearer "+LOTO.anon},body:JSON.stringify({k:lotoClave(),pregunta:t,historial:HIST})});
     var j=await r.json();
     if(j.error){w.textContent=ERR[j.error]||("Error: "+j.error);return}
     w.innerHTML=esc(j.respuesta||"(sin respuesta)").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/^#+ ?/gm,""); HIST.push({pregunta:t,respuesta:j.respuesta}); HIST=HIST.slice(-6);
     (j.propuestas||[]).forEach(function(p){var c=document.createElement("div");c.className="m a";c.style.maxWidth="100%";c.innerHTML="<b>📝 Revisa y confirma la reserva</b>"+formReserva(p);log.appendChild(c);log.scrollTop=1e9});
   }catch(e){w.textContent="Sin conexión con el asistente. Reintenta."}
 }
+if(ASIS!=="recepcion-asistente"){document.getElementById("fab").style.outline="3px dashed #e67e22";burbuja("🧪 MODO PRUEBA: hablas con el asistente NUEVO. Las notas, avisos y mensajes NO se envían. Ojo: el botón «Cerrar reserva» SÍ guarda de verdad; para probarlo usa el piso Loto y de nombre PRUEBA.","a")}
 document.getElementById("f").onsubmit=function(e){e.preventDefault();var q=document.getElementById("q");var t=q.value.trim();q.value="";preguntar(t)};
 document.querySelectorAll(".chips button").forEach(function(b){b.onclick=function(){var q=document.getElementById("q");if(b.textContent.indexOf("…")>-1){q.value=b.textContent;q.focus()}else preguntar(b.textContent)}});
 (function(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition,m=document.getElementById("mic");if(!SR){m.hidden=true;return}
