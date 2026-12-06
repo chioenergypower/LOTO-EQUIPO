@@ -128,6 +128,12 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 .mtag{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;margin:0 4px 4px 0;border:1px solid var(--bd)}.mtag.r{background:#dc2626;border-color:#dc2626;color:#fff}.mtag.g{background:var(--ok);border-color:var(--ok);color:#fff}
 .md{font-size:14px;margin:4px 0}.mc{font-size:13px;font-weight:600;margin:4px 0}.ml{font-size:11px;color:var(--mt);margin:2px 0 6px}
 .mbs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.mbt{border:1px solid var(--bd);background:none;color:inherit;border-radius:10px;padding:10px 4px;font-size:13px;font-weight:600}.mbt.ok{background:var(--ok);border-color:var(--ok);color:#fff}.mbt.no{color:#dc2626}
+.mest{border-radius:10px;padding:8px 10px;margin:6px 0;font-size:13px;font-weight:700;background:var(--okl);color:var(--ok)}.mest small{display:block;font-weight:400;font-size:12px;margin-top:2px;color:var(--fg)}
+.mest.ventana{background:var(--wnl);color:var(--wn)}.mest.ocupado,.mest.bloq{background:var(--dnl);color:var(--dn)}
+.macc{border:2px solid var(--ok);border-radius:10px;padding:8px 10px;margin:6px 0;font-size:13px;line-height:1.5}.macc b.kc{font-size:17px;letter-spacing:1px}
+.mnote{background:var(--infol);border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.4;margin:0 0 8px}.mnote.w{background:var(--wnl)}
+.mwk{overflow-x:auto;margin-bottom:10px}.mwk table{border-collapse:collapse;font-size:11px;width:100%}.mwk th,.mwk td{padding:4px 3px;text-align:center;white-space:nowrap}.mwk td:first-child,.mwk th:first-child{text-align:left}
+.mcl{display:inline-block;min-width:46px;border-radius:6px;padding:3px 4px;font-weight:700;background:var(--okl);color:var(--ok)}.mcl.ventana{background:var(--wnl);color:var(--wn)}.mcl.ocupado,.mcl.bloq{background:var(--dnl);color:var(--dn)}
 .msec{font-size:13px;margin:14px 0 8px}.mdet summary{font-size:13px;font-weight:700;margin:14px 0 8px}
 .nbadge{position:absolute;top:0;right:calc(50% - 24px);background:#dc2626;color:#fff;border-radius:999px;font-size:11px;font-weight:800;min-width:18px;height:18px;line-height:18px;padding:0 5px}
 .msg.urg{border:2px solid #b91c1c}
@@ -248,23 +254,72 @@ async function cargaMan(){try{M=await rpc('mant_partes')}catch(e){return}renderM
 function manDesde(ts){var m=mins(ts);return m<60?'hace '+Math.max(1,Math.round(m))+' min':m<1440?'hace '+Math.round(m/60)+' h':'hace '+Math.round(m/1440)+' días'}
 function manPiso(p){return esc(String(p.apartamento||'SIN PISO').toUpperCase())}
 function manDe(id){return M.partes.filter(function(p){return p.id===+id})[0]||{}}
-function manTags(p){return(p.urgente?'<span class="mtag r">🔴 Urgente</span>':'')+(p.en_curso?'<span class="mtag g">👍 Vas tú</span>':'')+(p.ocupado?'<span class="mtag">👥 Ocupado</span>':'')+(p.entra?'<span class="mtag">🧳 Entra '+esc(p.entra)+'</span>':'')+(p.compra?'<span class="mtag">🛒 Compra pedida</span>':'')+(p.respuesta==='no_puedo'&&!p.en_curso?'<span class="mtag">❌ Dijiste que no podías</span>':'')}
+// Igual que la app de mantenimiento: cuándo se puede entrar en cada piso (sin datos de huéspedes: solo fechas y horas).
+function manAdd(iso,n){var d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function manFecha(iso){var d=new Date(iso+'T12:00:00');return DAY[d.getDay()]+' '+d.getDate()+' de '+MON[d.getMonth()]}
+function manCorto(iso){var d=new Date(iso+'T12:00:00');return DAY[d.getDay()].slice(0,3)+' '+d.getDate()}
+function manHH(h){return String(h||'17:00').slice(0,5)}
+function manEstado(id,day){
+  var b=(M.bloqueos||[]).filter(function(x){return x.apartamento===id&&x.desde<=day&&x.hasta>=day})[0];
+  if(b&&/manten/i.test(b.motivo||''))return{s:'libre',l:'LIBRE',c:'Libre',t:'Cerrado para mantenimiento: se puede entrar',n:''};
+  if(b)return{s:'bloq',l:'CERRADO',c:'Cerrado',t:'Cerrado · NO ENTRAR',n:'Solo se entra si el cierre es por mantenimiento.'};
+  var st=(M.estancias||[]).filter(function(x){return x.apartamento===id});
+  var den=st.filter(function(x){return x.llegada<day&&x.salida>day})[0];
+  if(den)return{s:'ocupado',l:'OCUPADO',c:'Ocupado',t:'Ocupado · NO ENTRAR',n:'Hay clientes hasta el '+manFecha(den.salida)+'.'};
+  var sa=st.filter(function(x){return x.salida===day})[0],en=st.filter(function(x){return x.llegada===day})[0];
+  if(sa&&en)return{s:'ventana',l:'CON HORARIO',c:'11–'+manHH(en.hora_entrada),t:'Sale y entra cliente: de 11:00 a '+manHH(en.hora_entrada),n:'Entra cliente a las '+manHH(en.hora_entrada)+': tiene que quedar arreglado antes.'};
+  if(sa)return{s:'ventana',l:'CON HORARIO',c:'11–17:00',t:'Sale cliente: de 11:00 a 17:00',n:'Antes de las 11:00 no se entra.'};
+  if(en)return{s:'ventana',l:'CON HORARIO',c:'Hasta '+manHH(en.hora_entrada),t:'Libre hasta las '+manHH(en.hora_entrada)+' (entra cliente)',n:'Dejarlo todo recogido antes de las '+manHH(en.hora_entrada)+'.'};
+  var nx=st.filter(function(x){return x.llegada>day}).sort(function(a,b){return a.llegada<b.llegada?-1:1})[0];
+  return{s:'libre',l:'LIBRE',c:'Libre',t:'Libre todo el día',n:nx?'Próxima entrada: '+manFecha(nx.llegada)+'.':'Sin reservas en los próximos días.'};
+}
+var MRANK={libre:0,ventana:1,ocupado:2,bloq:3};
+function manPisoDe(id){return(M.pisos||[]).filter(function(a){return a.id===id})[0]||{}}
+function manEst(p){if(!p.apartamento||!M.estancias)return'';var e=manEstado(p.apartamento,M.hoy),m=manEstado(p.apartamento,manAdd(M.hoy,1));
+  return'<div class="mest '+e.s+'">'+(e.s==='libre'?'✅':e.s==='ventana'?'🕚':'⛔')+' HOY · '+esc(e.t)+(e.n?'<small>'+esc(e.n)+'</small>':'')+'<small>Mañana: '+esc(m.t)+'</small></div>'}
+function manAcc(p){var a=manPisoDe(p.apartamento),h='';
+  if(!p.en_curso)return p.apartamento?'<p class="ml">🔑 Pulsa «Voy» para ver cómo entrar (cajetín y código).</p>':'';
+  if(a.codigo)h+='<div>Cajetín'+(a.cajetin?' nº '+esc(a.cajetin):'')+' · código <b class="kc">'+esc(a.codigo)+'</b></div>';
+  if(a.acceso)h+='<div>Portal: '+esc(a.acceso)+'</div>';
+  if(a.acceso_edificio)h+='<div>Edificio: '+esc(a.acceso_edificio)+'</div>';
+  if(a.parking)h+='<div>Parking: '+esc(a.parking)+'</div>';
+  return'<div class="macc"><b>🔑 Cómo entrar</b>'+(h||'<div>No hay código guardado de este piso. Pregunta a Recepción.</div>')+'</div>'}
+function manTags(p){return(p.urgente?'<span class="mtag r">🔴 Urgente</span>':'')+(p.en_curso?'<span class="mtag g">👍 Vas tú</span>':'')+(p.otro?'<span class="mtag">🔧 Lo lleva '+esc(p.otro)+'</span>':'')+(p.para_jose?'<span class="mtag">🙅 Pasado a '+esc(M.jose||'mantenimiento')+'</span>':'')+(p.entra?'<span class="mtag">🧳 Entra '+esc(p.entra)+'</span>':'')+(p.compra?'<span class="mtag">🛒 Compra pedida</span>':'')+(p.respuesta==='no_puedo'&&!p.en_curso&&!p.para_jose?'<span class="mtag">❌ Dijiste que no podías</span>':'')}
 function manCard(p){var b='';
   if(!p.en_curso)b+='<button class="mbt ok" data-act="manvoy" data-id="'+p.id+'">👍 Voy</button>';
   b+='<button class="mbt" data-act="manok" data-id="'+p.id+'">✅ Arreglado</button><button class="mbt" data-act="mancomp" data-id="'+p.id+'">🛒 Hay que comprar algo</button>';
   if(p.en_curso||(p.urgente&&p.respuesta!=='no_puedo'))b+='<button class="mbt no" data-act="mannop" data-id="'+p.id+'">❌ No puedo ahora</button>';
-  return'<div class="mcard'+(p.urgente?' urg':'')+'"><div class="mh"><b>'+manPiso(p)+'</b><span>'+manDesde(p.creado)+'</span></div><div>'+manTags(p)+'</div><p class="md">'+esc(p.descripcion)+'</p>'+(p.compra?'<p class="mc">'+esc(p.compra)+'</p>':'')+'<p class="ml">'+esc([p.edificio,p.planta,p.puerta].filter(function(x){return x!=null&&x!==''}).join(' · '))+(p.reporta?' · avisó '+esc(p.reporta):'')+'</p>'+(+p.nfotos?'<button class="blink" style="text-align:left;padding:4px 0" data-act="manfot" data-id="'+p.id+'">📷 Ver fotos ('+p.nfotos+')</button>':'')+'<div class="mbs">'+b+'</div></div>'}
+  if(!p.para_jose)b+='<button class="mbt" data-act="manjose" data-id="'+p.id+'">🙅 No lo puedo hacer yo</button>';
+  return'<div class="mcard'+(p.urgente?' urg':'')+'"><div class="mh"><b>'+manPiso(p)+'</b><span>'+manDesde(p.creado)+'</span></div><div>'+manTags(p)+'</div><p class="md">'+esc(p.descripcion)+'</p>'+(p.compra?'<p class="mc">'+esc(p.compra)+'</p>':'')+'<p class="ml">'+esc([p.edificio,p.planta,p.puerta].filter(function(x){return x!=null&&x!==''}).join(' · '))+(p.reporta?' · avisó '+esc(p.reporta):'')+'</p>'+manEst(p)+manAcc(p)+(+p.nfotos?'<button class="blink" style="text-align:left;padding:4px 0" data-act="manfot" data-id="'+p.id+'">📷 Ver fotos ('+p.nfotos+')</button>':'')+'<div class="mbs">'+b+'</div></div>'}
+function manSemana(P){
+  var ids={};P.forEach(function(p){if(p.apartamento)ids[p.apartamento]=(ids[p.apartamento]||0)+1});
+  var days=[0,1,2,3,4,5,6].map(function(i){return manAdd(M.hoy,i)}),ks=Object.keys(ids).sort(function(x,y){return x.localeCompare(y)});
+  if(!ks.length)return'';
+  return'<div class="mwk"><table><thead><tr><th>Piso</th>'+days.map(function(d){return'<th>'+manCorto(d)+'</th>'}).join('')+'</tr></thead><tbody>'+ks.map(function(id){return'<tr><td><b>'+esc(id)+'</b> ('+ids[id]+')</td>'+days.map(function(d){var e=manEstado(id,d);return'<td><span class="mcl '+e.s+'">'+esc(e.c)+'</span></td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>'}
+function manNotas(P){var h='',jn=D&&D.jornada,enMarcha=!!(jn&&!jn.fin)&&!enPausa(),J=esc(M.jose||'José');
+  if(M.jose_hoy)h+='<div class="mnote w">🔧 <b>Hoy trabaja '+J+'</b>: los partes de hoy los lleva él. Si te llega uno urgente es porque él no ha contestado.</div>';
+  var fut=(M.jose_dias||[]).filter(function(d){return d>M.hoy});
+  if(fut.length)h+='<div class="mnote">📅 '+J+' viene: <b>'+fut.slice(0,6).map(manCorto).join(', ')+'</b>. Lo que tú no puedas hacer, pásaselo con «🙅 No lo puedo hacer yo».</div>';
+  if(!+M.limpieza_hoy&&!M.jose_hoy)h+='<div class="mnote">🧰 Hoy no tienes pisos de limpieza: <b>día de mantenimiento</b>. Empieza por los 🔴 y sigue por los pisos libres.</div>';
+  if(!enMarcha)h+='<div class="mnote w">⏱ Para que este tiempo te cuente en tus horas, ten la jornada en marcha: en «Hoy», pulsa «Comenzar jornada» o «Volver a trabajar».</div>';
+  return h}
 function renderMan(){
   var on=!!(M&&M.activo);$('nbMan').hidden=!on;
   if(!on){$('manBan').innerHTML='';$('manEl').innerHTML='';return}
-  var P=M.partes,pend=P.filter(function(p){return p.urgente&&p.aviso&&!p.respuesta&&!p.en_curso}),bd=$('manBadge');bd.hidden=!pend.length;bd.textContent=pend.length;
+  var P=M.partes,pend=P.filter(function(p){return p.urgente&&p.aviso&&!p.respuesta&&!p.en_curso&&!p.otro}),bd=$('manBadge');bd.hidden=!pend.length;bd.textContent=pend.length;
   $('manBan').innerHTML=pend.map(function(p){return'<div class="manb"><h4>🔴 PARTE URGENTE · '+manPiso(p)+'</h4><p>'+esc(p.descripcion)+'</p><div class="mrow"><button style="background:#16a34a;color:#fff" data-act="manvoy" data-id="'+p.id+'">👍 Voy</button><button style="background:#fff;color:#991b1b" data-act="mannop" data-id="'+p.id+'">❌ No puedo ahora</button></div></div>'}).join('');
-  var mios=P.filter(function(p){return p.en_curso}),urg=P.filter(function(p){return p.urgente&&!p.en_curso}),resto=P.filter(function(p){return!p.urgente&&!p.en_curso}).reverse();
-  var dt=$('manEl').querySelector('details'),ab=dt?dt.open:resto.length<=8;
-  var h='<div class="fc"><h3>🔧 Mantenimiento</h3><p style="font-size:13px;color:var(--mt);margin-bottom:10px">'+P.length+' partes abiertos · '+(urg.length+mios.filter(function(p){return p.urgente}).length)+' urgentes</p><button class="bsub" data-act="mannew">➕ Nuevo parte</button></div>';
+  function rk(p){return p.apartamento&&M.estancias?MRANK[manEstado(p.apartamento,M.hoy).s]:0}
+  var mios=P.filter(function(p){return p.en_curso}),pj=P.filter(function(p){return p.para_jose&&!p.en_curso}),urg=P.filter(function(p){return p.urgente&&!p.en_curso&&!p.para_jose}),
+      resto=P.filter(function(p){return!p.urgente&&!p.en_curso&&!p.para_jose}).reverse().map(function(p,i){return{p:p,i:i,r:rk(p)}}).sort(function(a,b){return a.r-b.r||a.i-b.i}).map(function(x){return x.p});
+  var hoyOk=resto.concat(urg).filter(function(p){return rk(p)<2}).length;
+  var ab={};[].forEach.call($('manEl').querySelectorAll('details[id]'),function(d){ab[d.id]=d.open});
+  function op(id,def){return(id in ab?ab[id]:def)?' open':''}
+  var h='<div class="fc"><h3>🔧 Mantenimiento</h3><p style="font-size:13px;color:var(--mt);margin-bottom:10px">'+P.length+' partes abiertos · '+(urg.length+mios.filter(function(p){return p.urgente}).length)+' urgentes · '+hoyOk+' se pueden hacer hoy</p><button class="bsub" data-act="mannew">➕ Nuevo parte</button></div>'+manNotas(P);
   if(mios.length)h+='<h4 class="msec">👍 Vas tú ('+mios.length+')</h4>'+mios.map(manCard).join('');
   h+='<h4 class="msec">🔴 Urgentes ('+urg.length+')</h4>'+(urg.length?urg.map(manCard).join(''):'<p class="empty">Ninguno 👍</p>');
-  h+='<details class="mdet"'+(ab?' open':'')+'><summary>Los demás ('+resto.length+')</summary>'+resto.map(manCard).join('')+'</details>';
+  h+='<details class="mdet" id="manSem"'+op('manSem',false)+'><summary>📅 Semana: cuándo se puede entrar</summary><p class="ml">El día que sale un cliente solo se puede entrar de 11:00 a 17:00. Entre paréntesis, cuántos arreglos tiene el piso.</p>'+manSemana(P)+'</details>';
+  h+='<details class="mdet" id="manResto"'+op('manResto',resto.length<=8)+'><summary>Los demás ('+resto.length+') · primero los pisos libres</summary>'+resto.map(manCard).join('')+'</details>';
+  if(pj.length)h+='<details class="mdet" id="manPJ"'+op('manPJ',false)+'><summary>🙅 Pasados a '+esc(M.jose||'mantenimiento')+' ('+pj.length+')</summary>'+pj.map(manCard).join('')+'</details>';
   $('manEl').innerHTML=h;
 }
 function render(){
@@ -495,6 +550,8 @@ document.addEventListener('click',async function(e){
   else if(a==='endshift')endShiftFlow();
   else if(a==='manvoy')act('mant_responder',{p_id:+id,p_accion:'voy'},'👍 Apuntado. Recepción ya lo sabe.');
   else if(a==='mannop')act('mant_responder',{p_id:+id,p_accion:'no_puedo'},'❌ Avisado a Recepción.');
+  else if(a==='manjose')modal('<h3>🙅 No lo puedo hacer yo · '+manPiso(manDe(id))+'</h3><label class="lb" for="mJose">¿Por qué? (corto)</label><textarea class="fi" id="mJose" rows="2" placeholder="Ejemplo: hace falta un electricista"></textarea><p style="font-size:12px;color:var(--mt);margin:6px 0 10px">El parte pasa a '+esc(M.jose||'mantenimiento')+'. Recepción recibe el aviso y le pregunta qué día puede venir.</p><button class="bsub" data-act="manjoseok" data-id="'+id+'">Pasárselo</button><button class="blink" data-act="close">Cancelar</button>');
+  else if(a==='manjoseok'){var mj=$('mJose').value.trim();closeModal();act('mant_responder',{p_id:+id,p_accion:'para_jose',p_texto:mj},'🙅 Pasado a '+(M.jose||'mantenimiento')+'. Recepción ya lo sabe.')}
   else if(a==='manok')modal('<h3>✅ Arreglado · '+manPiso(manDe(id))+'</h3><label class="lb" for="mNota">¿Qué has hecho? (corto)</label><textarea class="fi" id="mNota" rows="2" placeholder="Ejemplo: cambiado el enchufe"></textarea>'+fotoInput('mFot','📷 Foto de cómo queda (si quieres)',true)+'<button class="bsub" data-act="manokok" data-id="'+id+'">Guardar: está arreglado</button><button class="blink" data-act="close">Cancelar</button>');
   else if(a==='manokok'){var nt=$('mNota').value.trim(),ff=filesDe('mFot');closeModal();
     if(BUSY)return;BUSY=true;$('sync').textContent='Guardando…';
