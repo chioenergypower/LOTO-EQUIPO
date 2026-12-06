@@ -1,5 +1,5 @@
 -- 17 · Entrar en la app con un código de 6 cifras (06/12/2026)
--- ESTADO: NO APLICADO. Espera el OK de Chio.
+-- ESTADO: APLICADO el 06/12/2026 con el OK de Chio («Sí, prepárala»). Migración acceso_por_codigo_20261206.
 --
 -- Para qué: un móvil que no tiene guardado el enlace personal no podía entrar, y el enlace
 -- lleva la clave, así que no se puede mandar por un chat. Con esto la clave no viaja por ningún chat:
@@ -8,7 +8,7 @@
 --   2) La persona dice el código (el código solo no sirve para nada).
 --   3) Quien administra lo autoriza A MANO para una persona:  select privado.acceso_autorizar('123456','chio');
 --   4) El móvil, que es el único que tiene el secreto, recoge su clave una sola vez.
--- Seguros: caduca a los 20 minutos, un solo uso, como mucho 30 códigos vivos a la vez,
+-- Seguros: caduca a los 30 minutos, un solo uso, como mucho 30 códigos vivos a la vez,
 -- y autorizar solo se puede desde la base (no desde internet).
 -- Para apagarlo: revoke execute on function public.acceso_pedir(text,text), public.acceso_recoger(text,text) from anon;
 
@@ -29,14 +29,14 @@ begin
   if p_codigo is null or p_codigo !~ '^[0-9]{6}$' or length(coalesce(p_secreto, '')) not between 32 and 100 then
     return jsonb_build_object('error', 'datos');
   end if;
-  if (select count(*) from privado.acceso_codigo where creado > now() - interval '20 minutes') >= 30 then
+  if (select count(*) from privado.acceso_codigo where creado > now() - interval '30 minutes') >= 30 then
     return jsonb_build_object('error', 'ocupado');
   end if;
   insert into privado.acceso_codigo as a (codigo, secreto_hash)
   values (p_codigo, encode(sha256(convert_to(p_secreto, 'UTF8')), 'hex'))
   on conflict (codigo) do update
      set secreto_hash = excluded.secreto_hash, creado = now(), persona = null, autorizado = null, recogido = null
-   where a.creado < now() - interval '20 minutes';
+   where a.creado < now() - interval '30 minutes';
   if not found then return jsonb_build_object('error', 'repetido'); end if;
   return jsonb_build_object('ok', true);
 end $$;
@@ -46,7 +46,7 @@ returns jsonb language plpgsql security definer set search_path = public, privad
 declare f privado.acceso_codigo; k text;
 begin
   select * into f from privado.acceso_codigo
-   where codigo = p_codigo and creado > now() - interval '20 minutes' for update;
+   where codigo = p_codigo and creado > now() - interval '30 minutes' for update;
   if not found or f.secreto_hash <> encode(sha256(convert_to(coalesce(p_secreto, ''), 'UTF8')), 'hex') then
     return jsonb_build_object('estado', 'no');
   end if;
@@ -66,7 +66,7 @@ begin
     return 'esa persona no existe o no está activa';
   end if;
   update privado.acceso_codigo set persona = p_persona, autorizado = now()
-   where codigo = p_codigo and creado > now() - interval '20 minutes'
+   where codigo = p_codigo and creado > now() - interval '30 minutes'
      and recogido is null and autorizado is null;
   if not found then return 'ese código no existe, ha caducado o ya se usó'; end if;
   return 'autorizado';
