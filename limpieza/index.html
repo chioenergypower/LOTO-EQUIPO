@@ -51,7 +51,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .llevar{background:var(--wnl);color:var(--wn);font-weight:700}.nota{background:var(--bg)}
 .tr{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center}
 .btn{border:none;border-radius:var(--rs);padding:9px 12px;font-size:13px;font-weight:600;flex:1;min-width:0;text-align:center;color:#fff}
-.btn:disabled{opacity:.5}
+.btn:disabled,.bsub:disabled{opacity:.5}
 .bstart{background:#047857}.bstop{background:#b91c1c}.binc{background:#b45309}.brep{background:#1d4ed8}.bmsg{background:#0369a1}.bgrey{background:var(--bd);color:var(--fg)}
 .tdisp{font-variant-numeric:tabular-nums;font-family:var(--fd);font-size:14px;font-weight:700;color:var(--ok)}.tdisp.slow{color:var(--wn)}.tdisp.vslow{color:var(--dn)}
 .bnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:var(--w);background:var(--card);border-top:1px solid var(--bd);display:flex;padding:4px 0 max(4px,env(safe-area-inset-bottom,0px));z-index:5}
@@ -189,7 +189,7 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-07-neon";
+var APPV="2026-12-07-sofa";
 var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null,ULT=0,VNUEVA="",ULT_TOQUE=0;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra']};
@@ -352,7 +352,7 @@ function render(){
     var A=O.filter(function(t){return t.tipo==='activar'}),L=O.filter(function(t){return t.tipo!=='activar'});
     var pa=A.filter(function(t){return!hecho(t)}).length,pl=L.filter(function(t){return!hecho(t)}).length;
     if(A.length)h+='<details class="sec2'+(pa?' on':'')+'"'+(pa?' open':'')+'><summary>⚡ ACTIVACIÓN · '+(pa?pa+' por activar':'✅ todo activado')+'</summary>'+(pa?'<p class="sub2">Primero, a primera hora, para que se calienten termo y calefacción. Por orden de edificio.</p>':'')+A.map(function(t,i){return fila(t,i+1)}).join('')+'</details>';
-    if(L.length)h+='<details class="sec2'+(pl?' on':'')+'"'+(pa?'':' open')+'><summary>🧹 LIMPIEZA · '+(pl?pl+' por hacer':'✅ todo hecho')+'</summary>'+L.map(function(t,i){return fila(t,i+1)}).join('')+'</details>';
+    if(L.length)h+='<details class="sec2'+(pl?' on':'')+'"'+(pa?'':' open')+'><summary>'+(D.puesto_camas?'🛏️ MIS CAMAS DE HOY · '+(pl?pl+' por hacer':'✅ todas hechas'):'🧹 LIMPIEZA · '+(pl?pl+' por hacer':'✅ todo hecho'))+'</summary>'+(D.puesto_camas&&pl?'<p class="sub2">Por orden: primero los pisos donde hoy entra cliente, después los de más camas.</p>':'')+L.map(function(t,i){return fila(t,i+1)}).join('')+'</details>';
     if(hechos.length)h+='<div class="prox"><details><summary style="font-weight:700;color:var(--mt);padding:8px 0">✅ Hechos hoy ('+hechos.length+')</summary>'+O.filter(hecho).map(function(t){return'<button class="fila hecho" data-act="ver" data-id="'+t.id+'"><span class="nn">✅ '+esc(t.apartamento)+'</span><span class="hh">'+(t.fin?hm(t.fin):'')+'</span></button>'}).join('')+'</details></div>';
   }
   $('aptEl').innerHTML=h;
@@ -381,6 +381,7 @@ function renderImp(){
   T.filter(function(t){return t.tipo==='activar'}).forEach(function(t){L.push('⚡ Activar <b>'+esc(t.apartamento)+'</b>'+(t.hora_entrada?' (entran a las '+esc(t.hora_entrada)+')':''))});
   T.filter(function(t){return t.tipo==='apagar'||t.energia==='off'}).forEach(function(t){L.push('🔌 <b>'+esc(t.apartamento)+'</b>: dejarlo APAGADO al terminar')});
   T.forEach(function(t){var f=(t.peticiones||[]).filter(function(r){return(t.peticiones_hechas||[]).indexOf(r)<0});if(f.length)L.push('🛏️ <b>'+esc(t.apartamento)+'</b>: el cliente ha pedido '+esc(f.join(', ')))});
+  T.filter(function(t){return t.sofa_cama>0}).forEach(function(t){L.push('🛋️ <b>'+esc(t.apartamento)+'</b>: dejar la ropa del sofá cama')});
   (D.llevar||[]).forEach(function(x){L.push('📦 Llevar <b>'+esc(x.objeto)+'</b> a '+esc(x.apartamento))});
   (D.partes_hoy||[]).forEach(function(x){L.push('🔧 <b>'+esc(x.apartamento)+'</b>: avería urgente pendiente: '+esc(x.descripcion))});
   T.filter(function(t){return t.nota&&!/LIBRE/i.test(t.nota)}).forEach(function(t){L.push('📝 <b>'+esc(t.apartamento)+'</b>: '+esc(t.nota))});
@@ -441,10 +442,17 @@ var MSGAG=false;
 function hecho(t){return t.solo_camas?!!t.camas_hechas:!!t.fin}
 function libre(t){return /LIBRE/i.test(t.nota||'')}
 function desde(t){if(t.tipo==='activar')return'a primera hora';if(t.tipo==='apagar'||t.tipo==='obra')return'';var x=libre(t)?'09:30':(t.hora_salida||'11:00');return x<'09:30'?'09:30':x}
-function ordenar(T){var R={'activar':-1,'salida-entrada':0,'salida':1,'obra':2,'apagar':3};
+function camMem(){try{var o=JSON.parse(localStorage.getItem('loto_camas')||'{}');return o&&o.f===D.fecha?o:{f:D.fecha,t:{}}}catch(e){return{f:D.fecha,t:{}}}}
+function camIni(id){return camMem().t[id]||0}
+function camPon(id){var o=camMem();o.t[id]=now();try{localStorage.setItem('loto_camas',JSON.stringify(o))}catch(e){}}
+// Puesto de camas: primero los pisos donde entra cliente hoy (por hora de entrada), luego los de camas más difíciles.
+function ordenCamas(T){var DF={alta:0,media:1,baja:2};function df(t){return DF[t.dif_camas]==null?1:DF[t.dif_camas]}
+  return T.slice().sort(function(a,b){var ca=a.solo_camas?0:1,cb=b.solo_camas?0:1;if(ca!==cb)return ca-cb;var ea=a.tipo==='salida-entrada'?0:1,eb=b.tipo==='salida-entrada'?0:1;if(ea!==eb)return ea-eb;
+    if(!ea){var ha=a.hora_entrada||'17:00',hb=b.hora_entrada||'17:00';if(ha!==hb)return ha<hb?-1:1}if(df(a)!==df(b))return df(a)-df(b);return a.apartamento<b.apartamento?-1:a.apartamento>b.apartamento?1:0})}
+function ordenar(T){if(D&&D.puesto_camas)return ordenCamas(T);var R={'activar':-1,'salida-entrada':0,'salida':1,'obra':2,'apagar':3};
   return T.slice().sort(function(a,b){var xa=cambiosDe(a.apartamento).length&&!hecho(a)?0:1,xb=cambiosDe(b.apartamento).length&&!hecho(b)?0:1;if(xa!==xb)return xa-xb;if(a.tipo==='activar'&&b.tipo==='activar'){var ka=(a.edificio||'')+'|'+String(a.planta||'').padStart(3,'0')+'|'+(a.puerta||''),kb=(b.edificio||'')+'|'+String(b.planta||'').padStart(3,'0')+'|'+(b.puerta||'');return ka<kb?-1:ka>kb?1:0}if(a.tipo==='activar'||b.tipo==='activar')return R[a.tipo]-R[b.tipo];var da=libre(a)?'09:30':(a.hora_salida||'11:00'),db=libre(b)?'09:30':(b.hora_salida||'11:00');if(da<'09:30')da='09:30';if(db<'09:30')db='09:30';
     var la=libre(a)?0:a.tipo==='apagar'?2:1,lb=libre(b)?0:b.tipo==='apagar'?2:1;if(la!==lb)return la-lb;if(da!==db)return da<db?-1:1;return R[a.tipo]-R[b.tipo]})}
-function fila(t,n){var d=desde(t);return'<button class="fila'+(hecho(t)?' hecho':'')+(t.tipo==='salida-entrada'&&!hecho(t)?' se':'')+(cambiosDe(t.apartamento).length&&!hecho(t)?' cb':'')+'" data-act="ver" data-id="'+t.id+'"><span class="num">'+(hecho(t)?'✅':n)+'</span><span class="nn">'+(cambiosDe(t.apartamento).length&&!hecho(t)?'<span style="color:#b91c1c;font-weight:800">🚨 CAMBIO · </span>':'')+esc(t.apartamento)+((t.peticiones||[]).length&&!hecho(t)?'<br><span style="font-size:12px;font-weight:700;color:#b45309">🎒 Llevar: '+esc(t.peticiones.join(', '))+'</span>':'')+'<br><span style="font-size:12px;font-weight:700;color:#1d4ed8">'+esc(conTxt(t.con))+'</span></span><span class="badge b-'+t.tipo+'">'+(libre(t)?'Libre':(TIPO[t.tipo]||['',t.tipo])[1])+'</span><span class="hh">'+(d?(t.tipo==='activar'?d:'desde '+d):'')+'</span></button>'}
+function fila(t,n){var d=desde(t);return'<button class="fila'+(hecho(t)?' hecho':'')+(t.tipo==='salida-entrada'&&!hecho(t)?' se':'')+(cambiosDe(t.apartamento).length&&!hecho(t)?' cb':'')+'" data-act="ver" data-id="'+t.id+'"><span class="num">'+(hecho(t)?'✅':n)+'</span><span class="nn">'+(cambiosDe(t.apartamento).length&&!hecho(t)?'<span style="color:#b91c1c;font-weight:800">🚨 CAMBIO · </span>':'')+esc(t.apartamento)+((t.peticiones||[]).length&&!hecho(t)?'<br><span style="font-size:12px;font-weight:700;color:#b45309">🎒 Llevar: '+esc(t.peticiones.join(', '))+'</span>':'')+(t.sofa_cama>0&&!hecho(t)?'<br><span style="font-size:12px;font-weight:700;color:#6d28d9">🛋️ Ropa del sofá cama</span>':'')+(t.solo_camas&&t.camas&&!hecho(t)?'<br><span style="font-size:12px;color:#374151">🛏️ '+esc(t.camas)+'</span>':'')+(!t.solo_camas&&t.camas_hechas&&!hecho(t)?'<br><span style="font-size:12px;font-weight:700;color:#047857">🛏️ Camas hechas ✅</span>':'')+'<br><span style="font-size:12px;font-weight:700;color:#1d4ed8">'+esc(conTxt(t.con))+'</span></span><span class="badge b-'+t.tipo+'">'+(libre(t)?'Libre':(TIPO[t.tipo]||['',t.tipo])[1])+'</span><span class="hh">'+(d?(t.tipo==='activar'?d:'desde '+d):'')+'</span></button>'}
 function card(t,bloq){
   var done=!!t.fin,h='<div class="apt t-'+t.tipo+(done?' dn':'')+'"><div class="apt-h"><span class="apt-n">'+(done?'✅ ':'')+esc(t.apartamento)+'</span><span class="badge b-'+t.tipo+'">'+(TIPO[t.tipo]||['',t.tipo])[1]+'</span></div>';
   h+='<div class="loc">📍 '+esc(t.edificio||'')+' · Planta '+esc(t.planta||'')+' · Puerta '+esc(t.puerta||'')+(t.hora_salida?' · 🕐 Sale '+esc(t.hora_salida):'')+(t.hora_entrada?' · 🕔 Entra '+esc(t.hora_entrada):'')+'</div>';
@@ -458,13 +466,16 @@ function card(t,bloq){
   var ll=D.llevar.filter(function(x){return x.apartamento===t.apartamento});
   if(ll.length)h+='<div class="llevar">⚠️ LLEVAR: '+esc(ll.map(function(x){return x.objeto}).join(', '))+'</div>';
   if(t.nota)h+='<div class="nota">📝 '+esc(t.nota)+'</div>';
+  if(t.sofa_cama>0)h+='<div class="pwr" style="background:#6d28d9">🛋️ DEJAR LA ROPA DEL SOFÁ CAMA'+(t.sofa_cama>1?'<br><span style="font-size:14px">Este piso tiene '+t.sofa_cama+' sofás cama</span>':'')+(t.sofa_ok?' ✅':'')+'</div>';
+  if(t.solo_camas&&t.camas)h+='<div class="nota" style="font-size:15px;font-weight:700">🛏️ '+esc(t.camas)+'</div>';
+  if(!t.solo_camas&&t.camas_hechas&&!done)h+='<div class="pwr on">🛏️ Camas hechas ✅</div>';
   if(t.peticiones.length&&!t.solo_camas)h+='<div class="reqs"><b style="font-size:16px">🎒 LLEVAR / PREPARAR para el cliente</b>'+t.peticiones.map(function(r,i){return'<label><input type="checkbox" id="rq'+t.id+'_'+i+'" data-req="'+t.id+'" data-n="'+esc(r)+'" '+(t.peticiones_hechas.indexOf(r)>=0?'checked':'')+'> '+esc(r)+'</label>'}).join('')+'</div>';
   h+='<div class="code">🔑 '+(t.cajetin?'Cajetín nº '+esc(t.cajetin)+' · Código ':'')+esc(t.codigo||'—')+'</div>';
   if(t.acceso)h+='<div class="loc">🚪 '+esc(t.acceso)+'</div>';
   var dd=desde(t),ya=!dd||t.tipo==='activar'||dd<=new Date(now()).toTimeString().slice(0,5);
   if(bloq)h+='<p class="espera">'+(PA()?'Has terminado la jornada. Pulsa «▶ Volver a trabajar» arriba para seguir.':'Ya has terminado la jornada de hoy.')+'</p>';
   else if(t.tipo==='apagar')h+=done?'<span class="tdisp">✅ Apagado a las '+hm(t.fin)+'</span>':'<button class="big bstop" data-act="apagado" data-id="'+t.id+'">🔴 Ya está apagado</button>';
-  else if(t.solo_camas)h+=t.camas_hechas?'<span class="tdisp">✅ Camas hechas</span>':'<button class="big bstart" data-act="camas" data-id="'+t.id+'">🛏️ Camas hechas</button>';
+  else if(t.solo_camas)h+=t.camas_hechas?'<span class="tdisp">✅ Camas hechas</span>':camIni(t.id)?'<div class="tdisp" style="text-align:center;font-size:18px">🛏️ Haciendo camas desde las '+hm(camIni(t.id))+'</div><button class="big bstop" style="background:#047857" data-act="camas" data-id="'+t.id+'">🛏️ Camas hechas</button>':'<button class="big bstart" data-act="camasini" data-id="'+t.id+'">▶ Empiezo camas</button>';
   else if(done)h+='<div class="tr"><span class="tdisp">✅ '+fm(mins(t.inicio,t.fin))+'</span><button class="btn bgrey" data-act="reset" data-id="'+t.id+'" style="flex:0 0 auto">↩️ Reabrir</button></div>';
   else if(t.inicio)h+='<div class="tdisp" style="text-align:center;font-size:18px" data-tick="'+t.id+'">⏱ '+fm(mins(t.inicio))+'</div><button class="big bstop" style="background:#047857" data-act="stop" data-id="'+t.id+'">✅ Terminado</button>';
   else h+=(ya?'':'<p class="espera">⏳ Se queda libre a las '+esc(dd)+'</p>')+'<button class="big bstart" data-act="start" data-id="'+t.id+'">▶ Empiezo este piso</button>';
@@ -582,11 +593,13 @@ function modal(html){MOD=true;$('modal').hidden=false;$('modal').innerHTML='<div
 function closeModal(){MOD=null;$('modal').hidden=true;$('modal').innerHTML=''}
 function tareaDe(id){return D.tareas.filter(function(t){return t.id===+id})[0]}
 function finishFlow(id){
-  var t=tareaDe(id),falta=t.peticiones.filter(function(r){return t.peticiones_hechas.indexOf(r)<0});
-  if(!falta.length){doFinish(id);return}
-  modal('<h3 style="color:var(--dn)">⚠️ '+esc(t.apartamento)+': peticiones sin hacer</h3><p style="font-size:13px;color:var(--mt);margin-bottom:8px">El cliente ha pedido esto. Marca lo que ya está puesto:</p>'+falta.map(function(r,i){return'<label class="chk"><input type="checkbox" id="fa'+i+'" data-falta="'+esc(r)+'"> '+esc(r)+'</label>'}).join('')+'<button class="bsub" data-act="finreq" data-id="'+id+'" style="margin-top:14px;background:var(--ok)">Guardar y terminar</button><button class="blink" data-act="close">Volver</button>');
+  var t=tareaDe(id),falta=t.peticiones.filter(function(r){return t.peticiones_hechas.indexOf(r)<0}),sofa=t.sofa_cama>0&&!t.sofa_ok;
+  if(!falta.length&&!sofa){doFinish(id);return}
+  modal((falta.length?'<h3 style="color:var(--dn)">⚠️ '+esc(t.apartamento)+': peticiones sin hacer</h3><p style="font-size:13px;color:var(--mt);margin-bottom:8px">El cliente ha pedido esto. Marca lo que ya está puesto:</p>'+falta.map(function(r,i){return'<label class="chk"><input type="checkbox" id="fa'+i+'" data-falta="'+esc(r)+'"> '+esc(r)+'</label>'}).join(''):'<h3 style="color:#6d28d9">🛋️ '+esc(t.apartamento)+'</h3>')
+    +(sofa?'<p style="font-size:14px;font-weight:700;margin:12px 0 4px">Este piso tiene sofá cama. Su ropa se deja siempre preparada:</p><label class="chk" style="font-size:16px;font-weight:700"><input type="checkbox" id="sofaCk" data-sofa> 🛋️ Ropa del sofá cama dejada</label><p style="font-size:12px;color:var(--mt);margin-top:6px">Sin marcarlo no se puede terminar el piso.</p>':'')
+    +'<button class="bsub" id="finOk" data-act="finreq" data-id="'+id+'"'+(sofa?' disabled':'')+' style="margin-top:14px;background:var(--ok)">Guardar y terminar</button><button class="blink" data-act="close">Volver</button>');
 }
-async function doFinish(id){var t=tareaDe(id),m=t.inicio?mins(t.inicio):0;var ok=await act('tarea',{p_id:+id,p_accion:'terminar'});if(ok)toast(m>t.minutos*1.3?'Habéis tardado más de lo normal. ¿Ha pasado algo? Cuéntaselo a Recepción 💬':OKS[Math.floor(Math.random()*OKS.length)])}
+async function doFinish(id,sofa){var t=tareaDe(id),m=t.inicio?mins(t.inicio):0;var ok=await act('tarea',{p_id:+id,p_accion:sofa?'terminar_sofa':'terminar'});if(ok)toast(m>t.minutos*1.3?'Habéis tardado más de lo normal. ¿Ha pasado algo? Cuéntaselo a Recepción 💬':OKS[Math.floor(Math.random()*OKS.length)])}
 function endShiftFlow(){
   var items=[];
   D.tareas.forEach(function(t){
@@ -596,6 +609,7 @@ function endShiftFlow(){
     if(t.energia==='off')items.push('🔴 ¿'+t.apartamento+' ha quedado APAGADO?');
     if(t.energia==='router')items.push('📶 ¿El router de '+t.apartamento+' ha quedado ENCENDIDO?');
     t.peticiones.forEach(function(r){items.push('🛏️ ¿'+r+' puesto en '+t.apartamento+'?')});
+    if(t.sofa_cama>0)items.push('🛋️ ¿Ropa del sofá cama dejada en '+t.apartamento+'?');
   });
   if(D.llevar.length)items.push('📦 ¿Has mirado lo que queda pendiente de llevar?');
   if(!items.length)items.push('✅ Todo revisado');
@@ -604,6 +618,7 @@ function endShiftFlow(){
 document.addEventListener('change',function(e){
   var t=e.target;
   if(t.dataset.req){act('peticion',{p_id:+t.dataset.req,p_nombre:t.dataset.n,p_hecha:t.checked},t.checked?'✅ '+t.dataset.n+' confirmado':'')}
+  if(t.hasAttribute('data-sofa')){var fo=$('finOk');if(fo)fo.disabled=!t.checked}
   if(t.hasAttribute('data-ck')){var all=[].slice.call(document.querySelectorAll('[data-ck]')).every(function(b){return b.checked});$('ckOk').disabled=!all}
 });
 document.addEventListener('change',function(e){if(e.target&&e.target.id==='matT')$('matUW').hidden=e.target.value!=='roto'});
@@ -650,17 +665,18 @@ document.addEventListener('click',async function(e){
   else if(a==='volverok'){closeModal();act('jornada_pausa',{p_accion:'volver',p_motivo:t.dataset.m},'▶ En marcha. Recepción ya lo sabe.')}
   else if(a==='endok'){closeModal();act('jornada',{p_accion:'terminar'},'¡Gran trabajo hoy! 🎉')}
   else if(a==='start'&&!t.dataset.ok){var ab=D.tareas.filter(function(x){return x.inicio&&!x.fin&&x.id!==+id})[0];if(ab){modal('<h3 style="color:var(--wn)">⚠️ '+esc(ab.apartamento)+' sigue abierto</h3><p style="text-align:center;margin-bottom:12px">Lo empezaste y no le diste a <b>Terminado</b>. ¿Lo has terminado?</p><button class="bsub" style="padding:15px;margin-bottom:8px;background:var(--ok)" data-act="startcierra" data-ab="'+ab.id+'" data-id="'+id+'">✅ Sí, está terminado. Empiezo '+esc(tareaDe(id).apartamento)+'</button><button class="bsub" style="padding:15px;margin-bottom:8px" data-act="start" data-ok="1" data-id="'+id+'">⏸️ No, lo dejo a medias y empiezo este</button><button class="blink" data-act="close">Volver</button>');return}closeModal();act('tarea',{p_id:+id,p_accion:'empezar'},'⏱ En marcha')}
-  else if(a==='startcierra'){closeModal();if(await act('tarea',{p_id:+t.dataset.ab,p_accion:'terminar'},'✅ Cerrado'))act('tarea',{p_id:+id,p_accion:'empezar'},'⏱ En marcha')}
+  else if(a==='startcierra'){closeModal();var abT=tareaDe(t.dataset.ab);if(abT&&abT.sofa_cama>0&&!abT.sofa_ok){toast('Antes, confirma la ropa del sofá cama de '+abT.apartamento);finishFlow(abT.id);return}if(await act('tarea',{p_id:+t.dataset.ab,p_accion:'terminar'},'✅ Cerrado'))act('tarea',{p_id:+id,p_accion:'empezar'},'⏱ En marcha')}
   else if(a==='start'){closeModal();act('tarea',{p_id:+id,p_accion:'empezar'},'⏱ En marcha')}
   else if(a==='stop'){closeModal();finishFlow(id)}
   else if(a==='apagado')act('tarea',{p_id:+id,p_accion:'terminar'},'🔴 Apagado confirmado');
   else if(a==='reset')act('tarea',{p_id:+id,p_accion:'reiniciar'},'Reabierto');
+  else if(a==='camasini'){camPon(id);render();toast('🛏️ Camas en marcha')}
   else if(a==='camas')act('tarea',{p_id:+id,p_accion:'camas'},'🛏️ Camas hechas');
   else if(a==='llevado')modal('<h3>✅ Llevado</h3>'+fotoInput('lNuevo','📷 Foto del objeto nuevo ya puesto (si puedes)',false)+'<button class="bsub" data-act="llevadook" data-id="'+id+'" style="background:var(--ok)">Confirmar</button><button class="blink" data-act="close">Cancelar</button>');
   else if(a==='llevadook'){var ln=filesDe('lNuevo')[0];closeModal();if(ln){try{await rpc('reposicion_foto',{p_id:+id,p_tipo:'nuevo',p_datos:await reducir(ln)})}catch(er){toast('La foto no se ha podido subir')}}act('reposicion_llevada',{p_id:+id},'✅ Llevado')}
-  else if(a==='finreq'){var boxes=[].slice.call(document.querySelectorAll('[data-falta]'));closeModal();for(var i=0;i<boxes.length;i++){if(boxes[i].checked)await act('peticion',{p_id:+id,p_nombre:boxes[i].dataset.falta,p_hecha:true})}
+  else if(a==='finreq'){var boxes=[].slice.call(document.querySelectorAll('[data-falta]')),sf=$('sofaCk');if(sf&&!sf.checked){toast('Marca la ropa del sofá cama para poder terminar');return}closeModal();for(var i=0;i<boxes.length;i++){if(boxes[i].checked)await act('peticion',{p_id:+id,p_nombre:boxes[i].dataset.falta,p_hecha:true})}
     if(boxes.some(function(b){return!b.checked}))await act('mensaje',{p_apartamento:tareaDe(id).apartamento,p_texto:'Terminado SIN poner: '+boxes.filter(function(b){return!b.checked}).map(function(b){return b.dataset.falta}).join(', ')});
-    doFinish(id)}
+    doFinish(id,!!sf)}
   else if(a==='addmat'){var v=$('matI').value.trim(),ty=$('matT').value,ap=$('matA').value;if(!v){toast('Escribe qué es');return}
     if((ty==='repo'||ty==='roto')&&!ap){toast('Elige el piso');return}if(ty==='roto'&&$('matU').value===''){toast('Elige si es URGENTE o puede esperar');return}var ok;
     if(ty==='almacen')ok=await act('falta_material',{p_texto:v+(ap?' ('+ap+')':'')},'🛒 Apuntado en la lista de compra');
