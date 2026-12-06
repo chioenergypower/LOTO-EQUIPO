@@ -73,7 +73,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:30;display:flex;align-items:center;justify-content:center;padding:16px}
 .modal{background:var(--card);border-radius:var(--r);padding:20px;max-width:400px;width:100%;max-height:85vh;overflow-y:auto}
 .modal h3{font-size:18px;margin-bottom:12px;text-align:center}
-.bsub:disabled{opacity:.4}.chk{padding:9px 0;border-bottom:1px solid var(--bd);font-size:14px;display:flex;align-items:center;gap:10px}.chk input{width:20px;height:20px;accent-color:var(--ok);flex:none}
+.chk{padding:9px 0;border-bottom:1px solid var(--bd);font-size:14px;display:flex;align-items:center;gap:10px}.chk input{width:20px;height:20px;accent-color:var(--ok);flex:none}
 .wd{padding:10px 0;border-bottom:1px solid var(--bd)}.wd:last-child{border:none}
 .wh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}.wh b{font-family:var(--fd);font-size:15px;display:inline-block}.wh b::first-letter{text-transform:uppercase}.wh span{font-size:12px;color:var(--mt);text-align:right}
 .wd.hoy .wh b{color:var(--ac)}.libre{font-size:13px;color:var(--ok);font-weight:600}
@@ -182,17 +182,13 @@ function gate(txt){$('app').hidden=true;$('gate').hidden=false;$('gateTxt').text
 
 async function load(silent){
   if(!lotoClave()){gate('Abre esta página con tu enlace personal. Si no lo tienes, pídeselo a Recepción.');return}
-  try{D=await rpc('mi_dia');OFF=new Date(D.ahora).getTime()-Date.now();$('gate').hidden=true;$('app').hidden=false;$('sync').textContent='Al día';render();cargarCk()}
+  try{D=await rpc('mi_dia');OFF=new Date(D.ahora).getTime()-Date.now();$('gate').hidden=true;$('app').hidden=false;$('sync').textContent='Al día';render()}
   catch(e){
     if(e.codigo==='enlace_no_valido'){lotoOlvidar();gate('Este enlace ya no es válido. Pide uno nuevo a Recepción.')}
     else if(!D)gate('No hay conexión. Comprueba la cobertura; la página volverá a intentarlo sola.');
     else{$('sync').textContent='Sin conexión';if(!silent)toast('Sin conexión. Inténtalo otra vez.')}
   }
 }
-/* Checklist de activación por piso (Chio 06/12): sale al terminar una tarea de «activar». Si no carga, la app sigue como siempre. */
-var CK={},CKT=0;
-function cargarCk(){if(Date.now()-CKT<1800000)return;CKT=Date.now();rpc('checklist_activar').then(function(c){CK=c||{};if(!MOD&&D)render()}).catch(function(){CKT=Date.now()-1500000})}
-function ckDe(t){return(t&&t.tipo==='activar'&&CK[t.apartamento])||[]}
 async function act(fn,args,okMsg){
   if(BUSY)return false;BUSY=true;$('sync').textContent='Guardando…';
   try{await rpc(fn,args);if(okMsg)toast(okMsg);BUSY=false;await load(true);return true}
@@ -313,7 +309,6 @@ function card(t,bloq){
   var ll=D.llevar.filter(function(x){return x.apartamento===t.apartamento});
   if(ll.length)h+='<div class="llevar">⚠️ LLEVAR: '+esc(ll.map(function(x){return x.objeto}).join(', '))+'</div>';
   if(t.nota)h+='<div class="nota">📝 '+esc(t.nota)+'</div>';
-  var ck=ckDe(t);if(ck.length&&!done)h+='<div class="reqs"><b style="font-size:16px">📋 AL ACTIVAR, COMPRUEBA</b>'+ck.map(function(c){return'<div style="padding:4px 0">▫️ '+esc(c)+'</div>'}).join('')+'</div>';
   if(t.peticiones.length&&!t.solo_camas)h+='<div class="reqs"><b style="font-size:16px">🎒 LLEVAR / PREPARAR para el cliente</b>'+t.peticiones.map(function(r,i){return'<label><input type="checkbox" id="rq'+t.id+'_'+i+'" data-req="'+t.id+'" data-n="'+esc(r)+'" '+(t.peticiones_hechas.indexOf(r)>=0?'checked':'')+'> '+esc(r)+'</label>'}).join('')+'</div>';
   h+='<div class="code">🔑 '+(t.cajetin?'Cajetín nº '+esc(t.cajetin)+' · Código ':'')+esc(t.codigo||'—')+'</div>';
   if(t.acceso)h+='<div class="loc">🚪 '+esc(t.acceso)+'</div>';
@@ -386,9 +381,7 @@ var PLAT=['Booking','Airbnb','Directa (web/teléfono)','No lo sé'];
 function modal(html){MOD=true;$('modal').hidden=false;$('modal').innerHTML='<div class="modal-bg"><div class="modal">'+html+'</div></div>'}
 function closeModal(){MOD=null;$('modal').hidden=true;$('modal').innerHTML=''}
 function tareaDe(id){return D.tareas.filter(function(t){return t.id===+id})[0]}
-function finishFlow(id,ckOk){
-  var ck=ckDe(tareaDe(id));
-  if(ck.length&&!ckOk){modal('<h3>📋 Antes de dar por activado '+esc(tareaDe(id).apartamento)+'</h3><p style="font-size:13px;color:var(--mt);margin-bottom:8px;text-align:center">Marca cada punto cuando lo hayas comprobado.</p>'+ck.map(function(c,i){return'<label class="chk"><input type="checkbox" id="ca'+i+'" data-ck> '+esc(c)+'</label>'}).join('')+'<button class="bsub" id="ckOk" data-act="ckfin" data-id="'+id+'" disabled style="margin-top:14px;background:var(--ok)">✅ Todo comprobado · Activado</button><button class="blink" data-act="close">Volver</button>');return}
+function finishFlow(id){
   var t=tareaDe(id),falta=t.peticiones.filter(function(r){return t.peticiones_hechas.indexOf(r)<0});
   if(!falta.length){doFinish(id);return}
   modal('<h3 style="color:var(--dn)">⚠️ '+esc(t.apartamento)+': peticiones sin hacer</h3><p style="font-size:13px;color:var(--mt);margin-bottom:8px">El cliente ha pedido esto. Marca lo que ya está puesto:</p>'+falta.map(function(r,i){return'<label class="chk"><input type="checkbox" id="fa'+i+'" data-falta="'+esc(r)+'"> '+esc(r)+'</label>'}).join('')+'<button class="bsub" data-act="finreq" data-id="'+id+'" style="margin-top:14px;background:var(--ok)">Guardar y terminar</button><button class="blink" data-act="close">Volver</button>');
@@ -428,11 +421,9 @@ document.addEventListener('click',async function(e){
   else if(a==='endshift')endShiftFlow();
   else if(a==='endok'){closeModal();act('jornada',{p_accion:'terminar'},'¡Gran trabajo hoy! 🎉')}
   else if(a==='start'&&!t.dataset.ok){var ab=D.tareas.filter(function(x){return x.inicio&&!x.fin&&x.id!==+id})[0];if(ab){modal('<h3 style="color:var(--wn)">⚠️ '+esc(ab.apartamento)+' sigue abierto</h3><p style="text-align:center;margin-bottom:12px">Lo empezaste y no le diste a <b>Terminado</b>. ¿Lo has terminado?</p><button class="bsub" style="padding:15px;margin-bottom:8px;background:var(--ok)" data-act="startcierra" data-ab="'+ab.id+'" data-id="'+id+'">✅ Sí, está terminado. Empiezo '+esc(tareaDe(id).apartamento)+'</button><button class="bsub" style="padding:15px;margin-bottom:8px" data-act="start" data-ok="1" data-id="'+id+'">⏸️ No, lo dejo a medias y empiezo este</button><button class="blink" data-act="close">Volver</button>');return}closeModal();act('tarea',{p_id:+id,p_accion:'empezar'},'⏱ En marcha')}
-  else if(a==='startcierra'&&ckDe(tareaDe(t.dataset.ab)).length){closeModal();finishFlow(t.dataset.ab)}
   else if(a==='startcierra'){closeModal();if(await act('tarea',{p_id:+t.dataset.ab,p_accion:'terminar'},'✅ Cerrado'))act('tarea',{p_id:+id,p_accion:'empezar'},'⏱ En marcha')}
   else if(a==='start'){closeModal();act('tarea',{p_id:+id,p_accion:'empezar'},'⏱ En marcha')}
   else if(a==='stop'){closeModal();finishFlow(id)}
-  else if(a==='ckfin'){closeModal();finishFlow(id,true)}
   else if(a==='apagado')act('tarea',{p_id:+id,p_accion:'terminar'},'🔴 Apagado confirmado');
   else if(a==='reset')act('tarea',{p_id:+id,p_accion:'reiniciar'},'Reabierto');
   else if(a==='camas')act('tarea',{p_id:+id,p_accion:'camas'},'🛏️ Camas hechas');
