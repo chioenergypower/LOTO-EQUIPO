@@ -123,6 +123,11 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 .cambio{background:#b91c1c;color:#fff;border-radius:10px;padding:10px 12px;font-weight:800;font-size:16px;margin:8px 0;line-height:1.35}
 .fila.cb{border:3px solid #b91c1c}
 .nb{position:relative}
+@keyframes neon{0%,100%{box-shadow:0 0 0 3px #fff,0 0 0 6px #ff2fd0,0 0 14px 6px rgba(255,47,208,.7)}50%{box-shadow:0 0 0 3px #fff,0 0 0 9px #ff2fd0,0 0 34px 16px rgba(255,47,208,1)}}
+@keyframes neonb{0%,100%{box-shadow:inset 0 0 0 2px #ff2fd0,0 0 6px 1px rgba(255,47,208,.5)}50%{box-shadow:inset 0 0 0 3px #ff2fd0,0 0 18px 6px rgba(255,47,208,1)}}
+.neon{animation:neon 1.1s ease-in-out infinite;position:relative;z-index:2}
+.nb.neon{animation:neonb 1.1s ease-in-out infinite;border-radius:12px;color:#c0109a;font-weight:800}
+@media(prefers-reduced-motion:reduce){.neon{animation:none;box-shadow:0 0 0 3px #fff,0 0 0 7px #ff2fd0,0 0 20px 8px rgba(255,47,208,.9)}.nb.neon{animation:none;box-shadow:inset 0 0 0 3px #ff2fd0}}
 .manb{background:#991b1b;color:#fff;border-radius:16px;padding:14px;margin:0 0 12px}.manb h4{font-size:15px;margin-bottom:4px}.manb p{font-size:14px;margin-bottom:10px}
 .mrow{display:flex;gap:8px}.mrow button{flex:1;border:none;border-radius:12px;padding:14px 6px;font-size:16px;font-weight:800}
 .mcard{background:var(--card);border-radius:var(--r);padding:12px;box-shadow:var(--sh);margin:0 0 10px;border-left:5px solid var(--bd)}.mcard.urg{border-left-color:#dc2626}
@@ -155,7 +160,7 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 
 <div id="app" hidden>
   <div class="bar"><div><h2 id="uName"></h2><div class="dt" id="uDate"></div><div id="uComp" style="font-size:15px;margin-top:4px"></div></div><span class="st" id="sync">Al día</span></div>
-  <div class="tab" id="tHoy"><details class="guia" id="guiaEl"><summary>❓ Ayuda</summary><ol><li>Pulsa <b>Comenzar jornada</b>.</li><li>Haz el piso de <b>👉 EMPIEZA AQUÍ</b>: <b>Empiezo</b> al entrar, <b>Terminado</b> al salir.</li><li>La app te pone sola el siguiente.</li><li>Si algo está roto: <b>Avisar de algo</b>.</li></ol><p class="loc">🔒 Enlace solo tuyo.</p></details>
+  <div class="tab" id="tHoy"><details class="guia" id="guiaEl"><summary>❓ Ayuda</summary><ol><li>Pulsa <b>Comenzar jornada</b> (si se te olvida, empieza sola al pulsar <b>Empiezo</b> en tu primer piso).</li><li>Lo que <b>brilla en rosa</b> es lo siguiente que tienes que pulsar.</li><li>Haz el piso de <b>👉 EMPIEZA AQUÍ</b>: <b>Empiezo</b> al entrar, <b>Terminado</b> al salir.</li><li>La app te pone sola el siguiente.</li><li>Si algo está roto: <b>Avisar de algo</b>.</li></ol><p class="loc">🔒 Enlace solo tuyo.</p></details>
 <div id="manBan"></div><div id="iniEl"></div><div id="shiftEl"></div><div id="refEl"></div><div id="pendEl"></div><div id="resEl"></div><div id="aptEl"></div></div>
   <div class="tab" id="tSem" hidden><div id="agEl"><p class="empty">Cargando tu agenda…</p></div></div>
   <div class="tab" id="tMat" hidden>
@@ -184,7 +189,7 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-06-deslizar";
+var APPV="2026-12-07-neon";
 var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null,ULT=0,VNUEVA="",ULT_TOQUE=0;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra']};
@@ -233,7 +238,7 @@ function renderRef(){
     if(R.me_fui)h+='<div class="pend"><h4 style="font-size:14px">🚪 Avisaste de que te ibas a las '+esc(R.me_fui)+'. Recepción ya lo sabe.</h4></div>';
   }
   ie.innerHTML=hi;re.innerHTML=h;
-  if(D){try{renderShift();renderHoras()}catch(e){}}
+  if(D){try{renderShift();renderHoras()}catch(e){}try{neon()}catch(e){}}
 }
 // Parada y «volver a trabajar» (se encienden con el ajuste pausa_activa). Las horas descuentan el tiempo parado.
 function PA(){return!!(R&&D&&R.pausa_activa&&R.fecha===D.fecha)}
@@ -281,7 +286,7 @@ function manPisoDe(id){return(M.pisos||[]).filter(function(a){return a.id===id})
 function manEst(p){if(!p.apartamento||!M.estancias)return'';var e=manEstado(p.apartamento,M.hoy),m=manEstado(p.apartamento,manAdd(M.hoy,1));
   return'<div class="mest '+e.s+'">'+(e.s==='libre'?'✅':e.s==='ventana'?'🕚':'⛔')+' HOY · '+esc(e.t)+(e.n?'<small>'+esc(e.n)+'</small>':'')+'<small>Mañana: '+esc(m.t)+'</small></div>'}
 function manAcc(p){var a=manPisoDe(p.apartamento),h='';
-  if(!p.en_curso)return p.apartamento?'<p class="ml">🔑 Pulsa «Voy» para ver cómo entrar (cajetín y código).</p>':'';
+  if(!p.apartamento)return'';
   if(a.codigo)h+='<div>Cajetín'+(a.cajetin?' nº '+esc(a.cajetin):'')+' · código <b class="kc">'+esc(a.codigo)+'</b></div>';
   if(a.acceso)h+='<div>Portal: '+esc(a.acceso)+'</div>';
   if(a.acceso_edificio)h+='<div>Edificio: '+esc(a.acceso_edificio)+'</div>';
@@ -324,6 +329,7 @@ function renderMan(){
   h+='<details class="mdet" id="manResto"'+op('manResto',resto.length<=8)+'><summary>Los demás ('+resto.length+') · primero los pisos libres</summary>'+resto.map(manCard).join('')+'</details>';
   if(pj.length)h+='<details class="mdet" id="manPJ"'+op('manPJ',false)+'><summary>🙅 Pasados a '+esc(M.jose||'mantenimiento')+' ('+pj.length+')</summary>'+pj.map(manCard).join('')+'</details>';
   $('manEl').innerHTML=h;
+  neon();
 }
 function render(){
   var d=new Date(now());
@@ -341,7 +347,7 @@ function render(){
     var pend=O.filter(function(t){return!hecho(t)}),enc=pend.filter(function(t){return t.inicio}).sort(function(x,y){return x.inicio<y.inicio?1:-1}),cur=enc[0]||pend[0];
     if(!cur)h+='<div class="aqui"><h2>🎉 ¡Todo hecho!</h2><p style="text-align:center">'+(j&&!j.fin?'Ya puedes pulsar <b>Terminar jornada</b>.':'Buen trabajo.')+'</p>'+(j&&!j.fin?'<button class="big" style="background:#b91c1c" data-act="endshift">🏁 Terminar jornada</button>':'')+'</div>';
     else{
-      h+='<div class="aqui"><h2>👉 EMPIEZA AQUÍ</h2>'+card(cur,!j||!!j.fin)+'</div>';
+      h+='<div class="aqui"><h2>👉 EMPIEZA AQUÍ</h2>'+card(cur,!!(j&&j.fin))+'</div>';
     }
     var A=O.filter(function(t){return t.tipo==='activar'}),L=O.filter(function(t){return t.tipo!=='activar'});
     var pa=A.filter(function(t){return!hecho(t)}).length,pl=L.filter(function(t){return!hecho(t)}).length;
@@ -359,6 +365,7 @@ function render(){
   renderCambio();
   renderMsg();
   renderRef();
+  neon();
 }
 function renderEst(){
   var eq=D.equipo_hoy||[],full=eq.filter(function(e){return!e.camas}),cam=eq.filter(function(e){return e.camas});
@@ -381,6 +388,21 @@ function renderImp(){
 }
 function conTxt(c){return c&&c.length?'👥 Con '+c.join(' y '):'👤 Tú sola/solo'}
 function cambiosDe(apt){return(D.cambios||[]).filter(function(c){return c.apartamento===apt})}
+function neon(){
+  [].forEach.call(document.querySelectorAll('.neon'),function(e){e.classList.remove('neon')});
+  if(!D)return;
+  function q(x){return document.querySelector(x)}
+  var j=D.jornada,el=q('#cambioEl:not([hidden]) [data-act="cambiook"]')||q('#manBan [data-act="manvoy"]');
+  if(!el){
+    if(!j){if(D.tareas.length)el=q('#shiftEl [data-act="startshift"]')}
+    else if(j.fin){if(D.tareas.some(function(t){return!hecho(t)}))el=q('#shiftEl [data-act="volver"]')}
+    else if(enPausa())el=q('#shiftEl [data-act="seguir"]');
+    else el=q('#aptEl .aqui .big');
+  }
+  if(el){el.classList.add('neon');if($('tHoy').hidden){var hb=q('.nb[data-tab="tHoy"]');if(hb)hb.classList.add('neon')}}
+  if(+D.sin_leer>0&&$('tMsg').hidden){var mb=q('.nb[data-tab="tMsg"]');if(mb)mb.classList.add('neon')}
+  var bd=$('manBadge'),nm=$('nbMan');if(bd&&!bd.hidden&&nm&&!nm.hidden&&$('tMan').hidden)nm.classList.add('neon');
+}
 function renderCambio(){
   var p=(D.cambios||[]).filter(function(c){return!c.leido}),el=$('cambioEl');
   if(!p.length){el.hidden=true;el.innerHTML='';return}
@@ -440,7 +462,7 @@ function card(t,bloq){
   h+='<div class="code">🔑 '+(t.cajetin?'Cajetín nº '+esc(t.cajetin)+' · Código ':'')+esc(t.codigo||'—')+'</div>';
   if(t.acceso)h+='<div class="loc">🚪 '+esc(t.acceso)+'</div>';
   var dd=desde(t),ya=!dd||t.tipo==='activar'||dd<=new Date(now()).toTimeString().slice(0,5);
-  if(bloq)h+='<p class="espera">Pulsa «Comenzar jornada» arriba para empezar</p>';
+  if(bloq)h+='<p class="espera">'+(PA()?'Has terminado la jornada. Pulsa «▶ Volver a trabajar» arriba para seguir.':'Ya has terminado la jornada de hoy.')+'</p>';
   else if(t.tipo==='apagar')h+=done?'<span class="tdisp">✅ Apagado a las '+hm(t.fin)+'</span>':'<button class="big bstop" data-act="apagado" data-id="'+t.id+'">🔴 Ya está apagado</button>';
   else if(t.solo_camas)h+=t.camas_hechas?'<span class="tdisp">✅ Camas hechas</span>':'<button class="big bstart" data-act="camas" data-id="'+t.id+'">🛏️ Camas hechas</button>';
   else if(done)h+='<div class="tr"><span class="tdisp">✅ '+fm(mins(t.inicio,t.fin))+'</span><button class="btn bgrey" data-act="reset" data-id="'+t.id+'" style="flex:0 0 auto">↩️ Reabrir</button></div>';
@@ -587,12 +609,12 @@ document.addEventListener('change',function(e){
 document.addEventListener('change',function(e){if(e.target&&e.target.id==='matT')$('matUW').hidden=e.target.value!=='roto'});
 document.addEventListener('click',async function(e){
   var t=e.target.closest('[data-tab],[data-act]');if(!t)return;
-  if(t.dataset.tab){['tHoy','tSem','tMat','tHrs','tMsg','tMan'].forEach(function(id){$(id).hidden=id!==t.dataset.tab});if(t.dataset.tab==='tSem')loadAg();if(t.dataset.tab==='tMsg'&&(+D.sin_leer||0)>0)rpc('mensajes_leidos').then(function(){load(true)}).catch(function(){});[].forEach.call(document.querySelectorAll('.nb'),function(b){b.classList.toggle('act',b===t)});window.scrollTo(0,0);return}
+  if(t.dataset.tab){['tHoy','tSem','tMat','tHrs','tMsg','tMan'].forEach(function(id){$(id).hidden=id!==t.dataset.tab});if(t.dataset.tab==='tSem')loadAg();if(t.dataset.tab==='tMsg'&&(+D.sin_leer||0)>0)rpc('mensajes_leidos').then(function(){load(true)}).catch(function(){});[].forEach.call(document.querySelectorAll('.nb'),function(b){b.classList.toggle('act',b===t)});window.scrollTo(0,0);neon();return}
   var a=t.dataset.act,id=t.dataset.id,apt=t.dataset.apt;
   if(enPausa()&&/^(start|startcierra|stop|finreq|camas|apagado)$/.test(a)){try{await rpc('jornada_pausa',{p_accion:'seguir'});R.pausa=null}catch(e3){}}
   if(a==='cambiook'){act('mensaje_leido',{p_id:+t.dataset.id},'✅ Leído');return}
   if(a==='close')closeModal();
-  else if(a==='ver'){modal(card(tareaDe(id),!D.jornada||!!D.jornada.fin)+'<button class="blink" data-act="close">Cerrar</button>')}
+  else if(a==='ver'){modal(card(tareaDe(id),!!(D.jornada&&D.jornada.fin))+'<button class="blink" data-act="close">Cerrar</button>')}
   else if(a==='llave')modal('<h3>🔑 Llave de '+esc(apt)+'</h3><p style="font-size:14px;margin-bottom:10px;text-align:center">¿Qué pasa?</p><button class="bsub" style="margin-bottom:8px;padding:16px;font-size:16px" data-act="llaveok" data-k="cliente" data-apt="'+esc(apt)+'">🧳 El cliente NO ha dejado la llave</button><button class="bsub" style="margin-bottom:8px;padding:16px;font-size:16px;background:#92400e" data-act="llaveok" data-k="limpieza" data-apt="'+esc(apt)+'">🧹 No está la llave de limpieza</button><button class="blink" data-act="close">Cancelar</button>');
   else if(a==='llaveok'){closeModal();act('mensaje',{p_apartamento:apt,p_texto:t.dataset.k==='cliente'?'🔑 URGENTE LLAVE: el cliente NO ha dejado la llave en '+apt+'. Recepción: llamar al cliente.':'🔑 URGENTE LLAVE: no está la llave de limpieza de '+apt+'. Recepción: buscar quién limpió por última vez.'},'🔑 Avisado a Recepción. Te dirán qué hacer.')}
   else if(a==='agday'){AGSEL=t.dataset.d;renderAg()}
