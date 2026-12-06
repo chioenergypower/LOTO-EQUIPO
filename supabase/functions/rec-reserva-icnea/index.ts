@@ -1,6 +1,6 @@
 // rec-reserva-icnea · Crea en ICNEA las reservas que Recepción cierra en la app (privado.rec_reservas) y apunta su pago.
-// v3 (06/12, tarde; SIN DESPLEGAR hasta el OK de Chio): envía el idioma del cliente (customer_language, ISO 639-1; por defecto «es»)
-// para que ICNEA no le escriba en inglés. Necesita antes la migración sql/18.
+// v3 (06/12, tarde; desplegada con OK de Chio): envía el idioma del cliente (customer_language, ISO 639-1; por defecto «es»)
+// para que ICNEA no le escriba en inglés. Va con la migración sql/18.
 // OK de Chio del 06/12/2026. Probado antes en el piso Loto. v2 (06/12, noche): todos los pisos y cancelación sola sin pago.
 //
 // Quién puede llamarla: solo la base, con la clave del reloj (cabecera x-reloj-clave), igual que icnea-sync.

@@ -1,5 +1,5 @@
 -- 18 · Idioma del cliente en las reservas cerradas desde Recepción (06/12/2026)
--- ESTADO: SIN APLICAR. Espera el OK de Chio (cambia la estructura: una columna nueva).
+-- ESTADO: APLICADO el 06/12/2026 con el OK de Chio (migración rec_reservas_idioma_20261206).
 -- Pedido de Chio (06/12, tarde): «que siempre pidas también el idioma en la reserva», porque ICNEA le escribió
 -- al cliente en inglés. ICNEA admite <customer_language> (ISO 639-1: es, en, fr…). Si no se le dice, escribe en inglés.
 -- Qué cambia: una columna nueva «idioma» (por defecto español), y las dos funciones que guardan y leen la reserva.
