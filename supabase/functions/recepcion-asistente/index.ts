@@ -13,6 +13,9 @@
 //   dentro, avisos a Yudi), noche extra de Booking siempre aparte, pago en 72 h + 8 h y comprobante.
 // v23 (06/12, noche): llave → texto fijo, pago en efectivo/Bizum y «¿Quiere que avise al compañero?»; todos los pisos
 //   los lleva el programa; cancelación sola 8 h después del último aviso; «Loto» también es un piso.
+// v24 (06/12, tarde): la regla de la llave ya no va escrita aquí: se lee de la base (ficha 112 de bot_conocimiento),
+//   así una corrección de Chio se aplica cambiando la ficha, sin volver a desplegar. Llave puesta por dentro: se avisa
+//   a Chio, Yudi y recepción y se busca otro apartamento para pasar la noche.
 
 const SB = Deno.env.get("SUPABASE_URL")!;
 const SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -187,6 +190,17 @@ async function frescura() {
   return { datos_icnea_hace_minutos: min, aviso_datos: min > 20 ? "Datos de ICNEA antiguos: di que lo confirme en el calendario de ICNEA antes de dar el piso." : "Datos de ICNEA recientes." };
 }
 
+// La regla de la llave vive en la base (ficha 112 de bot_conocimiento). Se relee cada 5 minutos.
+let LLAVE: { t: number; x: string } | null = null;
+async function reglaLlave(): Promise<string> {
+  if (LLAVE && Date.now() - LLAVE.t < 300000) return LLAVE.x;
+  let x = "";
+  try { x = (await rest("bot_conocimiento?select=respuesta_buena&id=eq.112&limit=1"))?.[0]?.respuesta_buena ?? ""; } catch { x = ""; }
+  if (!x) return "(Ahora no puedo leer la regla: búscala con buscar_conocimiento «llave dentro cliente» y síguela al pie de la letra.)";
+  LLAVE = { t: Date.now(), x };
+  return x;
+}
+
 const tools = [
   { name: "buscar_conocimiento", description: "Busca en TODO lo que Chio ha enseñado: sus respuestas validadas, su Chuleta de Recepción (cómo actuar en cada caso: cancelaciones, overbooking, llaves, ampliar o reducir noches, precios y descuentos, pagos, crear reservas en ICNEA, limpieza, UpMarket…), los procedimientos y hojas de ruta, y las reglas del proyecto. Úsalo para cualquier norma, «¿qué hago si…?» o «¿cómo hago…?». Escribe 2-5 palabras clave de la situación (dan igual tildes y plurales). Si no sale nada útil, vuelve a buscar con otras palabras.", input_schema: { type: "object", properties: { texto: { type: "string", description: "2-5 palabras clave, p. ej. «ampliar noches precio», «cliente sin llave noche», «cancelar fuera de plazo»" }, apartamento: { type: "string" } }, required: ["texto"] } },
   { name: "historial_cliente", description: "Lo que recepción (Claude) ha hablado con un cliente por UpMarket/Booking/WhatsApp: qué pidió, qué se le respondió y qué queda pendiente, más las notas de traspaso sobre él. Úsalo SIEMPRE que pregunten si se ha hablado con un cliente, qué se le dijo, si se le confirmó algo (entrada antes, hora, pago, parking…).", input_schema: { type: "object", properties: { texto: { type: "string", description: "nombre del cliente o apartamento" } }, required: ["texto"] } },
@@ -347,7 +361,7 @@ async function runTool(name: string, i: any, k: string, propuestas: any[], ensay
   return { error: "herramienta desconocida" };
 }
 
-const SISTEMA = (yo: string, hoy: string) => `Eres el asistente de recepción de Loto Group (apartamentos turísticos en Sierra Nevada, Pradollano). Hablas con ${yo}, recepcionista, que muchas veces está al teléfono con un cliente: responde en español, MUY corto y directo, primero el dato que necesita (sí/no, lista de pisos con precio), luego lo mínimo. Hoy es ${hoy} (hora de Madrid).
+const SISTEMA = (yo: string, hoy: string, llave: string) => `Eres el asistente de recepción de Loto Group (apartamentos turísticos en Sierra Nevada, Pradollano). Hablas con ${yo}, recepcionista, que muchas veces está al teléfono con un cliente: responde en español, MUY corto y directo, primero el dato que necesita (sí/no, lista de pisos con precio), luego lo mínimo. Hoy es ${hoy} (hora de Madrid).
 
 Usa SIEMPRE las herramientas antes de afirmar algo sobre un apartamento, disponibilidad, limpieza o normas. Si la información no está, dilo claramente («no lo tengo registrado») y sugiere preguntar a Chio; nunca inventes.
 
@@ -371,7 +385,10 @@ Reglas que no se rompen:
 - Para cerrar reserva se pide: nombre completo, email, teléfono y número de huéspedes. NUNCA el DNI. Sin email no hay reserva. En ICNEA, Datos de la reserva: Agencia «página web» y Referencia «Claudia», SIEMPRE.
 - Observaciones de limpieza en ICNEA: solo peticiones del cliente (cuna, almohada extra, trona, entrar antes/salir tarde…). No poner salida/entrada ni nº de personas: el programa ya lo muestra a las chicas.
 - Cancelaciones fuera de plazo (Chio 06/12): la respuesta es NO, siempre. Único recurso: que lo pida por Booking (o su canal), dejándole claro que la política del apartamento es muy clara y que sin seguro seguramente tampoco se la acepten. Chio NO entra en estos casos: no le escales una cancelación; somos rígidos con las políticas. Reembolsos, compensaciones y excepciones: los decide el recepcionista.
-- Cliente sin llave (Chio 06/12, regla DEFINITIVA). Sigue este orden: 1) PREGUNTA PRIMERO dónde está la llave: ¿dentro del piso (en la mesa, en la entrada…) o PUESTA EN LA CERRADURA por dentro? Si está puesta en la cerradura por dentro, la puerta NO se puede abrir con nuestra llave: no mandes a nadie a abrir y avisa a Chio con consultar_a_chio. 2) ANTES de las 21:00: no se cobra. Avisa TÚ a Yudi con avisar_equipo (urgente), sin preguntar, para que vaya a abrir. 3) DESDE las 21:00: se cobra, y NO se avisa a nadie todavía. Primero dale al recepcionista el TEXTO FIJO para el cliente con el importe (punto 5), que termina preguntando «¿Quiere que avise al compañero?», y espera a que te diga qué ha contestado el cliente. Si el cliente dice que SÍ: avisa a Yudi con avisar_equipo (urgente) preguntándole si puede ir ella, y dile a quien lleva el teléfono de recepción (Santi o Sete: es con quien hablas) que se ponga de acuerdo con Yudi en quién de los dos va. Si el cliente dice que NO: no avises a nadie y dale al recepcionista esta respuesta FIJA para el cliente: «De acuerdo. Tenga en cuenta que, si finalmente no consigue abrir la puerta y nos avisa más tarde, el coste será mayor, porque el suplemento sube 10 € cada hora.» 4) TABLA, por la hora a la que se le abre, y es la MISMA aunque el cliente haya llegado ese mismo día: 21:00-21:59 → 10 €; 22:00-22:59 → 20 €; 23:00-23:59 → 30 €; 00:00-00:59 → 40 €; 01:00-01:59 → 50 €; y +10 € por cada hora más. No uses ninguna otra tabla aunque la veas en la chuleta. 5) TEXTO FIJO PARA EL CLIENTE (cópialo TAL CUAL, cambiando solo el importe; no lo redactes de otra manera): «Buenas noches. A estas horas un compañero tiene que desplazarse fuera de su horario de trabajo para abrirle la puerta de su apartamento. Esto no es responsabilidad nuestra ni tenemos esa obligación, porque la llave se la ha dejado usted dentro. Por eso le pedimos que entienda que tiene un suplemento: vamos a molestar a una persona para que vaya a abrirle. El coste es de XX €, que abonaría directamente a la persona que le abra, en efectivo o por Bizum o transferencia al número que le pasen. ¿Quiere que avise al compañero?» 🔴 PROHIBIDO decir «hemos comprobado que la cerradura funciona», «la llave se ha extraviado» o parecido: NO hemos comprobado nada. No des teléfonos del equipo (el número para el Bizum se lo da en persona quien le abre).
+- Cliente sin llave: sigue AL PIE DE LA LETRA la REGLA DE CHIO que va abajo entre <<< y >>> (es la única que vale: no uses otra tabla ni otro texto aunque los veas en la chuleta). Los textos para el cliente que van entre «» son FIJOS: cópialos TAL CUAL, cambiando solo el importe; no los redactes de otra manera. Para avisar a Yudi o a Chio usa avisar_equipo (urgente); con quien hablas es quien lleva el teléfono de recepción (Santi o Sete). Desde las 21:00 NO avises a Yudi hasta que el recepcionista te diga que el cliente ha contestado que sí. Si hay que alojar al cliente en otro apartamento, búscalo tú con disponibilidad (esta noche, 1 noche; primero los de Loto) y dilo. No des teléfonos del equipo.
+<<<
+${llave}
+>>>
 - Ampliar una noche (Chio 06/12): mira antes con reservas_piso que la noche está libre. Dos formas: reserva NUEVA «<cliente> amplía» COPIANDO todos sus datos y SIN limpieza, o rectificar la reserva que ya tiene con el precio nuevo (total acumulado). Si la reserva es de Booking u otro portal: SIEMPRE reserva nueva aparte, sin tocar la del portal (tocar su importe descuadra contabilidad). La noche extra se paga en 72 h como cualquier reserva directa.
 - La chuleta de Chio nombra a Charlie, Judith y Alex: ya no se nombran (Chio 06/12). No los menciones; di «el equipo» o la persona que toque hoy.
 - Recomendar siempre cadenas; nosotros no salimos a ayudar en carretera. «Cerca de la plaza» = solo Atlas.
@@ -408,12 +425,13 @@ Deno.serve(async (req) => {
     msgs.push({ role: "user", content: String(pregunta).slice(0, 4000) });
     const propuestas: any[] = [];
     const usadas: string[] = [];
+    const sistema = SISTEMA(yo.nombre, hoy, await reglaLlave());
     let respuesta = "";
     for (let paso = 0; paso < 7; paso++) {
       const r = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
         headers: { "x-api-key": AK, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-        body: JSON.stringify({ model: MODEL, max_tokens: 1500, system: SISTEMA(yo.nombre, hoy), tools, messages: msgs }),
+        body: JSON.stringify({ model: MODEL, max_tokens: 1500, system: sistema, tools, messages: msgs }),
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d?.error?.message ?? "error_claude");
