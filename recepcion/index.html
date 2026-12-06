@@ -139,7 +139,7 @@ body.pr #app{padding-bottom:28px}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-06-buscador2";
+var APPV="2026-12-06-equipo-wa";
 async function verVersion(){try{var t=await (await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"})).text();var m=t.match(/var APPV="([^"]+)"/);if(m&&m[1]!==APPV){location.replace(location.pathname+"?v="+encodeURIComponent(m[1])+(/[?&]prueba(=|&|$)/.test(location.search)?"&prueba=1":"")+location.hash)}}catch(e){}}
 verVersion();setInterval(verVersion,120000);
 var D=null, tab="hoy", HIST=[];
@@ -566,7 +566,7 @@ function pintarEq(){
   var b=document.getElementById("eqc"), m=document.getElementById("mp"); if(!b||!EQ)return;
   var ROL={limpieza:"🧹 Limpieza",mantenimiento:"🔧 Mantenimiento",recepcion:"🛎️ Recepción"}, L=EQ.filter(function(e){return e.nombre!=="Chio"});
   if(m&&m.options.length<2)L.forEach(function(e){var o=document.createElement("option");o.value=e.id;o.textContent=e.nombre+" · "+(ROL[e.rol]||e.rol).replace(/^\S+\s/,"");m.appendChild(o)});
-  b.innerHTML='<h2>👥 Compañeros</h2><div class="card">'+(L.map(function(e){return '<div class="li"><div style="min-width:0"><b>'+esc(e.nombre)+'</b><div class="mut">'+(ROL[e.rol]||esc(e.rol))+(e.lider?' · responsable':'')+'</div></div><button class="btn s" onclick="eqEscribir(\''+esc(e.id)+'\')">✉️ Escribirle</button></div>'}).join("")||'<span class="mut">Nadie</span>')+'</div>';
+  b.innerHTML='<h2>👥 Compañeros</h2><div class="card">'+(L.map(function(e){return '<div class="li"><div style="min-width:0"><b>'+esc(e.nombre)+'</b><div class="mut">'+(ROL[e.rol]||esc(e.rol))+(e.lider?' · responsable':'')+'</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">'+(e.telefono?'<a class="btn s tel" target="_blank" rel="noopener" href="https://wa.me/'+esc(waNum(e.telefono))+'">💬 WhatsApp</a>':'')+'<button class="btn s" onclick="eqEscribir(\''+esc(e.id)+'\')">✉️ Escribirle</button></div></div>'}).join("")||'<span class="mut">Nadie</span>')+'</div>';
 }
 function eqEscribir(s){var m=document.getElementById("mp");if(!m)return;m.value=s;m.closest(".card").scrollIntoView({block:"center"});document.getElementById("mt").focus()}
 

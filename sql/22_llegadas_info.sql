@@ -1,5 +1,5 @@
 -- 22 · «Ha llegado» conectado con Claude recepción (06/12/2026)
--- ESTADO: SIN APLICAR. Añade dos columnas: espera el OK de Chio (regla: cambios de estructura, avisando antes).
+-- ESTADO: APLICADO el 06/12/2026 con el OK de Chio (migración rec_llegadas_info_20261206).
 -- Para qué: cuando recepción pulsa «Ha llegado», Claude recepción tiene que enviar al cliente la información de entrada,
 -- y recepción tiene que ver que ya se ha enviado. Y al revés: si Claude se entera antes de la llegada, la marca él.
 -- Qué cambia: dos columnas NUEVAS y vacías en rec_llegadas (no se borra ni se cambia nada de lo que hay) y la función
