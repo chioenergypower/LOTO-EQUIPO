@@ -142,11 +142,12 @@ body.pr #app{padding-bottom:28px}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-06-teclado";
+var APPV="2026-12-06-real";
 async function verVersion(){try{var t=await (await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"})).text();var m=t.match(/var APPV="([^"]+)"/);if(m&&m[1]!==APPV){location.replace(location.pathname+"?v="+encodeURIComponent(m[1])+(/[?&]prueba(=|&|$)/.test(location.search)?"&prueba=1":"")+location.hash)}}catch(e){}}
 verVersion();setInterval(verVersion,120000);
 var D=null, tab="hoy", HIST=[];
-var PRUEBA=/[?&]prueba(=|&|$)/.test(location.search); /* modo prueba: lo nuevo solo se ve con ?prueba=1 hasta el OK de Chio */
+var ENSAYO=/[?&]prueba(=|&|$)/.test(location.search); /* ensayo (?prueba=1): habla con el asistente de prueba, que no envía ni guarda nada, y deja entrar con código */
+var PRUEBA=true; /* lo nuevo (agenda, buscador, chat, fichas…) ya es para todos: OK de Chio, 06/12/2026 */
 var NOMBRES={limpio:"🟢 Limpio",listo_para_entrar:"🟢 Listo · entra hoy",libre:"⚪ Libre",ocupado:"🔵 Ocupado",por_limpiar:"🔴 Por limpiar",limpiando:"🟠 Limpiando",bloqueado:"⛔ Cerrado"};
 var ERR={enlace_no_valido:"Tu enlace no es válido. Pide uno nuevo a Chio.",solo_recepcion:"Este enlace no es de recepción.",falta_email:"🔴 Sin email no hay reserva.",faltan_datos:"Faltan nombre o teléfono.",fechas_no_validas:"Revisa las fechas.",supera_plazas:"🔴 Supera las plazas de la Junta de ese piso.",no_disponible:"🔴 Ese piso ya no está libre en esas fechas.",sin_conexion:"Sin conexión. Reintenta.",no_se_puede:"Esa reserva ya está pagada o anulada, o no se puede marcar."};
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -158,12 +159,12 @@ async function cargar(auto){
   try{ D=await rpc("rec_panel",{p_fecha:null}); try{LLEG=await rpc("rec_llegados",{})}catch(e){LLEG={}} }
   catch(e){
     /* Modo prueba: si este móvil no tiene un enlace de recepción válido, se entra con un código de 6 cifras (sql/17). */
-    if(PRUEBA&&(!lotoClave()||e.codigo==="enlace_no_valido"||e.codigo==="solo_recepcion")){ emparejar(); return; }
-    document.getElementById("app").innerHTML='<div class="alert b">'+esc(lotoClave()?msgErr(e):"🔑 En este navegador no está tu enlace personal. Abre la app con tu enlace de siempre (el que usas cada día)."+(PRUEBA?" Una vez dentro, pulsa «🧪 Modo prueba» arriba del todo.":""))+'</div>'; return; }
+    if(ENSAYO&&(!lotoClave()||e.codigo==="enlace_no_valido"||e.codigo==="solo_recepcion")){ emparejar(); return; }
+    document.getElementById("app").innerHTML='<div class="alert b">'+esc(lotoClave()?msgErr(e):"🔑 En este navegador no está tu enlace personal. Abre la app con tu enlace de siempre (el que usas cada día)."+(ENSAYO?" Una vez dentro, pulsa «🧪 Modo prueba» arriba del todo.":""))+'</div>'; return; }
   /* Solo Chio: entrar y salir del modo prueba con un toque, sin escribir nada en la dirección. */
   if(D.yo&&D.yo.nombre==="Chio"&&!document.getElementById("lnkPrueba")){var lp=document.createElement("a");lp.id="lnkPrueba";lp.style.cssText="display:block;margin:6px 0;padding:8px 10px;border:2px dashed #e67e22;border-radius:10px;color:#b85c00;font-weight:600;text-decoration:none;text-align:center";
-    lp.textContent=PRUEBA?"🧪 Estás en MODO PRUEBA · toca aquí para salir":"🧪 Modo prueba (asistente nuevo) · toca aquí para entrar";lp.href=location.pathname+(PRUEBA?"":"?prueba=1")+location.hash;
-    if(PRUEBA){lp.style.cssText="";lp.className="mini";lp.textContent="🧪 Modo prueba · salir"}
+    lp.textContent="🧪 Modo prueba · entrar";lp.href=location.pathname+(ENSAYO?"":"?prueba=1")+location.hash;lp.style.cssText="";lp.className="mini";
+    if(ENSAYO)lp.textContent="🧪 Modo prueba · salir";
     var ap=document.getElementById("app");ap.parentNode.insertBefore(lp,ap)}
   var vieja=D.ultima_sync&&(Date.now()-new Date(D.ultima_sync))>864e5;
   document.getElementById("sub").textContent="Hola "+D.yo.nombre+" · "+fmt(D.fecha)+" · ICNEA sincronizado "+(D.ultima_sync?fmt(D.ultima_sync)+" "+hora(D.ultima_sync):"—")+(vieja?" ⚠️":"");
@@ -216,15 +217,10 @@ function pisoHTML(p){
 var LLEG={};
 function urls(t){return (t||"").match(/https?:\/\/[^\s)]+/g)||[]}
 function insLargas(p){
-  var u=urls(p.instrucciones), cruce="https://maps.app.goo.gl/XNVWL7mmaJkSmm3SA";
-  var maps=u.filter(function(x){return /maps\.app|goo\.gl\/maps|google\.[a-z]+\/maps/.test(x)&&x.indexOf("XNVWL7mmaJkSmm3SA")<0})[0]||"";
-  var video=u.filter(function(x){return /1drv\.ms|onedrive|youtu/.test(x)})[0]||"";
-  var sinObras=/Atlas|Nature/.test(p.apartamento);
-  var ed=p.edificio||"";
-  var t="🏔️ ¡Hola! Aquí tienes TODA la información para llegar sin problemas al Apartamento "+p.apartamento+".\nSíguela paso a paso, en orden 👇\n\n━━━━━━━━━━━━━━━\n🚗 1. CÓMO LLEGAR\n━━━━━━━━━━━━━━━\n\n";
-  if(sinObras){ t+="📍 Poned en Google Maps la ubicación del apartamento:\n"+maps+"\n\n"; }
-  else { t+="📍 Poned en Google Maps directamente la ubicación del apartamento. Maps ya tiene actualizado el corte de la carretera y os lleva por el camino correcto:\n👉 "+maps+"\n\n⚠️ Id con precaución: hay obras en la zona.\n\n"; }
-  t+="━━━━━━━━━━━━━━━\n🎥 2. EL VÍDEO: VUESTRO CONSERJE VIRTUAL\n━━━━━━━━━━━━━━━\n\n🙋 Al llegar al edificio "+ed+", el vídeo es vuestro CONSERJE VIRTUAL: en él una persona hace exactamente el recorrido que vais a hacer vosotros (entrada al edificio, cajetín de las llaves, ascensor/escalera y puerta del apartamento).\n\n👉 Ponedlo cuando estéis aparcados delante del edificio, a partir del MINUTO 3 aprox., y seguidlo paso a paso. Es la forma más rápida y segura de entrar: ahí está TODO explicado.\n\n📹 Vídeo de acceso:\n👉 "+video+"\n\n📱 ¿Tenéis iPhone y el vídeo se queda pillado? Abrid el enlace y pulsad el botón de DESCARGAR (arriba a la izquierda): se guarda en el móvil y se ve sin problemas. Si aun así no va, reenviad el enlace a alguien con Android.\n\n━━━━━━━━━━━━━━━\n🔑 3. DATOS DE ACCESO\n━━━━━━━━━━━━━━━\n\n🏢 Edificio: "+ed+(p.portal?" · "+p.portal:"")+"\n🚪 Planta "+(p.planta||"")+" · Puerta "+(p.puerta||"")+"\n🅿️ Parking: "+(p.parking||"—")+"\n🔐 "+(p.cajetin?"Cajetín nº "+p.cajetin+" · ":"Cajetín · ")+"Código: "+(p.codigo||"")+"\n"+(p.wifi?p.wifi+"\n":"")+"🕔 Entrada desde las 17:00 · Salida hasta las 11:00\n\n━━━━━━━━━━━━━━━\n💬 ¿Alguna duda en el camino? Escribidnos por aquí y os ayudamos al momento.\n¡Buen viaje y bienvenidos! ❄️";
+  /* El texto de «cómo llegar» es el de la ficha del piso, TAL CUAL (lo mantiene al día Claude recepción). Aquí solo se añaden los datos de acceso. */
+  var ed=p.edificio||"", ins=String(p.instrucciones||"").trim();
+  var t="🏔️ ¡Hola! Aquí tienes la información para llegar al Apartamento "+p.apartamento+".\n\n"+(ins?ins+"\n\n":"")+
+    "━━━━━━━━━━━━━━━\n🔑 DATOS DE ACCESO\n━━━━━━━━━━━━━━━\n\n🏢 Edificio: "+ed+(p.portal?" · "+p.portal:"")+"\n🚪 Planta "+(p.planta||"")+" · Puerta "+(p.puerta||"")+"\n🅿️ Parking: "+(p.parking||"—")+"\n🔐 "+(p.cajetin?"Cajetín nº "+p.cajetin+" · ":"Cajetín · ")+"Código: "+(p.codigo||"")+"\n"+(p.wifi?p.wifi+"\n":"")+"🕔 Entrada desde las 17:00 · Salida hasta las 11:00\n\n━━━━━━━━━━━━━━━\n💬 ¿Alguna duda en el camino? Escribidnos por aquí y os ayudamos al momento.\n¡Buen viaje y bienvenidos! ❄️";
   return [t];
 }
 function fichaHoy(p,entra){
@@ -331,8 +327,8 @@ function pintar(){
   }
   if(tab==="sierra"){
     h+='<div class="card"><b>❄️ Sierra Nevada</b><div class="mut">Pide el parte actualizado al asistente (botón 💬) o abre las webs oficiales:</div><div class="li"><span>Estación (pistas, remontes, nieve)</span><a href="https://sierranevada.es/es/" target="_blank" rel="noopener">Abrir</a></div><div class="li"><span>Carreteras DGT (A-395 / GR-420) · teléfono 011</span><a href="https://infocar.dgt.es/etraffic/" target="_blank" rel="noopener">Abrir</a></div><div class="li"><span>AEMET montaña · Sierra Nevada</span><a href="https://www.aemet.es/es/eltiempo/prediccion/montana?w=1&p=nev1" target="_blank" rel="noopener">Abrir</a></div></div>';
-    if(PRUEBA) h+='<div class="alert i">⛓️ <b>Cadenas:</b> se avisa al cliente solo si hay previsión de nieve durante su estancia, o riesgo el día que llega o el día que se va. Con nevada la Guardia Civil no deja subir sin cadenas, aunque lleven neumáticos de invierno. Nosotros no salimos a ayudar en carretera.</div><button class="btn" onclick="preguntar(\'Dame el parte de nieve y el estado de la carretera de hoy\')">Pedir parte al asistente</button>';
-    else h+='<div class="alert w">🟠 Recomendar SIEMPRE traer cadenas (tela o hierro). Con nevadas la Guardia Civil no deja subir sin cadenas, aunque lleven neumáticos de invierno. Nosotros no salimos a ayudar en carretera.</div><div class="alert i">🚧 Hay obras: Google Maps solo hasta el cruce de la Zona Alta; allí derecha (curva cerrada) y recto, y a los 3–5 min desvío a la derecha con cartel ZONA ALTA.</div><button class="btn" onclick="preguntar(\'Dame el parte de nieve y el estado de la carretera de hoy\')">Pedir parte al asistente</button>';
+    if(PRUEBA) h+='<div class="alert i">⛓️ <b>Cadenas:</b> se avisa al cliente solo si hay previsión de nieve durante su estancia, o riesgo el día que llega o el día que se va. Con nevada la Guardia Civil no deja subir sin cadenas, aunque lleven neumáticos de invierno. Nosotros no salimos a ayudar en carretera.</div><div class="acc"><button class="btn" onclick="preguntar(\'¿Cómo está ahora la carretera para subir? ¿Hacen falta cadenas?\')">🚗 ¿Cómo está la carretera ahora?</button><button class="btn s" onclick="preguntar(\'Dame el parte de nieve y el estado de la carretera de hoy\')">❄️ Parte de nieve completo</button></div><div class="mut" style="margin-top:6px">La carretera se lee de la DGT en el momento (dato oficial).</div>';
+    else h+='<div class="alert w">🟠 Recomendar SIEMPRE traer cadenas (tela o hierro). Con nevadas la Guardia Civil no deja subir sin cadenas, aunque lleven neumáticos de invierno. Nosotros no salimos a ayudar en carretera.</div><button class="btn" onclick="preguntar(\'Dame el parte de nieve y el estado de la carretera de hoy\')">Pedir parte al asistente</button>';
   }
   a.innerHTML=h;
 }
@@ -648,7 +644,7 @@ function md(t){return esc(t||"").replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/
 var chat=document.getElementById("chat"), log=document.getElementById("log");
 /* Con ?prueba=1 en la dirección, el chat habla con el asistente NUEVO en modo prueba (para que Chio lo pruebe antes de pasarlo a todos). */
 var ASIS=/[?&]prueba(=|&|$)/.test(location.search)?"recepcion-asistente-prueba":"recepcion-asistente";
-var SIN_ENLACE=PRUEBA?"🔑 Este móvil todavía no tiene tu acceso, por eso no puedo responderte. Cierra este chat y escríbele a Claude (el del ordenador) el código de 6 cifras que sale en la pantalla.":"🔑 En este navegador no está tu enlace personal, por eso no puedo responderte. Abre la app con tu enlace de siempre (el que usas cada día).";
+var SIN_ENLACE=ENSAYO?"🔑 Este móvil todavía no tiene tu acceso, por eso no puedo responderte. Cierra este chat y escríbele a Claude (el del ordenador) el código de 6 cifras que sale en la pantalla.":"🔑 En este navegador no está tu enlace personal, por eso no puedo responderte. Abre la app con tu enlace de siempre (el que usas cada día).";
 if(PRUEBA){(function(){
   var o=document.getElementById("q"),t=document.createElement("textarea");t.id="q";t.rows=1;t.placeholder="Escribe o dicta tu pregunta…";t.setAttribute("enterkeyhint","enter");o.parentNode.replaceChild(t,o);
   var aj=function(){t.style.height="auto";t.style.height=Math.min(t.scrollHeight+2,132)+"px"};t.addEventListener("input",aj);window.__qaj=aj;
@@ -670,6 +666,7 @@ if(PRUEBA){(function(){
   chat.addEventListener("focusin",enc2);chat.addEventListener("focusout",enc2);t.addEventListener("input",enc);
   new MutationObserver(enc2).observe(chat,{attributes:true,attributeFilter:["hidden"]});
   var ch=document.createElement("button");ch.textContent="¿Qué tengo que hacer hoy?";var cs=document.querySelector(".chips");cs.insertBefore(ch,cs.firstChild);
+  var ch2=document.createElement("button");ch2.textContent="🚗 ¿Cómo está la carretera? ¿Cadenas?";cs.insertBefore(ch2,ch.nextSibling);
   var bt=document.createElement("button");bt.dataset.t="agenda";bt.textContent="📒 Agenda";var t0=document.querySelector('#tabs [data-t="activar"]');t0.parentNode.insertBefore(bt,t0);
 })()}
 document.getElementById("fab").onclick=function(){chat.hidden=!chat.hidden; if(!chat.hidden)document.getElementById("q").focus()};

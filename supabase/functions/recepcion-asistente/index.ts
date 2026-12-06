@@ -1,6 +1,7 @@
 // Asistente de recepción (burbuja de la app de Sete y Santi).
 // Comprueba el enlace personal, consulta la base del equipo y responde con Claude.
 // Necesita el secreto ANTHROPIC_API_KEY (lo pega Chio en Supabase → Edge Functions → Secrets).
+// v28 (06/12): parte_nieve_carretera trae además los avisos OFICIALES de la DGT (A-395 y accesos a la sierra): cadenas, cortes, nivel de nevada.
 // v27 (06/12, noche): buscar_reserva → en qué piso está un cliente (alojado, llega hoy o reserva futura), por su nombre.
 // v26 (06/12, noche): llegadas_hoy → cuántos clientes quedan hoy por llegar y cuántos han entrado ya.
 // v25 (06/12, tarde): respuestas directas y por piso, sin nombrar a Chio ni la fecha de las reglas; contesta solo lo que se
@@ -219,7 +220,7 @@ const tools = [
   { name: "disponibilidad", description: "Apartamentos libres entre dos fechas para N personas, con edificio, planta, puerta, camas, plazas y precio total (noches + limpieza) si hay tarifa cargada. Para UNA noche solo devuelve los pisos donde esa noche quedó colgada entre dos reservas.", input_schema: { type: "object", properties: { llegada: { type: "string", description: "YYYY-MM-DD" }, salida: { type: "string", description: "YYYY-MM-DD" }, personas: { type: "integer" } }, required: ["llegada", "salida", "personas"] } },
   { name: "reservas_piso", description: "Reservas y bloqueos de UN apartamento entre dos fechas (si no das fechas: de hoy a 60 días): cuándo entra y sale cada reserva y qué noches están cerradas. Úsalo para «¿qué reservas tiene Cielo?», «¿cuándo queda libre Luna?», «¿puede quedarse una noche más?».", input_schema: { type: "object", properties: { apartamento: { type: "string" }, desde: { type: "string", description: "YYYY-MM-DD" }, hasta: { type: "string", description: "YYYY-MM-DD" } }, required: ["apartamento"] } },
   { name: "estado_pisos", description: "Estado de los pisos en UN día: ocupado, llega, sale, limpio, limpiando, por limpiar, bloqueado, partes abiertos. Sin fecha = hoy. Da el nombre del apartamento si preguntan por uno.", input_schema: { type: "object", properties: { fecha: { type: "string" }, apartamento: { type: "string" } } } },
-  { name: "parte_nieve_carretera", description: "Información actual de Sierra Nevada (pistas, remontes, nieve) y enlaces de carretera DGT/AEMET.", input_schema: { type: "object", properties: {} } },
+  { name: "parte_nieve_carretera", description: "Parte actual de Sierra Nevada (pistas, remontes, nieve, tiempo) y ESTADO DE LA CARRETERA según la DGT (A-395 Granada–Pradollano y accesos): avisos de nieve, hielo, cadenas y cortes, con su hora. Úsala siempre que pregunten por nieve, carretera, cadenas o cómo está para subir o bajar.", input_schema: { type: "object", properties: {} } },
   { name: "proponer_reserva", description: "Cuando el recepcionista ya ha cerrado con el cliente, prepara la ficha de reserva para que la confirme con un botón. No crea nada por sí sola.", input_schema: { type: "object", properties: { apartamento: { type: "string" }, llegada: { type: "string" }, salida: { type: "string" }, adultos: { type: "integer" }, ninos: { type: "integer" }, bebes: { type: "integer" }, nombre: { type: "string" }, apellidos: { type: "string" }, email: { type: "string" }, telefono: { type: "string" }, precio_total: { type: "number" }, idioma: { type: "string", enum: ["es", "en", "fr", "de", "it", "pt", "nl"], description: "idioma en el que hay que escribir al cliente" }, notas: { type: "string" } }, required: ["apartamento", "llegada", "salida", "precio_total"] } },
   { name: "crear_parte", description: "Crea un parte de mantenimiento (avería) asignado a José Matador.", input_schema: { type: "object", properties: { apartamento: { type: "string" }, descripcion: { type: "string" }, urgente: { type: "boolean" } }, required: ["apartamento", "descripcion"] } },
   { name: "guardar_conocimiento", description: "Guarda en la base lo que el recepcionista enseña o corrige («esto no es así, es de esta manera»). Úsalo SIEMPRE que te corrijan o te den un dato nuevo, después de confirmarlo con él.", input_schema: { type: "object", properties: { tema: { type: "string" }, pregunta: { type: "string", description: "situación o pregunta tipo" }, respuesta_correcta: { type: "string" }, apartamento: { type: "string" } }, required: ["tema", "respuesta_correcta"] } },
@@ -342,6 +343,8 @@ async function runTool(name: string, i: any, k: string, propuestas: any[], ensay
     }
     case "parte_nieve_carretera": {
       const enlaces = { estacion: "https://sierranevada.es/es/invierno/la-estacion/en-directo/parte-nieve/", carreteras_dgt: "https://infocar.dgt.es/etraffic/", dgt_telefono: "011", aemet: "https://www.aemet.es/es/eltiempo/prediccion/montana?w=1&p=nev1" };
+      const carretera_dgt = await carreteraDGT();
+      const nota_carretera = "CARRETERA: dila SIEMPRE, en su línea (🚗), con la hora de «actualizado». Si a395_resumen dice que no hay avisos, dilo así: «A-395: sin avisos de la DGT a las HH:MM (ni nieve, ni cadenas, ni cortes)». Si hay aviso entre Granada y Pradollano, va lo PRIMERO de la respuesta: tramo, motivo, medidas y nivel. Los avisos con «zona» (tramo final, por encima de Pradollano) no afectan a los clientes: no los menciones salvo que pregunten por la Hoya de la Mora. Otros accesos cortados: una línea corta. Si carretera_dgt trae «aviso» (no se pudo leer), dilo y da el enlace y el 011. No digas nunca que no puedes ver la carretera: la ves aquí. Cadenas: recomiéndalas solo si la DGT las pide o si el parte anuncia nieve; si nieva ahora y la DGT no tiene aviso, di las dos cosas.";
       try {
         const r = await fetch("https://umb.sierranevada.es/umbraco/api/parte/previsiones", { headers: { "user-agent": "Mozilla/5.0", accept: "application/json" } });
         const d = await r.json();
@@ -354,11 +357,11 @@ async function runTool(name: string, i: any, k: string, propuestas: any[], ensay
           parte_de_hoy: { fecha: p.general.fecha, hora: p.general.hora, estacion: p.estadoestacion, aviso_de_la_estacion: p.general.textoprevisionapertura,
             nieve: rec(p.nieve), pistas_abiertas: p.pistas?.["@totalpistasabiertas"], km_esquiables: p.pistas?.["@kilometrosesquiables"],
             remontes_abiertos: abiertos(p.remontes), actividades_abiertas: abiertos(p.actividades), tiempo: rec(p.meteorologia) },
-          enlaces,
-          nota: "Da el parte en 5-7 líneas cortas, cada dato en su línea: estación abierta o no, espesor y calidad de nieve, pistas y km, remontes abiertos, tiempo y temperatura en Pradollano y Borreguiles. Del estado de la carretera no hay dato automático: da el enlace de la DGT y el 011. No recomiendes cadenas salvo que el parte anuncie nieve.",
+          carretera_dgt, enlaces,
+          nota: "Da el parte en 5-7 líneas cortas, cada dato en su línea: estación abierta o no, espesor y calidad de nieve, pistas y km, remontes abiertos, tiempo y temperatura en Pradollano y Borreguiles. Si solo preguntan por la carretera o las cadenas, contesta solo eso (carretera y si nieva). " + nota_carretera,
         };
       } catch {
-        return { aviso: "Ahora no he podido leer el parte de la estación.", enlaces };
+        return { aviso: "Ahora no he podido leer el parte de la estación.", carretera_dgt, enlaces, nota: nota_carretera };
       }
     }
     case "proponer_reserva": {
@@ -499,7 +502,80 @@ ${llave}
 - AGENDA: es la lista de lo que recepción tiene que hacer hoy y los próximos días (clientes a los que llamar, cosas que revisar, incidencias). «Apúntame…», «recuérdame…», «mañana hay que…» → agenda_apuntar. «¿Qué tengo que hacer?», «¿a quién hay que llamar?», «¿qué hay mañana?» → agenda_ver. Si preguntan qué hacer con una incidencia (un termo que no calienta, no hay wifi…), busca el procedimiento con buscar_conocimiento poniendo el aparato y el nombre del piso, y dalo en pasos numerados.
 - ¿EN QUÉ PISO ESTÁ UN CLIENTE?: si dan un nombre («está a nombre de Marta Sánchez», «llama Juan Pérez») → buscar_reserva. Vale para alojados, llegadas de hoy y reservas futuras.
 - LLEGADAS DE HOY: «¿cuántos quedan por llegar?», «¿quién falta?», «¿ha llegado el de…?» → llegadas_hoy. La llegada la confirma recepción con el botón «Ha llegado» de la pestaña Hoy (o Claude, si el cliente se lo dice a él): al confirmarla, Claude le envía al cliente la información de entrada.
-- PARTE DE NIEVE: usa parte_nieve_carretera y da el parte en 5-7 líneas, cada dato en su línea.`;
+- PARTE DE NIEVE: usa parte_nieve_carretera y da el parte en 5-7 líneas, cada dato en su línea.
+- CARRETERA Y CADENAS: usa SIEMPRE parte_nieve_carretera (trae los avisos oficiales de la DGT al minuto). Di el estado de la A-395 con su hora, aunque no lo pidan, cada vez que hables de nieve, de subir o bajar, o de cadenas. Nunca contestes que no puedes ver la carretera.`;
+
+// ── Carretera: avisos oficiales de la DGT (punto de acceso nacional de tráfico, formato DATEX II). Dato público, sin clave. ──
+let DGT_CACHE: any = null;
+const DGT_URLS = ["https://nap.dgt.es/datex2/v3/dgt/SituationPublication/datex2_v37.xml", "https://nap.dgt.es/datex2/v3/dgt/SituationPublication/datex2_v36.xml"];
+const DGT_SIERRA = ["A-395", "A-4025", "A-4026", "A-4030"];
+const DGT_CAUSA: any = { snowfall: "nevada", frost: "helada", ice: "hielo", blackIce: "placas de hielo", icyPatches: "placas de hielo", freezingRain: "lluvia helada", snowOnTheRoad: "nieve en la calzada", freshSnow: "nieve reciente en la calzada", packedSnow: "nieve dura en la calzada", slushOnRoad: "nieve fundida en la calzada", snowDrifts: "ventisqueros", blizzard: "ventisca", hail: "granizo", fog: "niebla", visibilityReduced: "poca visibilidad", strongWinds: "viento fuerte", heavyRain: "lluvia fuerte", rockfalls: "desprendimientos", flooding: "inundación", accident: "accidente", roadworks: "obras", vehicleStuck: "vehículo averiado o detenido", objectOnTheRoad: "obstáculo en la calzada", obstructionOnTheRoad: "obstáculo en la calzada", damagedRoadSurface: "firme en mal estado", roadSurfaceInPoorCondition: "firme en mal estado", slowTraffic: "tráfico lento", vehicleOnFire: "vehículo ardiendo" };
+const DGT_INVIERNO = ["nevada", "helada", "hielo", "placas de hielo", "lluvia helada", "nieve en la calzada", "nieve reciente en la calzada", "nieve dura en la calzada", "nieve fundida en la calzada", "ventisqueros", "ventisca"];
+const DGT_VEH: any = { anyVehicle: "todos los vehículos", heavyVehicle: "camiones y vehículos pesados", lorry: "camiones", articulatedVehicle: "vehículos articulados", bus: "autobuses", car: "turismos", carOrLightVehicle: "turismos", motorcycle: "motos", vehicleWithTrailer: "vehículos con remolque", nonAuthorizedVehicle: "vehículos no autorizados", authorizedVehicle: "vehículos autorizados" };
+const DGT_MEDIDA: any = { carriagewayClosures: "calzada cortada", laneClosures: "un carril cortado", intermittentShortTermClosures: "cortes intermitentes", singleAlternateLineTraffic: "paso alternativo por un carril", narrowLanes: "carriles estrechos", lanesDeviated: "desvío de carriles", newRoadworksLayout: "trazado provisional por obras", weightRestrictionInOperation: "limitación de peso", noOvertaking: "prohibido adelantar", driveCarefully: "circular con precaución" };
+const dgtKm = (n: any) => String(Math.round(n * 10) / 10).replace(".", ",");
+const dgtHora = (iso: any) => { const m = String(iso ?? "").match(/(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/); return m ? `${m[3]}/${m[2]} ${m[4]}:${m[5]}` : ""; };
+function dgtSituacion(x: any) {
+  const todos = (t: any, re: any) => [...t.matchAll(re)].map((m: any) => m[1]);
+  const carretera = (x.match(/<loc:roadName>([^<]+)/) ?? [])[1] ?? "";
+  const kms = todos(x, /<lse:kilometerPoint>([^<]+)/g).map(Number).filter((n: any) => !isNaN(n));
+  const municipios = [...new Set(todos(x, /<lse:municipality>([^<]+)/g))];
+  const causas = new Set<string>(), medidas = new Set<string>();
+  let cortada = false, cadenas = false, pesados = false, desde = "";
+  for (const r of x.split(/<sit:situationRecord /).slice(1)) {
+    if (!/<com:validityStatus>active/.test(r)) continue;
+    const ini = (r.match(/<com:overallStartTime>([^<]+)/) ?? [])[1] ?? ""; if (!desde || (ini && ini < desde)) desde = ini;
+    const sinCausa = r.replace(/<sit:cause>[\s\S]*?<\/sit:cause>/, "");
+    for (const c of todos(r, /<sit:(?:poorEnvironmentType|weatherRelatedRoadConditionType|environmentalObstructionType|accidentType|roadMaintenanceType|vehicleObstructionType|obstructionType|infrastructureDamageType|abnormalTrafficType|nonWeatherRelatedRoadConditionType)>([^<]+)/g)) causas.add(DGT_CAUSA[c] ?? c);
+    const vs = [...sinCausa.matchAll(/<com:vehicleType(?: _extendedValue="([^"]+)")?>([^<]+)/g)].map((m: any) => m[1] ?? m[2]);
+    const veh = vs.length ? vs.map((v: any) => DGT_VEH[v] ?? v).join(" y ") : "todos los vehículos", paraTodos = !vs.length || vs.includes("anyVehicle");
+    for (const m of todos(sinCausa, /<sit:roadOrCarriagewayOrLaneManagementType>([^<]+)/g)) {
+      if (m === "roadClosed") { if (paraTodos) { cortada = true; medidas.add("CARRETERA CORTADA"); } else medidas.add("cortada para " + veh); }
+      else if (m === "doNotUseSpecifiedLanesOrCarriageways") { medidas.add("paso prohibido a " + veh); if (paraTodos) cortada = true; if (vs.some((v: any) => /heavy|lorry|articulated|bus/i.test(v))) pesados = true; }
+      else if (m === "useOfSpecifiedLanesOrCarriagewaysAllowed") medidas.add("paso permitido solo a " + veh);
+      else if (DGT_MEDIDA[m]) medidas.add(DGT_MEDIDA[m]);
+    }
+    for (const m of todos(sinCausa, /<sit:winterEquipmentManagementType>([^<]+)/g)) {
+      const que = /chain/i.test(m) && /tyre|tire/i.test(m) ? "cadenas o neumáticos de invierno" : /chain/i.test(m) ? "cadenas" : /tyre|tire/i.test(m) ? "neumáticos de invierno" : "equipamiento de invierno (" + m + ")";
+      if (/mandatory|required|inUse/i.test(m)) { cadenas = true; medidas.add("OBLIGATORIO: " + que + " para " + veh); } else medidas.add(que + " recomendado");
+    }
+    for (const m of todos(sinCausa, /<sit:generalInstructionToRoadUsersType>([^<]+)/g)) if (DGT_MEDIDA[m]) medidas.add(DGT_MEDIDA[m]);
+    for (const v of todos(sinCausa, /<sit:temporarySpeedLimit>([^<]+)/g)) if (Number(v) >= 10) medidas.add("velocidad máxima " + Math.round(Number(v)) + " km/h");
+  }
+  const invierno = [...causas].some((c) => DGT_INVIERNO.includes(c));
+  const kmDe = kms.length ? Math.min(...kms) : null, kmA = kms.length ? Math.max(...kms) : null;
+  const o: any = { carretera, tramo: (kmDe == null ? "" : kmDe === kmA ? "km " + dgtKm(kmDe) : "km " + dgtKm(kmDe) + " a " + dgtKm(kmA)) + (municipios.length ? " (" + municipios.join(", ") + ")" : ""),
+    motivo: [...causas].join(", ") || "regulación de la carretera", medidas: [...medidas], desde: dgtHora(desde), invierno, cortada, kmDe };
+  if (invierno) o.nivel_dgt = cortada ? "NEGRO (cortada)" : cadenas ? "ROJO (cadenas o neumáticos de invierno obligatorios)" : pesados ? "AMARILLO (camiones prohibidos; turismos con precaución)" : "VERDE (empieza a nevar: precaución)";
+  return o;
+}
+async function carreteraDGT() {
+  const enlace = "https://infocar.dgt.es/etraffic/";
+  try {
+    if (!DGT_CACHE || Date.now() - DGT_CACHE.t > 120000) {
+      let xml = "";
+      for (const u of DGT_URLS) { try { const r = await fetch(u, { headers: { "user-agent": "Mozilla/5.0", accept: "application/xml,text/xml" }, signal: AbortSignal.timeout(20000) }); if (r.ok) { xml = await r.text(); if (xml.includes("<sit:situation ")) break; } } catch { /* prueba la siguiente */ } }
+      if (!xml.includes("SituationPublication")) throw new Error("sin datos");
+      const sits = xml.split(/<sit:situation /).slice(1).filter((x) => x.includes("<lse:province>Granada")).map(dgtSituacion).filter((s) => s.medidas.length || s.motivo);
+      DGT_CACHE = { t: Date.now(), publicado: dgtHora((xml.match(/<com:publicationTime>([^<]+)/) ?? [])[1]), sits };
+    }
+    const { sits, publicado } = DGT_CACHE;
+    const fuera = (s: any) => { const { invierno, cortada, kmDe, ...r } = s; return kmDe != null && kmDe >= 34 && s.carretera === "A-395" ? { ...r, zona: "tramo final de la carretera, por encima de Pradollano (hacia la Hoya de la Mora): no afecta a quien sube a los apartamentos" } : r; };
+    const a395 = sits.filter((s: any) => s.carretera === "A-395");
+    const hastaPradollano = a395.filter((s: any) => s.kmDe == null || s.kmDe < 34);
+    const serio = hastaPradollano.filter((s: any) => s.invierno || s.cortada);
+    return {
+      fuente: "DGT, dato oficial", actualizado: publicado,
+      a395_resumen: serio.length ? "HAY AVISO en la A-395 (Granada–Pradollano). Míralo en a395_avisos y dilo lo primero." : "La DGT no tiene publicado ningún aviso de nieve, hielo, cadenas ni corte en la A-395 entre Granada y Pradollano.",
+      a395_avisos: a395.map(fuera),
+      otros_accesos_a_la_sierra: sits.filter((s: any) => s.carretera !== "A-395" && DGT_SIERRA.includes(s.carretera)).map(fuera),
+      nieve_o_hielo_en_otras_carreteras_de_granada: sits.filter((s: any) => !DGT_SIERRA.includes(s.carretera) && s.invierno).slice(0, 8).map(fuera),
+      enlace, telefono: "011",
+    };
+  } catch {
+    return { aviso: "Ahora no he podido leer los avisos de la DGT.", enlace, telefono: "011" };
+  }
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
