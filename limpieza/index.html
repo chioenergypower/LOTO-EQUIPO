@@ -140,7 +140,7 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 <div id="app" hidden>
   <div class="bar"><div><h2 id="uName"></h2><div class="dt" id="uDate"></div><div id="uComp" style="font-size:15px;margin-top:4px"></div></div><span class="st" id="sync">Al día</span></div>
   <div class="tab" id="tHoy"><details class="guia" id="guiaEl"><summary>❓ Ayuda</summary><ol><li>Pulsa <b>Comenzar jornada</b>.</li><li>Haz el piso de <b>👉 EMPIEZA AQUÍ</b>: <b>Empiezo</b> al entrar, <b>Terminado</b> al salir.</li><li>La app te pone sola el siguiente.</li><li>Si algo está roto: <b>Avisar de algo</b>.</li></ol><p class="loc">🔒 Enlace solo tuyo.</p></details>
-<div id="shiftEl"></div><div id="pendEl"></div><div id="resEl"></div><div id="aptEl"></div></div>
+<div id="iniEl"></div><div id="shiftEl"></div><div id="refEl"></div><div id="pendEl"></div><div id="resEl"></div><div id="aptEl"></div></div>
   <div class="tab" id="tSem" hidden><div id="agEl"><p class="empty">Cargando tu agenda…</p></div></div>
   <div class="tab" id="tMat" hidden>
     <div class="fc"><h3>✏️ Apuntar algo</h3><label class="lb" for="matT">1. ¿Qué es?</label><select class="fi" id="matT"><option value="almacen">🛒 Falta en el almacén (hay que comprar)</option><option value="repo">✅ REPONGO EN EL APARTAMENTO (ya lo he puesto)</option><option value="roto">🔧 Algo roto en un piso</option><option value="otro">💬 Otra cosa (aviso a Recepción)</option></select><label class="lb" for="matA">2. ¿En qué piso?</label><select class="fi" id="matA"><option value="">— Ninguno / almacén —</option></select><div id="matUW" hidden><label class="lb" for="matU">¿Es urgente?</label><select class="fi" id="matU"><option value="">— Elige —</option><option value="1">🔴 URGENTE: hay que arreglarlo hoy</option><option value="0">🟢 Puede esperar</option></select></div><label class="lb" for="matI">3. Escríbelo</label><input class="fi" id="matI" placeholder="Ejemplo: plato, lejía, enchufe roto…"><button class="bsub" data-act="addmat">Guardar</button></div>
@@ -166,7 +166,7 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 <script src="../api.js"></script>
 <script>
 "use strict";
-var D=null,OFF=0,BUSY=false,MOD=null;
+var D=null,OFF=0,BUSY=false,MOD=null,R=null;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra']};
 var REPO=['Tostador','Cafetera','Secador','Sartén','Plato','Vaso','Tetera / hervidor','Tendedero'];
@@ -182,7 +182,7 @@ function gate(txt){$('app').hidden=true;$('gate').hidden=false;$('gateTxt').text
 
 async function load(silent){
   if(!lotoClave()){gate('Abre esta página con tu enlace personal. Si no lo tienes, pídeselo a Recepción.');return}
-  try{D=await rpc('mi_dia');OFF=new Date(D.ahora).getTime()-Date.now();$('gate').hidden=true;$('app').hidden=false;$('sync').textContent='Al día';render()}
+  try{D=await rpc('mi_dia');OFF=new Date(D.ahora).getTime()-Date.now();$('gate').hidden=true;$('app').hidden=false;$('sync').textContent='Al día';render();cargaRef()}
   catch(e){
     if(e.codigo==='enlace_no_valido'){lotoOlvidar();gate('Este enlace ya no es válido. Pide uno nuevo a Recepción.')}
     else if(!D)gate('No hay conexión. Comprueba la cobertura; la página volverá a intentarlo sola.');
@@ -195,6 +195,26 @@ async function act(fn,args,okMsg){
   catch(e){BUSY=false;$('sync').textContent='Sin guardar';toast(e.codigo==='sin_conexion'?'No se ha guardado: no hay conexión. Vuelve a pulsar.':'No se ha podido guardar. Avisa a Recepción.');return false}
 }
 
+// Refuerzo y hora de empezar: va aparte de mi_dia para que, si falla, la app siga igual que siempre.
+async function cargaRef(){try{R=await rpc('mi_refuerzo')}catch(e){}renderRef();try{renderMsg()}catch(e){}}
+function minHasta(x){var n=new Date(now()).toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit',hour12:false}).split(':'),p=String(x).split(':');return(+p[0]*60+ +p[1])-(+n[0]*60+ +n[1])}
+function iniTxt(i){return i.ya_libre?esc(String(i.piso).toUpperCase())+' ya está libre':'El primer piso ('+esc(String(i.piso).toUpperCase())+') queda libre a las '+esc(i.libre)}
+function renderRef(){
+  var ie=$('iniEl'),re=$('refEl');if(!ie||!re)return;
+  var hi='',h='';
+  if(R&&D){
+    var j=D.jornada,hr=+new Date(now()).toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',hour12:false}).slice(0,2);
+    var tarde=hr>=18||!!(j&&j.fin),i=R.inicio,m=R.inicio_manana;
+    if(!tarde&&!j&&i)hi='<div class="est">⏰ Hoy se empieza a las<div class="tm">'+esc(i.hora)+'</div><small>'+iniTxt(i)+'</small></div>';
+    else if(tarde&&m)hi='<div class="est">🌙 Mañana empiezas a las<div class="tm">'+esc(m.hora)+'</div><small>'+iniTxt(m)+'</small></div>';
+    var q=R.pregunta;
+    if(q)h+='<div class="pend" style="border-color:'+(q.estado==='rojo'?'var(--dn)':'var(--wn)')+'"><h4 style="font-size:15px">'+(q.estado==='rojo'?'🔴':q.estado==='amarillo'?'🟡':'🟢')+' Te '+(q.n>1?'quedan '+q.n+' pisos':'queda 1 piso')+' de salida y entrada</h4><p style="font-size:15px;margin:6px 0 10px"><b>'+esc((q.pisos||[]).join(', ').toUpperCase())+'</b>. El primer cliente llega a las <b>'+esc(q.llegada)+'</b>. ¿Llegas sin ayuda?</p><div style="display:flex;gap:8px"><button class="bsub" style="background:var(--ok);padding:14px" data-act="sollego">✅ Sí, llego</button><button class="bsub" style="background:#b91c1c;padding:14px" data-act="solayuda">🆘 Necesito ayuda</button></div></div>';
+    if(R.refuerzo)h+='<div class="pend" style="border-color:var(--ok)"><h4 style="font-size:15px;color:var(--ok)">👍 '+esc(R.refuerzo.quien)+' va a ayudarte</h4><p style="font-size:14px">'+esc((R.refuerzo.pisos||[]).join(', '))+'</p></div>';
+    if(R.me_voy)h+='<button class="bsub" data-act="mevoy" style="background:#7c2d12;padding:14px;font-size:16px;margin-bottom:12px">🚪 Me voy</button>';
+    if(R.me_fui)h+='<div class="pend"><h4 style="font-size:14px">🚪 Avisaste de que te ibas a las '+esc(R.me_fui)+'. Recepción ya lo sabe.</h4></div>';
+  }
+  ie.innerHTML=hi;re.innerHTML=h;
+}
 function render(){
   var d=new Date(now());
   $('uName').textContent='¡Hola, '+D.yo.nombre+'!';
@@ -233,6 +253,7 @@ function render(){
   var nb=+D.sin_leer||0,bd=$('msgBadge');bd.hidden=!nb;bd.textContent=nb;
   renderCambio();
   renderMsg();
+  renderRef();
 }
 function renderEst(){
   var eq=D.equipo_hoy||[],full=eq.filter(function(e){return!e.camas}),cam=eq.filter(function(e){return e.camas});
@@ -276,6 +297,7 @@ function renderMsg(){
   if(noche){
     var d=new Date(hoy+'T12:00:00');d.setDate(d.getDate()+1);var k=ymd(d);
     h+='<div class="mday noche">🌙 PARA MAÑANA · '+DAY[d.getDay()]+' '+d.getDate()+'</div>';
+    if(R&&R.inicio_manana)h+='<div class="mt"><b>⏰ Empiezas a las '+esc(R.inicio_manana.hora)+'</b><span>'+iniTxt(R.inicio_manana)+'</span></div>';
     if(!AG){h+='<p class="empty">Cargando mañana…</p>';if(!MSGAG){MSGAG=true;loadAg().then(function(){MSGAG=false;renderMsg()}).catch(function(){MSGAG=false})}}
     else{var ts=AG.tareas.filter(function(t){return t.fecha===k});
       h+=ts.length?ts.map(function(t){return'<div class="mt"><b>📍 '+esc(t.apartamento)+'</b><span>'+(TIPO[t.tipo]||['',t.tipo])[1]+(t.con&&t.con.length?' · 👥 con '+esc(t.con.join(' y ')):' · 👤 sola/solo')+'</span></div>'}).join(''):'<div class="libre">🌴 Mañana no tienes pisos.</div>'}
@@ -417,7 +439,11 @@ document.addEventListener('click',async function(e){
   else if(a==='llave')modal('<h3>🔑 Llave de '+esc(apt)+'</h3><p style="font-size:14px;margin-bottom:10px;text-align:center">¿Qué pasa?</p><button class="bsub" style="margin-bottom:8px;padding:16px;font-size:16px" data-act="llaveok" data-k="cliente" data-apt="'+esc(apt)+'">🧳 El cliente NO ha dejado la llave</button><button class="bsub" style="margin-bottom:8px;padding:16px;font-size:16px;background:#92400e" data-act="llaveok" data-k="limpieza" data-apt="'+esc(apt)+'">🧹 No está la llave de limpieza</button><button class="blink" data-act="close">Cancelar</button>');
   else if(a==='llaveok'){closeModal();act('mensaje',{p_apartamento:apt,p_texto:t.dataset.k==='cliente'?'🔑 URGENTE LLAVE: el cliente NO ha dejado la llave en '+apt+'. Recepción: llamar al cliente.':'🔑 URGENTE LLAVE: no está la llave de limpieza de '+apt+'. Recepción: buscar quién limpió por última vez.'},'🔑 Avisado a Recepción. Te dirán qué hacer.')}
   else if(a==='agday'){AGSEL=t.dataset.d;renderAg()}
-  else if(a==='startshift')act('jornada',{p_accion:'empezar'},'¡Vamos allá! 💪');
+  else if(a==='startshift'){var ih=R&&R.inicio;if(ih&&!t.dataset.ok&&minHasta(ih.hora)>10)modal('<h3>⏰ Todavía es pronto</h3><p style="text-align:center;margin-bottom:12px">Hoy se empieza a las <b>'+esc(ih.hora)+'</b>.<br>'+iniTxt(ih)+'.</p><button class="bsub" style="padding:15px;margin-bottom:8px" data-act="close">Vale, espero</button><button class="blink" data-act="startshift" data-ok="1">Empezar ya de todas formas</button>');else{closeModal();act('jornada',{p_accion:'empezar'},'¡Vamos allá! 💪')}}
+  else if(a==='mevoy')modal('<h3>🚪 ¿Te vas ya?</h3><p style="text-align:center;margin-bottom:12px">Tus pisos sin empezar se quedan con tu compañero, se avisa a Recepción y se cierra tu jornada de hoy.</p><button class="bsub" style="padding:15px;margin-bottom:8px;background:#b91c1c" data-act="mevoyok">Sí, me voy</button><button class="blink" data-act="close">Cancelar</button>');
+  else if(a==='mevoyok'){closeModal();act('me_voy',{},'Avisado a Recepción. Jornada cerrada.')}
+  else if(a==='sollego')act('solo_respuesta',{p_resp:'llego'},'👍 Apuntado');
+  else if(a==='solayuda'){if(BUSY)return;BUSY=true;$('sync').textContent='Enviando…';try{var rr=await rpc('solo_respuesta',{p_resp:'ayuda'});BUSY=false;toast(rr&&rr.ok?'🆘 '+rr.refuerzo+' va a ayudarte':'🆘 Avisado a Recepción: ahora no hay nadie libre');await load(true)}catch(e2){BUSY=false;$('sync').textContent='Sin enviar';toast('No se ha podido enviar. Avisa a Recepción.')}}
   else if(a==='endshift')endShiftFlow();
   else if(a==='endok'){closeModal();act('jornada',{p_accion:'terminar'},'¡Gran trabajo hoy! 🎉')}
   else if(a==='start'&&!t.dataset.ok){var ab=D.tareas.filter(function(x){return x.inicio&&!x.fin&&x.id!==+id})[0];if(ab){modal('<h3 style="color:var(--wn)">⚠️ '+esc(ab.apartamento)+' sigue abierto</h3><p style="text-align:center;margin-bottom:12px">Lo empezaste y no le diste a <b>Terminado</b>. ¿Lo has terminado?</p><button class="bsub" style="padding:15px;margin-bottom:8px;background:var(--ok)" data-act="startcierra" data-ab="'+ab.id+'" data-id="'+id+'">✅ Sí, está terminado. Empiezo '+esc(tareaDe(id).apartamento)+'</button><button class="bsub" style="padding:15px;margin-bottom:8px" data-act="start" data-ok="1" data-id="'+id+'">⏸️ No, lo dejo a medias y empiezo este</button><button class="blink" data-act="close">Volver</button>');return}closeModal();act('tarea',{p_id:+id,p_accion:'empezar'},'⏱ En marcha')}

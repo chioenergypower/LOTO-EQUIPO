@@ -142,7 +142,7 @@ body.pr #app{padding-bottom:28px}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-06-real";
+var APPV="2026-12-06-refuerzo";
 async function verVersion(){try{var t=await (await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"})).text();var m=t.match(/var APPV="([^"]+)"/);if(m&&m[1]!==APPV){location.replace(location.pathname+"?v="+encodeURIComponent(m[1])+(/[?&]prueba(=|&|$)/.test(location.search)?"&prueba=1":"")+location.hash)}}catch(e){}}
 verVersion();setInterval(verVersion,120000);
 var D=null, tab="hoy", HIST=[];
@@ -156,7 +156,7 @@ function hora(d){return d?new Date(d).toLocaleTimeString("es-ES",{hour:"2-digit"
 function msgErr(e){return ERR[e.codigo]||e.message||"Error"}
 
 async function cargar(auto){
-  try{ D=await rpc("rec_panel",{p_fecha:null}); try{LLEG=await rpc("rec_llegados",{})}catch(e){LLEG={}} }
+  try{ D=await rpc("rec_panel",{p_fecha:null}); try{LLEG=await rpc("rec_llegados",{})}catch(e){LLEG={}} try{RIES=await rpc("rec_riesgo",{})}catch(e){RIES=null} }
   catch(e){
     /* Modo prueba: si este móvil no tiene un enlace de recepción válido, se entra con un código de 6 cifras (sql/17). */
     if(ENSAYO&&(!lotoClave()||e.codigo==="enlace_no_valido"||e.codigo==="solo_recepcion")){ emparejar(); return; }
@@ -214,7 +214,23 @@ function pisoHTML(p){
   if(p.partes_abiertos) extra.push("🔧 "+p.partes_abiertos+" parte(s)");
   return '<div class="piso"><div class="n">'+esc(p.apartamento)+'</div><div class="e">'+esc(ubic(p))+'</div><span class="tag s-'+p.estado+'">'+NOMBRES[p.estado]+'</span>'+(extra.length?'<div class="mut">'+esc(extra.join(" · "))+'</div>':"")+'</div>';
 }
-var LLEG={};
+var LLEG={}, RIES=null;
+// Limpieza: quién va justo o no llega sin compañero, y botón para mandar refuerzo.
+function riesgoHtml(){
+  if(!RIES)return "";var h="";
+  (RIES.se_fue||[]).forEach(function(x){h+='<div class="alert w">🚪 <b>'+esc(x.nombre)+'</b> se ha ido a las '+esc(x.hora)+'.</div>'});
+  (RIES.personas||[]).forEach(function(p){
+    var ic=p.estado==="rojo"?"🔴":p.estado==="amarillo"?"🟡":"🟢", tx=p.estado==="rojo"?"no llega sin ayuda":p.estado==="amarillo"?"va muy justo":"va bien de tiempo";
+    h+='<div class="alert '+(p.estado==="rojo"?"b":p.estado==="amarillo"?"w":"i")+'">'+ic+' <b>'+esc(p.nombre)+'</b> '+tx+' · sin compañero'+
+      '<div>Salida y entrada: <b>'+esc((p.pisos||[]).join(", "))+'</b></div>'+
+      (p.peor_piso?'<div>'+esc(p.peor_piso)+': acabaría a las '+esc(p.acaba)+' · el cliente entra a las '+esc(p.limite)+'</div>':'')+
+      (p.respuesta==="llego"?'<div>Dice que llega sin ayuda.</div>':p.respuesta==="ayuda"?'<div><b>Ha pedido ayuda.</b></div>':'')+
+      '<div class="acc">'+(p.propuesta?'<button class="btn s" onclick="enviarRefuerzo(\''+esc(p.id)+'\',\''+esc(p.propuesta.id)+'\',this)">🤝 Enviar refuerzo: '+esc(p.propuesta.nombre)+'</button>':'<span>Ahora no hay nadie libre para ayudar.</span>')+'</div></div>';
+  });
+  (RIES.refuerzos||[]).forEach(function(x){h+='<div class="alert i">🤝 <b>'+esc(x.quien)+'</b> ayuda a <b>'+esc(x.a)+'</b> con '+esc((x.pisos||[]).join(", "))+' (desde las '+esc(x.hora)+').</div>'});
+  return h;
+}
+async function enviarRefuerzo(p,q,b){if(b)b.disabled=true;try{var r=await rpc("rec_refuerzo",{p_persona:p,p_quien:q});try{RIES=await rpc("rec_riesgo",{})}catch(e){}pintar();alertar(r&&r.ok?"🤝 "+r.refuerzo+" ya tiene el aviso y los pisos en su lista":(r&&r.motivo==="sin_pisos"?"Ya no le quedan pisos de salida y entrada":"Ahora no hay nadie libre para ayudar"))}catch(e){if(b)b.disabled=false;alertar(msgErr(e))}}
 function urls(t){return (t||"").match(/https?:\/\/[^\s)]+/g)||[]}
 function insLargas(p){
   /* El texto de «cómo llegar» es el de la ficha del piso, TAL CUAL (lo mantiene al día Claude recepción). Aquí solo se añaden los datos de acceso. */
@@ -265,6 +281,7 @@ function pintar(){
     if(agt)h+='<div class="avisos ag2" onclick="ir(\'agenda\')"><span>📒 Agenda: '+agt+(agt>1?' cosas':' cosa')+' para hoy'+(agl?' · 📞 '+agl+(agl>1?' llamadas':' llamada'):'')+'</span><span>Ver ›</span></div>'}
   if(tab==="agenda"){ h+='<div id="agb"></div>'; a.innerHTML=h; pintarAgenda(); cargarAgenda(); return; }
   if(tab==="hoy"){
+    h+=riesgoHtml();
     if(PRUEBA)h+='<input type="search" id="bh" placeholder="🔍 ¿Quién llama? Nombre del cliente, piso o nº de reserva" oninput="buscarHoy();buscarRes(this,\'bhr\',3)" style="margin-bottom:8px"><div id="bhr"></div>';
     var c={}; D.pisos.forEach(function(p){c[p.estado]=(c[p.estado]||0)+1});
     var lleg=D.pisos.filter(function(p){return p.llega}), sal=D.pisos.filter(function(p){return p.sale});
