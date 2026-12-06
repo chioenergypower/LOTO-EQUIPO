@@ -951,6 +951,8 @@ document.querySelectorAll(".chips button").forEach(function(b){b.onclick=functio
 })();
 
 document.querySelectorAll("#tabs button").forEach(function(b){b.classList.toggle("on",b.dataset.t===tab)});
+/* Copia de prueba (carpeta recepcion-prueba): misma app y mismos datos, para verla antes de pasarla a todos. */
+if(/\/recepcion-prueba\//.test(location.pathname)){(function(){var vp=document.createElement("div");vp.className="alert w";vp.style.cssText="margin:8px 16px 0;font-weight:600";vp.textContent="🧪 Versión nueva en prueba. Los datos son los de verdad: lo que envíes o apuntes aquí es real.";var a0=document.getElementById("app");a0.parentNode.insertBefore(vp,a0)})()}
 cargar(); setInterval(function(){cargar(true)},60000);
 </script>
 </body>
