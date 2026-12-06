@@ -131,6 +131,10 @@ body.pr #app{padding-bottom:28px}
 .mi{font-size:11px;opacity:.75;margin-top:2px}
 .nvo{display:inline-block;background:var(--bad);color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;font-weight:700;white-space:nowrap}
 nav button.on .nvo{background:#fff;color:var(--bad)}
+@keyframes neonr{0%,100%{box-shadow:0 0 0 2px #ff2fd0,0 0 5px 1px rgba(255,47,208,.55)}50%{box-shadow:0 0 0 3px #ff2fd0,0 0 12px 5px rgba(255,47,208,1)}}
+.neon{animation:neonr 1.1s ease-in-out infinite}
+nav button.neon{border-color:#ff2fd0;font-weight:700}
+@media(prefers-reduced-motion:reduce){.neon{animation:none;box-shadow:0 0 0 3px #ff2fd0,0 0 10px 3px rgba(255,47,208,.8)}}
 </style>
 </head>
 <body>
@@ -165,7 +169,7 @@ nav button.on .nvo{background:#fff;color:var(--bad)}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-06-deslizar";
+var APPV="2026-12-07-neon";
 /* Versión nueva: la app NO se recarga mientras haya algo abierto o a medio escribir (el chat, unas instrucciones, un formulario).
    Espera a que esté libre; mientras, sale un aviso arriba para actualizar a mano. */
 var VNUEVA="", ULT_TOQUE=0, ULT_CARGA=0, SIN_CON=false, VOLV=false;
@@ -243,8 +247,13 @@ async function cargar(auto){
   if(PRUEBA){try{AG=await rpc("rec_agenda",{p_dias:21});AG_ERR=""}catch(e){AG_ERR=msgErr(e)}}
   if(PRUEBA){var mm=mias(),visto=0;try{visto=+(localStorage.getItem("loto_aviso_visto")||0)}catch(e){} if(mm.some(function(n){return n.id>visto}))HOJA=true; pintarHoja()}
   if(PRUEBA){try{MS=await rpc("rec_mensajes",{p_dias:3});MS_ERR=""}catch(e){MS_ERR=msgErr(e)} msjBadge()}
+  try{var al=await rpc("rec_activar_lista",{p_fecha:null});ACT_N=al.pisos.filter(function(x){return !x.activado}).length}catch(e){}
+  if(esChio()){if(!document.querySelector('#tabs [data-t="control"]')){var bc=document.createElement("button");bc.dataset.t="control";bc.textContent="🛡️ Control";document.getElementById("tabs").appendChild(bc)}
+    if(tab!=="control")cargarCtl()}
+  neonRec();
   if(auto){ /* refresco de cada minuto: nunca cierra lo que está abierto ni borra lo que se está escribiendo */
     if(tab==="mensajes"){if(!escribiendo())pintarMsj();return}
+    if(tab==="control"){cargarCtl();return}
     if(tab==="agenda"){if(!ocupado())cargarCal();return}
     if(tab==="reservas"||tab==="traspaso"||tab==="equipo"||tab==="activar"||tab==="apartamentos"||ocupado())return;
   }
@@ -347,6 +356,7 @@ function alertar(m,ms){var d=document.createElement("div");d.className="alert i"
 function pintar(){
   var a=document.getElementById("app"), h="";
   if(!D)return;
+  setTimeout(neonRec,0);
   var vieja=D.ultima_sync&&(Date.now()-new Date(D.ultima_sync))>36e5;
   if(vieja) h+='<div class="alert w">⚠️ Los datos de ICNEA no se han actualizado desde '+fmt(D.ultima_sync)+' '+hora(D.ultima_sync)+'. Antes de cerrar una reserva, confírmala en ICNEA.</div>';
   var pend=D.notas.filter(function(n){return !n.hecho});
@@ -357,6 +367,7 @@ function pintar(){
   if(PRUEBA&&AG&&tab==="hoy"){var agn=AG.pendientes.filter(function(x){return x.fecha<=AG.hoy}),agl=agn.filter(function(x){return x.tipo==="llamar"}).length,agt=agn.length+AG.sin_pagar.length;
     if(agt)h+='<div class="avisos ag2" onclick="ir(\'agenda\')"><span>📒 Agenda: '+agt+(agt>1?' cosas':' cosa')+' para hoy'+(agl?' · 📞 '+agl+(agl>1?' llamadas':' llamada'):'')+'</span><span>Ver ›</span></div>'}
   if(PRUEBA&&tab==="hoy"&&MSN)h+='<div class="avisos" onclick="ir(\'mensajes\')"><span>💬 '+MSN+(MSN>1?' mensajes nuevos':' mensaje nuevo')+' del equipo</span><span>Ver ›</span></div>';
+  if(tab==="control"){ if(!esChio()){tab="hoy"}else{ h+='<div id="ctl"></div>'; a.innerHTML=h; pintarCtl(); cargarCtl(); return; } }
   if(tab==="agenda"){ h+='<div id="agb"></div>'; a.innerHTML=h; pintarAgenda(); cargarAgenda(); return; }
   if(tab==="mensajes"){ h+='<div id="msb"></div>'; a.innerHTML=h; pintarMsj(); cargarMsj(); return; }
   if(tab==="hoy"){
@@ -587,7 +598,7 @@ async function ronda(accion,b){
 }
 function abrir(id){var e=document.getElementById(id);e.hidden=!e.hidden}
 function ckMira(i){var b=document.getElementById("ck"+i);document.getElementById("ckb"+i).disabled=![].every.call(b.querySelectorAll("input[type=checkbox]"),function(c){return c.checked})}
-async function activar(id,si){try{await rpc("rec_activado",{p_id:id,p_si:si});cargarActivar()}catch(e){alert2(document.getElementById("act"),msgErr(e))}}
+async function activar(id,si){try{await rpc("rec_activado",{p_id:id,p_si:si});ACT_N=Math.max(0,ACT_N+(si?-1:1));neonRec();cargarActivar()}catch(e){alert2(document.getElementById("act"),msgErr(e))}}
 async function reponer(i,apt){var s=document.getElementById("rs"+i).value,o=document.getElementById("ro"+i).value.trim(),obj,pr;
   if(s){obj=s.split("|")[0];pr=+s.split("|")[1]}else if(o){obj=o;pr=parseFloat((document.getElementById("rp"+i).value||"0").replace(",","."))||0}else{alert2(document.getElementById("rep"+i),"Elige o escribe el objeto");return}
   var f=document.getElementById("rf"+i).files[0];
@@ -596,6 +607,119 @@ async function incidencia(i,apt,urg){var d=document.getElementById("id"+i).value
   if(!d){alert2(box,"Escribe qué pasa");return}
   try{var pid=await rpc("incidencia_v2",{p_apartamento:apt,p_descripcion:d,p_urgente:urg});for(var j=0;j<fs.length&&j<10;j++){await rpc("parte_foto",{p_id:pid,p_datos:await reducir(fs[j])})}
     alert2(document.getElementById("act"),urg?"🔴 Parte urgente #"+pid+" enviado. José Luis lo ve ya en su app y Claude avisa por WhatsApp.":"🔧 Parte #"+pid+" enviado a mantenimiento.");cargarActivar()}catch(e){alert2(box,msgErr(e))}}
+/* ── Destello «neón»: lo pendiente importante salta a la vista (pestañas con algo sin cerrar y avisos por atender) ── */
+var ACT_N=0;
+function neonRec(){
+  document.querySelectorAll(".neon").forEach(function(e){e.classList.remove("neon")});
+  if(!D)return;
+  function tb(t){return document.querySelector('#tabs [data-t="'+t+'"]')}
+  function on(e){if(e)e.classList.add("neon")}
+  if(ACT_N>0&&tab!=="activar")on(tb("activar"));
+  if(MSN>0&&tab!=="mensajes")on(tb("mensajes"));
+  if(AG&&tab!=="agenda"){var n=AG.pendientes.filter(function(x){return x.fecha<=AG.hoy}).length+AG.sin_pagar.length;if(n)on(tb("agenda"))}
+  on(document.querySelector('#app .avisos[onclick="verAvisos()"]'));
+  if(tab!=="control"&&ctlRojos())on(tb("control"));
+}
+/* ── 🛡️ Control (solo Chio): avisos automáticos, tareas de Claude recepción, quién usa la app y resumen del mes ── */
+var CTL=null, CTL_ERR="", CTL_MES="";
+function esChio(){return !!(D&&D.yo&&D.yo.nombre==="Chio")}
+async function cargarCtl(){
+  if(!esChio())return;
+  try{CTL=await rpc("rec_control",{p_mes:CTL_MES||null});CTL_ERR=""}catch(e){CTL_ERR=msgErr(e)}
+  if(tab==="control"&&!ocupado())pintarCtl();
+  neonRec();
+}
+function ctlRojos(){
+  if(!CTL)return 0;
+  function r(x){return x.rojo}
+  return CTL.tareas.filter(r).length+CTL.sesiones.filter(r).length+CTL.relojes.filter(r).length+CTL.avisos.filter(function(a){return !a.atendido&&a.escalado}).length;
+}
+function ctlRol(r){return r==="recepcion"?"Recepción":r==="limpieza"?"Limpieza":r==="mantenimiento"?"Mantenimiento":r}
+function ctlHace(m){m=Math.round(+m||0);return m<60?m+" min":(m<1440?Math.floor(m/60)+" h"+(m%60?" "+(m%60)+" min":""):Math.floor(m/1440)+" días")}
+function ctlEur(n){return (+n||0).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2})+" €"}
+function ctlH(min){min=Math.round(+min||0);var h=Math.floor(min/60),m=min%60;return h+" h"+(m?" "+m+" min":"")}
+function ctlLi(a,b,rojo){return '<div class="li"><div>'+a+'</div><b style="text-align:right;white-space:nowrap'+(rojo?';color:var(--bad)':'')+'">'+b+'</b></div>'}
+function ctlMesNombre(m){var b=String(m||"").split("-");if(b.length<2)return "";var t=new Date(+b[0],+b[1]-1,1).toLocaleDateString("es-ES",{month:"long",year:"numeric"});return t.charAt(0).toUpperCase()+t.slice(1)}
+function ctlMesMueve(n){var b=String(CTL_MES||(CTL&&CTL.mes&&CTL.mes.mes)||"").split("-");if(b.length<2)return;var d=new Date(+b[0],+b[1]-1+n,1);CTL_MES=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");cargarCtl()}
+async function ctlVisto(id){try{await rpc("rec_aviso_atender",{p_id:id});cargarCtl()}catch(e){alertar(msgErr(e))}}
+function ctlAvisoEstado(a){
+  if(a.atendido){
+    if(a.atendido_por==="auto")return '<span class="pe">✅ Resuelto en '+ctlHace(a.min)+'</span>';
+    if(a.atendido_por==="caducado")return '<span class="mut">⌛ Se cerró solo al pasar el día</span>';
+    return '<span class="pe">✅ Visto por '+esc(a.atendido_por||"")+' a los '+ctlHace(a.min)+'</span>';
+  }
+  if(a.escalado)return '<b style="color:var(--bad)">🚨 Sin resolver · se pidió avisarte a las '+hora(a.escalado)+'</b>';
+  if(a.escalar_en)return '<span class="ps">⏳ Abierto · si nadie lo resuelve, se pide avisarte a las '+hora(a.escalar_en)+'</span>';
+  return '<span class="mut">ℹ️ Informativo</span>';
+}
+function ctlResumenTxt(){
+  var M=CTL.mes,L=["RESUMEN "+ctlMesNombre(M.mes).toUpperCase()+" (hasta el "+fmt(M.hasta)+")","","LIMPIEZA (a "+M.tarifa_limpieza+" €/h)"];
+  M.limpieza.forEach(function(x){L.push("- "+x.nombre+": "+ctlH(x.minutos)+" · "+ctlEur(x.euros)+" · "+x.pisos+" pisos"+(x.dias_sin_cerrar?" · "+x.dias_sin_cerrar+" días sin cerrar":""))});
+  L.push("","MANTENIMIENTO (jornadas, a "+M.pago_mantenimiento+" €/h)");
+  M.mantenimiento.forEach(function(x){L.push("- "+x.nombre+": "+x.dias+" días · "+ctlH(x.minutos)+" · "+ctlEur(x.euros)+(x.dias_sin_cerrar?" · "+x.dias_sin_cerrar+" días sin cerrar":""))});
+  L.push("","PARTES TERMINADOS");
+  M.partes.forEach(function(x){L.push("- "+x.nombre+": "+x.trabajos+" trabajos · mano de obra "+ctlEur(x.mano_obra)+" · materiales "+ctlEur(x.materiales)+" · total "+ctlEur(x.total))});
+  L.push("","MANTENIMIENTO A COBRAR A PROPIETARIOS");
+  M.cargos.forEach(function(x){L.push("- "+x.apartamento+": "+x.trabajos+" trabajos · "+ctlEur(x.total))});
+  L.push("","REPOSICIONES: "+M.reposiciones.length+" · "+ctlEur(M.reposiciones_total));
+  M.reposiciones.forEach(function(x){L.push("- "+(x.apartamento||"")+": "+(x.objeto||"")+" · "+ctlEur(x.precio)+" · "+(x.persona||""))});
+  L.push("","MATERIAL PEDIDO: "+M.material.length);
+  M.material.forEach(function(x){L.push("- "+(x.texto||"")+" · "+(x.persona||"")+(x.comprado?" · comprado":" · sin comprar"))});
+  L.push("","DAÑOS DE CLIENTES: "+M.danos.length);
+  M.danos.forEach(function(x){L.push("- "+(x.apartamento||"")+": "+(x.descripcion||""))});
+  return L.join("\n");
+}
+function ctlCopiar(){var t=ctlResumenTxt();try{navigator.clipboard.writeText(t).then(function(){alertar("Resumen copiado ✅")},function(){alertar("No se pudo copiar")})}catch(e){alertar("No se pudo copiar")}}
+function pintarCtl(){
+  var box=document.getElementById("ctl"); if(!box)return;
+  if(!CTL){box.innerHTML=CTL_ERR?'<div class="alert b">'+esc(CTL_ERR)+'</div>':'<div class="mut">Cargando…</div>';return}
+  var C=CTL,R=C.hoy_resumen,M=C.mes,n=ctlRojos(),h="",ab={};
+  box.querySelectorAll("details[id]").forEach(function(d){ab[d.id]=d.open});
+  function op(id){return ab[id]?" open":""}
+  h+='<div class="alert '+(n?"b":"i")+'" style="font-weight:700">'+(n?"🔴 "+n+(n>1?" cosas":" cosa")+" que mirar":"🟢 Todo en orden")+' <span style="font-weight:400">· actualizado a las '+hora(C.ahora)+'</span></div>';
+  if(CTL_ERR)h+='<div class="alert w">'+esc(CTL_ERR)+'</div>';
+  if(!C.avisos_activo)h+='<div class="alert w">Los avisos automáticos están apagados.</div>';
+  /* Hoy de un vistazo */
+  h+='<h2>Hoy de un vistazo</h2><div class="card">'+
+    ctlLi("🧳 Pisos que entran hoy",R.llegadas)+
+    ctlLi("⚡ Activados",R.activados+" de "+R.llegadas,R.sin_activar.length>0)+
+    (R.sin_activar.length?ctlLi('<span class="mut">Sin activar</span>',esc(R.sin_activar.join(", ")),true):"")+
+    ctlLi("🔴 Partes urgentes abiertos",R.partes_urgentes.length,R.partes_urgentes.length>0)+
+    R.partes_urgentes.map(function(p){return ctlLi('<span class="mut">'+esc(p.apartamento||"Sin piso")+' · parte '+p.id+'</span>',esc(p.asignado||"sin asignar"))}).join("")+
+    ctlLi("💬 Mensajes de hoy sin leer por el equipo",R.sin_leer_equipo,R.sin_leer_equipo>0)+
+    ctlLi("💬 Mensajes del equipo sin leer en Recepción",R.sin_leer_recepcion,R.sin_leer_recepcion>0)+
+    ctlLi("👷 Con la jornada en marcha",R.trabajando)+'</div>';
+  /* Avisos */
+  h+='<h2>🔔 Avisos automáticos de hoy ('+C.avisos.length+')</h2>';
+  h+=C.avisos.length?C.avisos.map(function(a){return '<div class="card" style="'+(!a.atendido&&a.escalado?'border-left:5px solid var(--bad)':(!a.atendido?'border-left:5px solid var(--warn)':''))+'"><div class="mut">'+hora(a.ts)+(a.para&&a.para.length?' · avisado a '+esc(a.para.map(ctlRol).join(", ")):'')+'</div><div>'+esc(a.texto)+'</div><div style="margin-top:4px">'+ctlAvisoEstado(a)+'</div>'+(!a.atendido?'<div class="acc"><button class="btn s" onclick="ctlVisto('+a.id+')">✔ Ya está visto</button></div>':'')+'</div>'}).join(""):'<div class="mut">Hoy no ha saltado ningún aviso.</div>';
+  /* Tareas programadas de Claude recepción */
+  h+='<h2>🤖 Tareas programadas de Claude recepción</h2><div class="card">'+(C.tareas.length?C.tareas.map(function(t){
+      var nota=t.detalle&&typeof t.detalle==="object"&&(t.detalle.nota||t.detalle.error)||"";
+      return ctlLi((t.rojo?"🔴 ":"🟢 ")+esc(t.tarea)+'<div class="mut">Última vez hace '+ctlHace(t.min)+' ('+hora(t.ultima)+')'+(t.proxima?' · próxima '+hora(t.proxima):'')+(nota?' · '+esc(String(nota).slice(0,120)):'')+'</div>',esc(t.estado),t.rojo)}).join("")
+    :'<div class="mut">Claude recepción todavía no apunta aquí sus tareas. Cuando lo haga, verás la última vez que corrió cada una y saldrá en rojo si alguna se para.</div>')+'</div>';
+  h+='<h2>🔐 Sesiones</h2><div class="card">'+(C.sesiones.length?C.sesiones.map(function(s){return ctlLi((s.rojo?"🔴 ":"🟢 ")+esc(s.nombre.charAt(0).toUpperCase()+s.nombre.slice(1))+'<div class="mut">Mirado a las '+hora(s.ultima)+'</div>',esc(s.estado.replace(/_/g," ")),s.rojo)}).join(""):'<div class="mut">Sin datos todavía (ICNEA, UpMarket, Booking): los apunta Claude recepción.</div>')+'</div>';
+  var rr=C.relojes.filter(function(x){return x.rojo}).length;
+  h+='<details class="card" id="ctlRel"'+op("ctlRel")+'><summary><b>⚙️ Relojes del programa</b> · '+(rr?'<b style="color:var(--bad)">'+rr+' con fallo</b>':C.relojes.length+' funcionando')+'</summary>'+C.relojes.map(function(x){return ctlLi((x.rojo?"🔴 ":"🟢 ")+esc(x.nombre),x.ultima?hora(x.ultima):"sin datos",x.rojo)}).join("")+'</details>';
+  /* Quién usa la app */
+  h+='<h2>📱 Quién ha abierto hoy su app</h2><div class="card">'+C.apps.map(function(x){
+      var mal=!x.ultima&&x.pisos>0&&x.rol==="limpieza";
+      return ctlLi(esc(x.nombre)+'<div class="mut">'+esc(ctlRol(x.rol))+(x.pisos?' · '+x.pisos+(x.pisos>1?' tareas hoy':' tarea hoy'):'')+'</div>',x.ultima?'de '+hora(x.primera)+' a '+hora(x.ultima):'no la ha abierto',mal)}).join("")+'</div>';
+  if(C.jornadas_solas.length)h+='<div class="card"><b>⏱ Jornadas que han empezado solas hoy</b>'+C.jornadas_solas.map(function(x){return ctlLi(esc(x.texto),hora(x.ts))}).join("")+'</div>';
+  /* Resumen del mes */
+  var tl=M.limpieza.reduce(function(a,x){return a+(+x.minutos||0)},0),el=M.limpieza.reduce(function(a,x){return a+(+x.euros||0)},0);
+  h+='<h2>📅 Resumen del mes · administración</h2><div class="card"><div style="display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center;gap:6px;text-align:center"><button class="btn s" style="white-space:nowrap" onclick="ctlMesMueve(-1)">‹ Anterior</button><b>'+esc(ctlMesNombre(M.mes))+'</b><button class="btn s" style="white-space:nowrap" onclick="ctlMesMueve(1)">Siguiente ›</button></div><div class="mut" style="margin-top:6px">Contado hasta el '+esc(fmt(M.hasta))+'.</div><div class="acc"><button class="btn s" onclick="ctlCopiar()">📋 Copiar resumen</button></div></div>';
+  h+='<div class="card"><b>🧹 Limpieza · horas</b><div class="mut">Día con jornada cerrada: cuenta el reloj. Día sin cerrar: el tiempo previsto de sus pisos. A '+M.tarifa_limpieza+' € la hora.</div>'+
+    M.limpieza.map(function(x){return ctlLi(esc(x.nombre)+'<div class="mut">'+x.pisos+' pisos · '+x.dias_reloj+' días con reloj'+(x.dias_sin_cerrar?' · ⚠️ '+x.dias_sin_cerrar+' sin cerrar':'')+'</div>',ctlH(x.minutos)+' · '+ctlEur(x.euros))}).join("")+
+    ctlLi("<b>Total</b>",ctlH(tl)+' · '+ctlEur(el))+'</div>';
+  h+='<div class="card"><b>🔧 Mantenimiento · jornadas</b><div class="mut">Solo jornadas cerradas. A '+M.pago_mantenimiento+' € la hora.</div>'+
+    (M.mantenimiento.length?M.mantenimiento.map(function(x){return ctlLi(esc(x.nombre)+'<div class="mut">'+x.dias+' días'+(x.dias_sin_cerrar?' · ⚠️ '+x.dias_sin_cerrar+' sin cerrar':'')+'</div>',ctlH(x.minutos)+' · '+ctlEur(x.euros))}).join(""):'<div class="mut">Nada este mes.</div>')+'</div>';
+  h+='<div class="card"><b>🧾 Partes terminados</b>'+(M.partes.length?M.partes.map(function(x){return ctlLi(esc(x.nombre)+'<div class="mut">'+x.trabajos+' trabajos · '+ctlH(x.minutos)+' · mano de obra '+ctlEur(x.mano_obra)+' · materiales '+ctlEur(x.materiales)+'</div>',ctlEur(x.total))}).join(""):'<div class="mut">Ninguno este mes.</div>')+
+    (M.cargos.length?'<details id="ctlCar"'+op("ctlCar")+' style="margin-top:8px"><summary>A cobrar a propietarios, por piso ('+M.cargos.length+')</summary>'+M.cargos.map(function(x){return ctlLi(esc(x.apartamento||"Sin piso")+' <span class="mut">· '+x.trabajos+'</span>',ctlEur(x.total))}).join("")+'</details>':'')+'</div>';
+  h+='<div class="card"><b>🔄 Reposiciones</b> · '+M.reposiciones.length+' · '+ctlEur(M.reposiciones_total)+(M.reposiciones.length?M.reposiciones.map(function(x){return ctlLi(esc(x.apartamento||"")+' · '+esc(x.objeto||"")+'<div class="mut">'+esc(x.persona||"")+' · '+esc(fmt(x.creado))+(x.liquidado?' · liquidado':'')+'</div>',ctlEur(x.precio))}).join(""):'<div class="mut">Ninguna apuntada este mes.</div>')+'</div>';
+  h+='<div class="card"><b>📦 Material pedido</b> · '+M.material.length+(M.material.length?M.material.map(function(x){return ctlLi(esc(x.texto||"")+'<div class="mut">'+esc(x.persona||"")+' · '+esc(fmt(x.creado))+'</div>',x.comprado?"comprado":"sin comprar",!x.comprado)}).join(""):'<div class="mut">Nada apuntado este mes.</div>')+'</div>';
+  h+='<div class="card"><b>⚠️ Daños de clientes</b> · '+M.danos.length+(M.danos.length?M.danos.map(function(x){return ctlLi(esc(x.apartamento||"")+'<div class="mut">'+esc(x.descripcion||"")+' · '+esc(x.persona||"")+'</div>',x.atendido?"atendido":"pendiente",!x.atendido)}).join(""):'<div class="mut">Ninguno este mes.</div>')+'</div>';
+  box.innerHTML=h;
+}
 function ir(t){tab=t;document.querySelectorAll("#tabs button").forEach(function(b){b.classList.toggle("on",b.dataset.t===t)});pintar();scrollTo(0,0)}
 document.getElementById("tabs").onclick=function(e){var b=e.target.closest("button[data-t]");if(b)ir(b.dataset.t)};
 
