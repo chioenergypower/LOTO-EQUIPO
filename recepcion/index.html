@@ -95,11 +95,14 @@ a{color:var(--acc)}
 #chat.cp form{align-items:flex-end}
 #chat.cp form textarea{flex:1;resize:none;min-height:42px;max-height:132px;line-height:1.35}
 #chat.cp form .mic,#chat.cp form .btn{height:42px}
-@media(max-width:640px){
-#chat.cp{inset:0 0 auto 0;width:100%;height:100vh;height:100dvh;border-radius:0;border:0;z-index:50}
-#chat.cp header{border-radius:0}
+#chat.cp{height:min(640px,calc(100dvh - 120px));max-width:calc(100vw - 24px)}
+#chat.cp #log{overscroll-behavior:contain;min-height:0}
+#chat.cp.full{inset:0 0 auto 0;width:100%;max-width:none;height:100vh;height:100dvh;border-radius:0;border:0;z-index:50}
+#chat.cp.full header{border-radius:0;padding-top:calc(12px + env(safe-area-inset-top))}
+#chat.cp.full form{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
 body.chat-on{overflow:hidden}
 body.chat-on #fab{display:none}
+@media(max-width:640px){
 body.pr #fab{top:calc(9px + env(safe-area-inset-top));bottom:auto;right:max(12px,env(safe-area-inset-right));width:48px;height:48px;font-size:23px;box-shadow:none;z-index:21}
 body.pr>header{padding-right:74px}
 body.pr #app{padding-bottom:28px}
@@ -139,7 +142,7 @@ body.pr #app{padding-bottom:28px}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-06-micro";
+var APPV="2026-12-06-teclado";
 async function verVersion(){try{var t=await (await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"})).text();var m=t.match(/var APPV="([^"]+)"/);if(m&&m[1]!==APPV){location.replace(location.pathname+"?v="+encodeURIComponent(m[1])+(/[?&]prueba(=|&|$)/.test(location.search)?"&prueba=1":"")+location.hash)}}catch(e){}}
 verVersion();setInterval(verVersion,120000);
 var D=null, tab="hoy", HIST=[];
@@ -651,11 +654,21 @@ if(PRUEBA){(function(){
   var aj=function(){t.style.height="auto";t.style.height=Math.min(t.scrollHeight+2,132)+"px"};t.addEventListener("input",aj);window.__qaj=aj;
   t.addEventListener("keydown",function(e){if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();document.getElementById("f").requestSubmit()}});
   chat.classList.add("cp");document.body.classList.add("pr");
-  var vv=window.visualViewport, enc=function(){var movil=matchMedia("(max-width:640px)").matches;document.body.classList.toggle("chat-on",!chat.hidden);
-    if(chat.hidden||!movil||!vv){chat.style.height="";chat.style.top="";return}
-    chat.style.height=vv.height+"px";chat.style.top=vv.offsetTop+"px";log.scrollTop=1e9};
-  if(vv){vv.addEventListener("resize",enc);vv.addEventListener("scroll",enc)}
-  new MutationObserver(enc).observe(chat,{attributes:true,attributeFilter:["hidden"]});
+  /* El chat se adapta a cualquier pantalla: a pantalla completa si es estrecha o si queda poca altura (teclado abierto, móvil tumbado);
+     flotante en el resto. Siempre ocupa solo lo que se ve, así el teclado no tapa la caja de escribir. */
+  var mv=document.querySelector('meta[name="viewport"]');if(mv&&mv.content.indexOf("interactive-widget")<0)mv.content+=",interactive-widget=resizes-content";
+  var vv=window.visualViewport, enc=function(){
+    var H=vv?vv.height:window.innerHeight, top=vv?vv.offsetTop:0, full=!chat.hidden&&(window.innerWidth<=640||H<=560);
+    chat.classList.toggle("full",full);document.body.classList.toggle("chat-on",full);
+    if(!full){chat.style.height="";chat.style.top="";return}
+    chat.style.top=top+"px";chat.style.height=H+"px";
+    var sob=document.getElementById("f").getBoundingClientRect().bottom-(top+H);if(sob>1)chat.style.height=Math.max(160,H-sob)+"px";
+    log.scrollTop=1e9};
+  var enc2=function(){aj();enc();requestAnimationFrame(enc);setTimeout(enc,150);setTimeout(enc,400);setTimeout(enc,900)};window.__enc=enc;
+  if(vv){vv.addEventListener("resize",enc2);vv.addEventListener("scroll",enc)}
+  window.addEventListener("resize",enc2);window.addEventListener("orientationchange",enc2);
+  chat.addEventListener("focusin",enc2);chat.addEventListener("focusout",enc2);t.addEventListener("input",enc);
+  new MutationObserver(enc2).observe(chat,{attributes:true,attributeFilter:["hidden"]});
   var ch=document.createElement("button");ch.textContent="¿Qué tengo que hacer hoy?";var cs=document.querySelector(".chips");cs.insertBefore(ch,cs.firstChild);
   var bt=document.createElement("button");bt.dataset.t="agenda";bt.textContent="📒 Agenda";var t0=document.querySelector('#tabs [data-t="activar"]');t0.parentNode.insertBefore(bt,t0);
 })()}
@@ -673,7 +686,7 @@ async function preguntar(t){
   }catch(e){w.textContent="Sin conexión con el asistente. Reintenta."}
 }
 if(ASIS!=="recepcion-asistente"){document.getElementById("fab").style.outline="3px dashed #e67e22";burbuja("🧪 MODO PRUEBA\nLo que le pidas al asistente (notas, avisos, mensajes) NO se envía.\nEl botón «Cerrar reserva» SÍ guarda de verdad: para probarlo usa el piso Loto y el nombre PRUEBA.","a")}
-document.getElementById("f").onsubmit=function(e){e.preventDefault();var q=document.getElementById("q");var t=q.value.trim();if(window.__micOff)window.__micOff();q.value="";if(window.__qaj)window.__qaj();preguntar(t)};
+document.getElementById("f").onsubmit=function(e){e.preventDefault();var q=document.getElementById("q");var t=q.value.trim();if(window.__micOff)window.__micOff();if(PRUEBA&&matchMedia("(pointer:coarse)").matches)q.blur();q.value="";if(window.__qaj)window.__qaj();if(PRUEBA&&t){var lim=function(){var v=q.value.trim();if(v&&(v===t||(document.activeElement!==q&&t.indexOf(v)>-1))){q.value="";if(window.__qaj)window.__qaj()}};setTimeout(lim,60);setTimeout(lim,300);setTimeout(lim,900)}preguntar(t)};
 document.querySelectorAll(".chips button").forEach(function(b){b.onclick=function(){var q=document.getElementById("q");if(b.textContent.indexOf("…")>-1){q.value=b.textContent;q.focus()}else preguntar(b.textContent)}});
 (function(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition,m=document.getElementById("mic");if(!SR){m.hidden=true;return}
   var rec=new SR();rec.lang="es-ES";rec.interimResults=true;var on=false;
