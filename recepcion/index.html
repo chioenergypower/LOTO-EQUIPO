@@ -104,7 +104,7 @@ a{color:var(--acc)}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-05-ronda";
+var APPV="2026-12-06-codigo";
 async function verVersion(){try{var t=await (await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"})).text();var m=t.match(/var APPV="([^"]+)"/);if(m&&m[1]!==APPV){location.replace(location.pathname+"?v="+encodeURIComponent(m[1])+(/[?&]prueba(=|&|$)/.test(location.search)?"&prueba=1":"")+location.hash)}}catch(e){}}
 verVersion();setInterval(verVersion,120000);
 var D=null, tab="hoy", HIST=[];
@@ -118,7 +118,10 @@ function msgErr(e){return ERR[e.codigo]||e.message||"Error"}
 
 async function cargar(auto){
   try{ D=await rpc("rec_panel",{p_fecha:null}); try{LLEG=await rpc("rec_llegados",{})}catch(e){LLEG={}} }
-  catch(e){ document.getElementById("app").innerHTML='<div class="alert b">'+esc(lotoClave()?msgErr(e):"🔑 En este navegador no está tu enlace personal. Abre la app con tu enlace de siempre (el que usas cada día)."+(PRUEBA?" Una vez dentro, pulsa «🧪 Modo prueba» arriba del todo.":""))+'</div>'; return; }
+  catch(e){
+    /* Modo prueba: si este móvil no tiene un enlace de recepción válido, se entra con un código de 6 cifras (sql/17). */
+    if(PRUEBA&&(!lotoClave()||e.codigo==="enlace_no_valido"||e.codigo==="solo_recepcion")){ emparejar(); return; }
+    document.getElementById("app").innerHTML='<div class="alert b">'+esc(lotoClave()?msgErr(e):"🔑 En este navegador no está tu enlace personal. Abre la app con tu enlace de siempre (el que usas cada día)."+(PRUEBA?" Una vez dentro, pulsa «🧪 Modo prueba» arriba del todo.":""))+'</div>'; return; }
   /* Solo Chio: entrar y salir del modo prueba con un toque, sin escribir nada en la dirección. */
   if(D.yo&&D.yo.nombre==="Chio"&&!document.getElementById("lnkPrueba")){var lp=document.createElement("a");lp.id="lnkPrueba";lp.style.cssText="display:block;margin:6px 0;padding:8px 10px;border:2px dashed #e67e22;border-radius:10px;color:#b85c00;font-weight:600;text-decoration:none;text-align:center";
     lp.textContent=PRUEBA?"🧪 Estás en MODO PRUEBA · toca aquí para salir":"🧪 Modo prueba (asistente nuevo) · toca aquí para entrar";lp.href=location.pathname+(PRUEBA?"":"?prueba=1")+location.hash;
@@ -127,6 +130,37 @@ async function cargar(auto){
   document.getElementById("sub").textContent="Hola "+D.yo.nombre+" · "+fmt(D.fecha)+" · ICNEA sincronizado "+(D.ultima_sync?fmt(D.ultima_sync)+" "+hora(D.ultima_sync):"—")+(vieja?" ⚠️":"");
   if(auto){var ae=document.activeElement; if(tab==="reservas"||tab==="traspaso"||tab==="equipo"||tab==="activar"||(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))return;}
   pintar();
+}
+/* ---- Entrar con código (solo modo prueba). El secreto no sale de este móvil; el código solo no sirve para nada. ---- */
+var EMP=null, EMP_MIN=25;
+function empAleat(n){var a=new Uint8Array(n);crypto.getRandomValues(a);return a}
+function empNuevo(){var a=empAleat(4);var c=("00000"+(((a[0]*16777216)+(a[1]<<16)+(a[2]<<8)+a[3])%1000000)).slice(-6);var s=Array.prototype.map.call(empAleat(24),function(b){return("0"+b.toString(16)).slice(-2)}).join("");return{c:c,s:s,t:Date.now()}}
+async function empRpc(fn,o){var r=await fetch(LOTO.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"Content-Type":"application/json",apikey:LOTO.anon},body:JSON.stringify({p_codigo:o.c,p_secreto:o.s})});return await r.json()}
+function empGuardado(){try{var o=JSON.parse(localStorage.getItem("loto_emp")||"null");if(o&&o.c&&o.s&&Date.now()-o.t<EMP_MIN*60000)return o}catch(e){}return null}
+function empMsg(t){document.getElementById("app").innerHTML='<div class="alert b">'+esc(t)+'</div><div style="text-align:center"><button class="btn" onclick="location.reload()">Reintentar</button></div>'}
+function empPintar(){var c=EMP.c;document.getElementById("sub").textContent="Modo prueba · falta autorizar este móvil";
+  document.getElementById("app").innerHTML='<div class="card" style="text-align:center"><div style="font-size:18px;font-weight:700">🔑 Este móvil todavía no tiene tu acceso a Recepción</div><div style="margin:10px 0">Escríbele este código a Claude (el del ordenador):</div><div id="empCod" style="font-size:46px;font-weight:800;letter-spacing:6px;margin:12px 0">'+c.slice(0,3)+" "+c.slice(3)+'</div><div class="mut">Deja esta pantalla abierta: en cuanto lo autorice, entra sola.<br>El código vale hasta las '+hora(EMP.t+EMP_MIN*60000)+'.</div></div>'}
+async function emparejar(){
+  if(EMP)return; EMP={espera:true};
+  var o=empGuardado();
+  if(!o){
+    for(var i=0;i<4&&!o;i++){var n=empNuevo(),j;try{j=await empRpc("acceso_pedir",n)}catch(e){j={error:"sin_conexion"}}
+      if(j&&j.ok){o=n}else if(!j||j.error!=="repetido"){EMP=null;empMsg(j&&j.error==="sin_conexion"?"Sin conexión. Reintenta.":j&&j.error==="ocupado"?"Hay demasiados códigos pedidos a la vez. Espera unos minutos y reintenta.":"No he podido preparar el código. Reintenta.");return}}
+    if(!o){EMP=null;empMsg("No he podido preparar el código. Reintenta.");return}
+    try{localStorage.setItem("loto_emp",JSON.stringify(o))}catch(e){}
+  }
+  EMP=o; empPintar(); EMP.iv=setInterval(empMirar,4000); empMirar();
+}
+async function empMirar(){
+  if(!EMP||EMP.ocupado)return;
+  if(Date.now()-EMP.t>EMP_MIN*60000){clearInterval(EMP.iv);try{localStorage.removeItem("loto_emp")}catch(e){}EMP=null;emparejar();return}
+  EMP.ocupado=true;
+  try{var j=await empRpc("acceso_recoger",EMP);
+    if(j&&j.estado==="ok"&&j.k){clearInterval(EMP.iv);try{localStorage.setItem("loto_k",j.k);localStorage.removeItem("loto_emp")}catch(e){}
+      document.getElementById("app").innerHTML='<div class="alert i">✔ Autorizado. Entrando…</div>';location.replace(location.pathname+"?prueba=1&e="+Date.now());return}
+    if(j&&(j.estado==="no"||j.estado==="usado")){clearInterval(EMP.iv);try{localStorage.removeItem("loto_emp")}catch(e){}EMP=null;empMsg("Ese código ya no vale. Pulsa Reintentar y te doy otro.");return}
+  }catch(e){}
+  if(EMP)EMP.ocupado=false;
 }
 function ubic(p){var x=[p.edificio||""];if(p.portal)x.push(p.portal);if(p.planta)x.push("Planta "+p.planta);if(p.puerta)x.push("Puerta "+p.puerta);if(p.cajetin)x.push("Cajetín nº "+p.cajetin);return x.filter(Boolean).join(" · ")}
 function pisoHTML(p){
@@ -378,7 +412,7 @@ document.getElementById("tabs").onclick=function(e){if(e.target.dataset.t)ir(e.t
 var chat=document.getElementById("chat"), log=document.getElementById("log");
 /* Con ?prueba=1 en la dirección, el chat habla con el asistente NUEVO en modo prueba (para que Chio lo pruebe antes de pasarlo a todos). */
 var ASIS=/[?&]prueba(=|&|$)/.test(location.search)?"recepcion-asistente-prueba":"recepcion-asistente";
-var SIN_ENLACE="🔑 En este navegador no está tu enlace personal, por eso no puedo responderte. Abre la app con tu enlace de siempre (el que usas cada día)"+(PRUEBA?" y, una vez dentro, pulsa «🧪 Modo prueba» arriba del todo.":".");
+var SIN_ENLACE=PRUEBA?"🔑 Este móvil todavía no tiene tu acceso, por eso no puedo responderte. Cierra este chat y escríbele a Claude (el del ordenador) el código de 6 cifras que sale en la pantalla.":"🔑 En este navegador no está tu enlace personal, por eso no puedo responderte. Abre la app con tu enlace de siempre (el que usas cada día).";
 document.getElementById("fab").onclick=function(){chat.hidden=!chat.hidden; if(!chat.hidden)document.getElementById("q").focus()};
 function burbuja(t,cls){var d=document.createElement("div");d.className="m "+cls;d.textContent=t;log.appendChild(d);log.scrollTop=1e9;return d}
 async function preguntar(t){
