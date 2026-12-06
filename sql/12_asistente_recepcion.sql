@@ -1,5 +1,5 @@
 -- 12 · Asistente de recepción (botón de mensajes): dos permisos de LECTURA (06/12/2026)
--- 🔴 SIN APLICAR hasta que Chio dé el OK. Solo añade una función de lectura y un permiso de lectura.
+-- ✅ APLICADA el 06/12/2026 con el OK de Chio (migración asistente_recepcion_lectura_20261206). Solo añade una función de lectura y un permiso de lectura.
 -- No cambia ni borra tablas, columnas ni datos.
 
 -- 1) Hora de la última lectura BUENA de ICNEA.
