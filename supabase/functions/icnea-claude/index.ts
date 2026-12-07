@@ -54,6 +54,25 @@ const dia = (f: string, n: number) => { const x = new Date(f + "T00:00:00Z"); x.
 const num = (v: string) => { const n = Number(String(v).replace(",", ".")); return Number.isFinite(n) && v !== "" ? Math.round(n * 100) / 100 : null; };
 const plano = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
+// Precio de la NOCHE EXTRA según la regla de Chio (R-06.12-NOCHE-EXTRA-PRECIO, confirmada el 07/12):
+// lo que ha pagado el cliente por noche en su reserva de ICNEA − 20 €. Si el TOTAL lleva los 45 € de limpieza
+// (Total − Suma de noches = 45 €), se restan antes de dividir.
+// Ejemplo de Chio: MULHACÉN total 393,39 = 348,39 noches + 45 limpieza → 174,20 €/noche → noche extra 154 €.
+export function precioReglaChio(total: number | null, precios: number[]): { precio: number; calculo: string; revisar: string | null } {
+  const r2 = (v: number) => Math.round(v * 100) / 100;
+  const n = Math.max(1, precios.length);
+  const suma = r2(precios.reduce((s, p) => s + p, 0));
+  const resto = total !== null ? r2(total - suma) : null;
+  let base: number, como: string, revisar: string | null = null;
+  if (total === null || resto === null) { base = suma; como = `suma de las noches ${suma}`; revisar = "ICNEA no da el total de la reserva: compruébalo"; }
+  else if (Math.abs(resto - 45) <= 0.5) { base = r2(total - 45); como = `total ${total} − 45 € de limpieza`; }
+  else if (Math.abs(resto) <= 0.5) { base = total; como = `total ${total} (no lleva limpieza)`; }
+  else { base = suma; como = `suma de las noches ${suma}`; revisar = `el total (${total}) lleva ${resto} € que no son noches ni los 45 € de limpieza: compruébalo en ICNEA › Transacciones antes de ofrecerlo`; }
+  const media = r2(base / n);
+  const precio = Math.max(1, Math.round(media - 20));
+  return { precio, calculo: `${como} = ${base} ÷ ${n} noches = ${media} €/noche − 20 € = ${precio} €`, revisar };
+}
+
 // Textos libres: fuera códigos y contraseñas que alguien haya podido escribir en una observación.
 const sinSecretos = (t: string) => t
   .replace(/((?:cajet[ií]n|candado|c[oó]digo|pin|caja)\D{0,25})\d{3,8}/gi, "$1[oculto]")
@@ -301,10 +320,10 @@ Deno.serve(async (req) => {
     if (accion === "noche_extra") {
       if (typeof pide.numero !== "string" || !/^\d{3,9}$/.test(pide.numero)) return json({ ok: false, motivo: "falta el número de reserva de ICNEA (solo cifras)" }, 400);
       if (!esFecha(pide.hasta)) return json({ ok: false, motivo: "falta «hasta»: el NUEVO día de salida (aaaa-mm-dd)" }, 400);
-      // Sin precio (Chio 07/12: «el precio es el que sale en ICNEA») → cada noche nueva con la tarifa de ICNEA de ese día.
+      // Sin precio → la regla de Chio (lo pagado por noche en ICNEA, sin los 45 € de limpieza, − 20 €). Con precio → ese.
       const sinPrecio = pide.precio === undefined || pide.precio === null || (pide.precio as unknown) === "" || (pide.precio as unknown) === "icnea";
       const precioPedido = sinPrecio ? null : Number(pide.precio);
-      if (precioPedido !== null && (!Number.isFinite(precioPedido) || precioPedido <= 0 || precioPedido > 1000)) return json({ ok: false, motivo: "el precio por noche tiene que estar entre 1 y 1000 € (o no ponerlo: se usa el de ICNEA)" }, 400);
+      if (precioPedido !== null && (!Number.isFinite(precioPedido) || precioPedido <= 0 || precioPedido > 1000)) return json({ ok: false, motivo: "el precio por noche tiene que estar entre 1 y 1000 € (o no ponerlo: se usa la regla de Chio)" }, 400);
       const antes = await leerFicha(pide.numero);
       const f = ficha(antes, pide.numero, pisos);
       const lodging = tag(antes, "lodging_id");
@@ -333,15 +352,19 @@ Deno.serve(async (req) => {
       }
       const ocupadas = nuevas.filter((n) => !((libres.get(n) ?? 0) >= 1));
       if (ocupadas.length) return responder({ ok: false, motivo: "esas noches no están libres en ICNEA (otra reserva o cerradas)", noches_ocupadas: ocupadas, llamadas }, 409);
-      const precioDe = (d: string) => precioPedido ?? tarifa.get(d) ?? null;
-      if (nuevas.some((d) => precioDe(d) === null)) return responder({ ok: false, motivo: "ICNEA no da precio para esas noches: dime tú el precio por noche", llamadas }, 409);
+      // REGLA DE CHIO (R-06.12-NOCHE-EXTRA-PRECIO, confirmada el 07/12): precio = lo que ha pagado el cliente por noche
+      // según su reserva de ICNEA − 20 €. Si el TOTAL lleva los 45 € de limpieza (Total − Suma de noches = 45 €), se restan
+      // antes de dividir. Ejemplo: MULHACÉN total 393,39 = 348,39 noches + 45 limpieza → 174,20 €/noche → noche extra 154 €.
       const r2 = (v: number) => Math.round(v * 100) / 100;
-      const mediaPagada = r2(noches.reduce((s, d) => s + (d.precio as number), 0) / noches.length);
+      const regla = precioReglaChio(f.dinero.total as number | null, noches.map((d) => d.precio as number));
+      const precioDe = (_d: string) => precioPedido ?? regla.precio;
       const referencia = {
-        precio_icnea_por_noche: nuevas.map((d) => ({ dia: d, precio: tarifa.get(d) ?? null })),
-        media_pagada_por_noche: mediaPagada,
-        regla_06_12_unos_20_menos: Math.max(0, r2(mediaPagada - 20)),
-        usado: precioPedido === null ? "precio de ICNEA" : "precio que has dicho",
+        regla: "R-06.12-NOCHE-EXTRA-PRECIO: lo pagado por noche (sin los 45 € de limpieza) − 20 €",
+        calculo: regla.calculo,
+        precio_regla_por_noche: regla.precio,
+        precio_tarifa_icnea_por_noche: nuevas.map((d) => ({ dia: d, precio: tarifa.get(d) ?? null })),
+        usado: precioPedido === null ? "regla de Chio" : "precio que has dicho",
+        ...(regla.revisar ? { revisar: regla.revisar } : {}),
       };
       const extras = nuevas.map((d) => ({ dia: d, precio: precioDe(d) as number }));
       const sumaExtra = r2(extras.reduce((s, d) => s + d.precio, 0));
