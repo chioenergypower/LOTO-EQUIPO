@@ -301,8 +301,10 @@ Deno.serve(async (req) => {
     if (accion === "noche_extra") {
       if (typeof pide.numero !== "string" || !/^\d{3,9}$/.test(pide.numero)) return json({ ok: false, motivo: "falta el número de reserva de ICNEA (solo cifras)" }, 400);
       if (!esFecha(pide.hasta)) return json({ ok: false, motivo: "falta «hasta»: el NUEVO día de salida (aaaa-mm-dd)" }, 400);
-      const precio = Number(pide.precio);
-      if (!Number.isFinite(precio) || precio <= 0 || precio > 1000) return json({ ok: false, motivo: "falta el precio por noche extra (entre 1 y 1000 €)" }, 400);
+      // Sin precio (Chio 07/12: «el precio es el que sale en ICNEA») → cada noche nueva con la tarifa de ICNEA de ese día.
+      const sinPrecio = pide.precio === undefined || pide.precio === null || (pide.precio as unknown) === "" || (pide.precio as unknown) === "icnea";
+      const precioPedido = sinPrecio ? null : Number(pide.precio);
+      if (precioPedido !== null && (!Number.isFinite(precioPedido) || precioPedido <= 0 || precioPedido > 1000)) return json({ ok: false, motivo: "el precio por noche tiene que estar entre 1 y 1000 € (o no ponerlo: se usa el de ICNEA)" }, 400);
       const antes = await leerFicha(pide.numero);
       const f = ficha(antes, pide.numero, pisos);
       const lodging = tag(antes, "lodging_id");
@@ -322,15 +324,33 @@ Deno.serve(async (req) => {
       llamadas++;
       const x = await icnea(ICNEA.disp, `<availability_request>${link}<lodging><lodging_id>${lodging}</lodging_id><date_from>${nuevas[0]}</date_from><date_to>${nuevas[nuevas.length - 1]}</date_to></lodging></availability_request>`);
       const libres = new Map<string, number>();
-      for (const b of bloques(x, "date")) { const a = b.match(/<availability>\s*(-?\d+)\s*<\/availability>/i); libres.set(tag(b, "day").slice(0, 10), a ? parseInt(a[1], 10) : 0); }
+      const tarifa = new Map<string, number | null>();
+      for (const b of bloques(x, "date")) {
+        const a = b.match(/<availability>\s*(-?\d+)\s*<\/availability>/i);
+        const d = tag(b, "day").slice(0, 10);
+        libres.set(d, a ? parseInt(a[1], 10) : 0);
+        tarifa.set(d, num(tag(bloques(b, "rate")[0] ?? "", "price")));
+      }
       const ocupadas = nuevas.filter((n) => !((libres.get(n) ?? 0) >= 1));
       if (ocupadas.length) return responder({ ok: false, motivo: "esas noches no están libres en ICNEA (otra reserva o cerradas)", noches_ocupadas: ocupadas, llamadas }, 409);
-      const todas = [...noches.map((d) => ({ dia: d.dia, precio: d.precio as number })), ...nuevas.map((d) => ({ dia: d, precio }))];
+      const precioDe = (d: string) => precioPedido ?? tarifa.get(d) ?? null;
+      if (nuevas.some((d) => precioDe(d) === null)) return responder({ ok: false, motivo: "ICNEA no da precio para esas noches: dime tú el precio por noche", llamadas }, 409);
+      const r2 = (v: number) => Math.round(v * 100) / 100;
+      const mediaPagada = r2(noches.reduce((s, d) => s + (d.precio as number), 0) / noches.length);
+      const referencia = {
+        precio_icnea_por_noche: nuevas.map((d) => ({ dia: d, precio: tarifa.get(d) ?? null })),
+        media_pagada_por_noche: mediaPagada,
+        regla_06_12_unos_20_menos: Math.max(0, r2(mediaPagada - 20)),
+        usado: precioPedido === null ? "precio de ICNEA" : "precio que has dicho",
+      };
+      const extras = nuevas.map((d) => ({ dia: d, precio: precioDe(d) as number }));
+      const sumaExtra = r2(extras.reduce((s, d) => s + d.precio, 0));
+      const todas = [...noches.map((d) => ({ dia: d.dia, precio: d.precio as number })), ...extras];
       const cuerpo = `<action>update</action><dates>${todas.map((d) => `<date><day>${d.dia}</day><price>${d.precio.toFixed(2)}</price></date>`).join("")}</dates>`;
       const totalAntes = f.dinero.total ?? 0;
       if (pide.ensayo === true) return responder({ ok: true, ensayo: true, nota: "ENSAYO: no se ha cambiado nada", apartamento: f.apartamento,
         ahora: { entrada: f.entrada, salida: f.salida, total: totalAntes },
-        quedaria: { entrada: f.entrada, salida: pide.hasta, noches_extra: nuevas, precio_noche: precio, total_aprox: Math.round((totalAntes + precio * nuevas.length) * 100) / 100 }, llamadas });
+        quedaria: { entrada: f.entrada, salida: pide.hasta, noches_extra: extras, suma_noches_extra: sumaExtra, total_aprox: r2(totalAntes + sumaExtra) }, referencia, llamadas });
       llamadas++;
       const r = await icnea(ICNEA.fechas, `<booking_dates_change>${link}<booking><booking_id>${pide.numero}</booking_id>${cuerpo}</booking></booking_dates_change>`);
       const ko = tag(r, "ko");
@@ -341,6 +361,7 @@ Deno.serve(async (req) => {
       return responder({ ok: bien && !otros.length, apartamento: f.apartamento, ...(ko ? { icnea_dice: ko.slice(0, 160) } : {}),
         antes: { entrada: f.entrada, salida: f.salida, total: totalAntes },
         despues: g.encontrada ? { entrada: g.entrada, salida: g.salida, total: g.dinero.total, estado: g.estado } : null,
+        noches_extra: extras, suma_noches_extra: sumaExtra, referencia,
         ...(otros.length ? { aviso: "OJO: al cambiar las fechas han cambiado también estos campos", campos_cambiados: otros } : {}),
         siguiente: "La limpieza se mueve sola con la sincronización (3-5 min). Avisa tú al cliente y al equipo.", llamadas, ms: Date.now() - inicio }, bien ? 200 : 502);
     }

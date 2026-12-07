@@ -4,7 +4,8 @@
 // nuevo, lo guarda ENTERO en privado.correo_mensajes y deja una nota para Claude (public.correo_reservas_guardar).
 // Primera pasada: guarda lo de los últimos 3 días sin una nota por correo (salvo mensajes de clientes de Booking de
 // las últimas 24 h) para no inundar a Claude.
-// Secreto: MS_REFRESH_TOKEN_LOTORESERVAS (lo pegó Chio con herramientas/conectar-lotoreservas-supabase.ps1).
+// Conexión: en Vault «ms_refresh_lotoreservas» (sql/56; la guarda sola herramientas/conectar-lotoreservas-supabase.ps1);
+// si no, el secreto de funciones MS_REFRESH_TOKEN_LOTORESERVAS.
 // Quién puede llamarla: solo la base, con la clave del reloj (cabecera x-reloj-clave).
 // En los registros solo salen recuentos: nunca asuntos, nombres ni textos.
 import { clasificar, esDeBooking, type Correo } from "./nucleo.ts";
@@ -27,16 +28,22 @@ async function rpc(nombre: string, datos: Record<string, unknown> = {}): Promise
   return r.status === 204 ? null : await r.json();
 }
 
-function secreto(): string {
+// La conexión vive en la caja fuerte de la base (Vault «ms_refresh_lotoreservas», sql/56: la guarda sola la ventana de
+// conexión, sin pegar nada). Si no está, se usa el secreto de funciones de antes.
+async function secreto(): Promise<{ rt: string; deVault: boolean }> {
+  try {
+    const v = await rpc("correo_token_leer");
+    if (typeof v === "string" && v.trim().length >= 100) return { rt: v.trim(), deVault: true };
+  } catch { /* sigue con el secreto de funciones */ }
   const crudo = Deno.env.get("MS_REFRESH_TOKEN_LOTORESERVAS") ?? "";
-  return crudo.trim().replace(/^MS_REFRESH_TOKEN_LOTORESERVAS\s*=\s*/i, "").replace(/^["']|["']$/g, "").replace(/\s+/g, "");
+  return { rt: crudo.trim().replace(/^MS_REFRESH_TOKEN_LOTORESERVAS\s*=\s*/i, "").replace(/^["']|["']$/g, "").replace(/\s+/g, ""), deVault: false };
 }
 
 let permiso: { t: string; hasta: number } | null = null;
 async function tokenCorreo(): Promise<string> {
   if (permiso && permiso.hasta > Date.now()) return permiso.t;
-  const rt = secreto();
-  if (!rt) throw new Error("falta el secreto MS_REFRESH_TOKEN_LOTORESERVAS");
+  const { rt, deVault } = await secreto();
+  if (!rt) throw new Error("falta la conexión del buzón (ventana de conectar lotoreservas)");
   const r = await fetch(AUTH, {
     method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ grant_type: "refresh_token", client_id: CLIENT_ID, refresh_token: rt, scope: "offline_access Mail.Read" }),
@@ -45,6 +52,10 @@ async function tokenCorreo(): Promise<string> {
   if (!r.ok || !j.access_token) {
     const codigo = String(j.error_description ?? "").match(/AADSTS\d+/)?.[0] ?? j.error ?? r.status;
     throw new Error(`token:${codigo}`);
+  }
+  // Microsoft da a veces una conexión nueva: se guarda para que la de la caja fuerte no caduque nunca.
+  if (deVault && typeof j.refresh_token === "string" && j.refresh_token !== rt) {
+    try { await rpc("correo_token_renovar", { p_token: j.refresh_token }); } catch { /* la próxima vez */ }
   }
   permiso = { t: j.access_token, hasta: Date.now() + (Number(j.expires_in ?? 3600) - 120) * 1000 };
   return permiso.t;
