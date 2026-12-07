@@ -61,8 +61,8 @@ a{color:var(--acc)}
 #chat{position:fixed;inset:auto max(12px,env(safe-area-inset-right)) calc(90px + env(safe-area-inset-bottom)) auto;width:min(420px,calc(100vw - 24px));height:min(640px,calc(100vh - 120px));background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;z-index:19}
 #chat header{position:static;border-radius:16px 16px 0 0;padding-right:48px}
 [hidden]{display:none!important}
-*,*::before,*::after{box-sizing:border-box}input,select,textarea{max-width:100%;min-width:0}.f2>div{min-width:0}.fr-sel{overflow:hidden}
-.acc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.acc .btn{white-space:nowrap;margin:0}.tel{display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap}
+*,*::before,*::after{box-sizing:border-box}input,select,textarea{max-width:100%;min-width:0;font-size:16px}.f2>div{min-width:0}.fr-sel{overflow:hidden}
+.acc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.acc .btn{white-space:nowrap;margin:0;max-width:100%}@media(max-width:360px){.acc .btn{white-space:normal}}.tel{display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap}
 #cerrarChat{position:absolute;z-index:10;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:18px;cursor:pointer}
 #log{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
 .m{max-width:88%;padding:8px 10px;border-radius:12px;white-space:pre-wrap;font-size:14px}
@@ -169,50 +169,96 @@ nav button.neon{border-color:#ff2fd0;font-weight:700}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-07-compra";
+var APPV="2026-12-07-aldia";
 /* Versión nueva: la app NO se recarga mientras haya algo abierto o a medio escribir (el chat, unas instrucciones, un formulario).
    Espera a que esté libre; mientras, sale un aviso arriba para actualizar a mano. */
 var VNUEVA="", ULT_TOQUE=0, ULT_CARGA=0, SIN_CON=false, VOLV=false;
 ["pointerdown","keydown","input"].forEach(function(ev){document.addEventListener(ev,function(){ULT_TOQUE=Date.now()},true)});
+/* Una llamada que se queda colgada (mala cobertura) se corta sola al minuto (2 min y medio si lleva foto). */
+(function(){var r0=window.rpc;window.rpc=function(fn,args){var ms=60000;try{for(var k in (args||{}))if(typeof args[k]==="string"&&args[k].length>20000)ms=150000}catch(e){}return new Promise(function(ok,ko){var fin=false,tm=setTimeout(function(){if(fin)return;fin=true;var e=new Error("sin_conexion");e.codigo="sin_conexion";ko(e)},ms);r0(fn,args).then(function(v){if(fin)return;fin=true;clearTimeout(tm);ok(v)},function(e){if(fin)return;fin=true;clearTimeout(tm);ko(e)})})}})();
 function escribiendo(){var ae=document.activeElement;return !!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))}
-function ocupado(){
-  var c=document.getElementById("chat"), hj=document.getElementById("hoja"), ap=document.getElementById("app");
+/* Algo A MEDIAS de verdad (escribiendo, un formulario con texto, una ficha de reserva, una confirmación, el chat…): no se repinta ni se recarga. */
+function ocupadoFuerte(){
+  var c=document.getElementById("chat"), hj=document.getElementById("hoja"), ap=document.getElementById("app"), i;
   if((c&&!c.hidden)||(hj&&!hj.hidden)||escribiendo())return true;
   if(!ap)return false;
-  if(ap.querySelector("details[open]:not([data-fijo]),.clip.abierta,.fr-sel,[data-abierto],.card[id^=rep]:not([hidden]),.card[id^=inc]:not([hidden]),.card[id^=ck]:not([hidden])"))return true;
+  if(ap.querySelector(".fr-sel,[data-abierto],.card[id^=rep]:not([hidden]),.card[id^=inc]:not([hidden]),.card[id^=ck]:not([hidden]),[id^=cp_] .alert.w,[id^=cf_] .alert.w"))return true;
   var rs=document.getElementById("res"); if(rs&&rs.innerHTML)return true;
-  var cs=ap.querySelectorAll("textarea:not([readonly]),input:not([type=checkbox]):not([type=date]):not([type=number]):not([type=file]):not([type=time])");
+  var cs=ap.querySelectorAll("textarea:not([readonly]),input:not([type=checkbox]):not([type=date]):not([type=number]):not([type=file]):not([type=time]):not([type=search]):not(#fa)");
+  for(i=0;i<cs.length;i++)if(cs[i].value)return true;
+  var fs=ap.querySelectorAll("input[type=file]");
+  for(i=0;i<fs.length;i++)if(fs[i].files&&fs[i].files.length)return true;
+  try{if(String(window.getSelection()||""))return true}catch(e){}
+  return false;
+}
+/* Algo abierto o buscado (una lista desplegada, un texto entero, una búsqueda): al actualizar se deja tal cual está. */
+function ocupado(){
+  if(ocupadoFuerte())return true;
+  var ap=document.getElementById("app"); if(!ap)return false;
+  if(ap.querySelector("details[open]:not([data-fijo]),.clip.abierta"))return true;
+  var cs=ap.querySelectorAll("input[type=search],#fa");
   for(var i=0;i<cs.length;i++)if(cs[i].value)return true;
   return false;
 }
 function recargaNueva(){
   if(!VNUEVA)return;
-  try{sessionStorage.setItem("loto_tab",JSON.stringify({t:tab,ts:Date.now()}));sessionStorage.setItem("loto_rec_ts",String(Date.now()))}catch(e){}
-  location.replace(location.pathname+"?v="+encodeURIComponent(VNUEVA)+(/[?&]prueba(=|&|$)/.test(location.search)?"&prueba=1":"")+location.hash);
+  try{sessionStorage.setItem("loto_tab",JSON.stringify({t:tab,ts:Date.now(),y:window.scrollY||0}));sessionStorage.setItem("loto_rec_ts",String(Date.now()))}catch(e){}
+  location.replace(location.pathname+"?v="+encodeURIComponent(VNUEVA)+"&t="+Date.now().toString(36)+(/[?&]prueba(=|&|$)/.test(location.search)?"&prueba=1":"")+location.hash);
+}
+/* Se recarga si no hay nada a medias. Con algo solo abierto o buscado, únicamente tras 10 min sin tocar nada. */
+function puedeRecargar(){
+  var hace=1e9; try{hace=Date.now()-(+sessionStorage.getItem("loto_rec_ts")||0)}catch(e){}
+  if(hace<60000||ocupadoFuerte())return false;
+  if(ocupado())return Date.now()-ULT_TOQUE>600000;
+  return document.hidden||Date.now()-ULT_TOQUE>60000;
 }
 function mirarRecarga(){
   if(!VNUEVA)return;
-  var hace=1e9; try{hace=Date.now()-(+sessionStorage.getItem("loto_rec_ts")||0)}catch(e){}
-  if(hace>60000&&!ocupado()&&(document.hidden||Date.now()-ULT_TOQUE>60000)){recargaNueva();return}
+  if(puedeRecargar()){verVersion();return}
   if(!document.getElementById("vnueva")){var d=document.createElement("div");d.id="vnueva";d.className="avisos ag2";d.style.margin="8px 16px 0";d.innerHTML="<span>🔄 Hay una mejora nueva en la app</span><span>Actualizar ›</span>";d.onclick=recargaNueva;var ap=document.getElementById("app");if(ap)ap.parentNode.insertBefore(d,ap)}
 }
-async function verVersion(){try{var t=await (await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"})).text();var m=t.match(/var APPV="([^"]+)"/);if(m&&m[1]!==APPV){VNUEVA=m[1];mirarRecarga()}}catch(e){}}
+/* Mira si hay versión nueva. Y si la app lleva 6 h abierta sin cerrarse, se recarga entera sola.
+   Solo se recarga justo después de haber podido bajar la página: sin conexión no se recarga nunca (no se queda en blanco). */
+var VV=false, T0=Date.now();
+async function verVersion(){
+  if(VV)return false; VV=true; var c=null, tm=0, hay=false;
+  try{
+    try{c=new AbortController();tm=setTimeout(function(){c.abort()},20000)}catch(e0){c=null}
+    var r=await fetch(location.pathname+"?nc="+Date.now(),c?{cache:"no-store",signal:c.signal}:{cache:"no-store"});
+    if(!r.ok)return false;
+    var t=await r.text(), m=t.match(/var APPV="([^"]+)"/); if(!m)return false;
+    hay=true;
+    if(m[1]!==APPV){VNUEVA=m[1]; if(puedeRecargar())recargaNueva(); else mirarRecarga()}
+    else{VNUEVA=""; var vb=document.getElementById("vnueva"); if(vb)vb.remove();
+      if(Date.now()-T0>21600000&&(document.hidden||Date.now()-ULT_TOQUE>600000)&&puedeRecargar()){VNUEVA=APPV;recargaNueva()}}
+  }catch(e){}
+  finally{clearTimeout(tm);VV=false}
+  return hay;
+}
 verVersion();setInterval(verVersion,120000);setInterval(mirarRecarga,15000);
 document.addEventListener("visibilitychange",function(){if(document.hidden)setTimeout(mirarRecarga,2000)});
 /* Guarda lo abierto y lo escrito dentro de un bloque y lo devuelve después de repintarlo. */
 function estadoDe(root){
   if(!root)return function(){};
-  var ab=[],v={},ae=document.activeElement,fid=ae&&ae.id&&root.contains(ae)?ae.id:"";
-  root.querySelectorAll("details[open][id]").forEach(function(d){ab.push(d.id)});
+  var ab=[],abt={},cl={},res={},v={},ae=document.activeElement,fid=ae&&ae.id&&root.contains(ae)?ae.id:"";
+  /* Una lista desplegable sin nombre se reconoce por su tarjeta y su título (sin los números, que cambian). */
+  function clave(d){var s=d.querySelector("summary"),c=d.closest(".card"),b=c&&c!==d?c.querySelector("b"):null,x=d.querySelector("[id]");return (x?x.id:"")+"|"+(b?b.textContent.slice(0,40):"")+"|"+(s?s.textContent.replace(/\d+/g,"").slice(0,60):"")}
+  root.querySelectorAll("details[open]").forEach(function(d){if(d.id)ab.push(d.id);else abt[clave(d)]=1});
+  root.querySelectorAll(".clip.abierta").forEach(function(e){cl[e.textContent.slice(0,80)]=1});
+  ["bhr","bqr"].forEach(function(id){var e=document.getElementById(id);if(e&&root.contains(e)&&e.innerHTML)res[id]=e.innerHTML});
   root.querySelectorAll("input[id],textarea[id],select[id]").forEach(function(e){if(e.type==="file")return;v[e.id]=e.type==="checkbox"?{c:e.checked}:{v:e.value}});
   return function(){
     ab.forEach(function(id){var d=document.getElementById(id);if(d)d.open=true});
+    if(Object.keys(abt).length)root.querySelectorAll("details:not([open])").forEach(function(d){if(!d.id&&abt[clave(d)])d.open=true});
+    if(Object.keys(cl).length)root.querySelectorAll(".clip:not(.abierta)").forEach(function(e){if(cl[e.textContent.slice(0,80)])e.classList.add("abierta")});
     Object.keys(v).forEach(function(id){var e=document.getElementById(id);if(!e)return;if("c" in v[id])e.checked=v[id].c;else if(e.value!==v[id].v)e.value=v[id].v});
+    Object.keys(res).forEach(function(id){var e=document.getElementById(id);if(e&&!e.innerHTML)e.innerHTML=res[id]});
+    try{var bh=document.getElementById("bh");if(bh&&bh.value&&root.contains(bh))buscarHoy()}catch(e){}
     if(fid){var f=document.getElementById(fid);if(f&&document.activeElement!==f){try{f.focus()}catch(e){}}}
   };
 }
-var D=null, tab="hoy", HIST=[];
-try{var _tg=JSON.parse(sessionStorage.getItem("loto_tab")||"null");sessionStorage.removeItem("loto_tab");if(_tg&&_tg.t&&Date.now()-_tg.ts<300000)tab=_tg.t}catch(e){}
+var D=null, tab="hoy", HIST=[], _tg=null;
+try{_tg=JSON.parse(sessionStorage.getItem("loto_tab")||"null");sessionStorage.removeItem("loto_tab");if(_tg&&_tg.t&&Date.now()-_tg.ts<300000)tab=_tg.t}catch(e){}
 var ENSAYO=/[?&]prueba(=|&|$)/.test(location.search); /* ensayo (?prueba=1): habla con el asistente de prueba, que no envía ni guarda nada, y deja entrar con código */
 var PRUEBA=true; /* lo nuevo (agenda, buscador, chat, fichas…) ya es para todos: OK de Chio, 06/12/2026 */
 var NOMBRES={limpio:"🟢 Limpio",listo_para_entrar:"🟢 Listo · entra hoy",libre:"⚪ Libre",ocupado:"🔵 Ocupado",por_limpiar:"🔴 Por limpiar",limpiando:"🟠 Limpiando",bloqueado:"⛔ Cerrado"};
@@ -229,9 +275,18 @@ function subTxt(){
   var est=SIN_CON?"⚠️ Sin conexión · datos de las "+hora(ULT_CARGA):min>=3?"⚠️ Sin actualizar desde las "+hora(ULT_CARGA)+" · desliza hacia abajo":"Actualizado "+hora(ULT_CARGA);
   document.getElementById("sub").textContent="Hola "+D.yo.nombre+" · "+fmt(D.fecha)+" · "+est+" · ICNEA "+(sy?(sy.toDateString()===hoyS?"":fmt(sy)+" ")+hora(sy):"—")+(sy&&Date.now()-sy>36e5?" ⚠️":"");
 }
+var CSEQ=0, AUTO=false, FIRMA="", PINT_T=0, APS_T=0, MSL_P=null;
+/* Vuelve a pintar la pestaña dejando abierto, escrito, marcado y colocado todo lo que estaba. */
+function repinta(){var a=document.getElementById("app"),keep=estadoDe(a),y=window.scrollY;pintar();keep();if(Math.abs(window.scrollY-y)>1)window.scrollTo(0,y)}
+function firma(){try{return JSON.stringify([D,LLEG,RIES,MSN,ACT_N,AG?[AG.pendientes,AG.sin_pagar]:0],function(k,v){return k==="ahora"?undefined:v})}catch(e){return ""}}
+function autoCargar(){if(AUTO)return;AUTO=true;cargar(true).then(function(){AUTO=false},function(){AUTO=false})}
 async function cargar(auto){
-  try{ D=await rpc("rec_panel",{p_fecha:null}); try{LLEG=await rpc("rec_llegados",{})}catch(e){LLEG={}} try{RIES=await rpc("rec_riesgo",{})}catch(e){RIES=null} }
+  var n=++CSEQ;
+  try{ var d0=await rpc("rec_panel",{p_fecha:null}); if(n!==CSEQ)return; D=d0;
+    try{var l0=await rpc("rec_llegados",{});if(n===CSEQ)LLEG=l0}catch(e){if(!auto&&n===CSEQ&&e.codigo!=="sin_conexion")LLEG={}}
+    try{var r0=await rpc("rec_riesgo",{});if(n===CSEQ)RIES=r0}catch(e){if(!auto&&n===CSEQ&&e.codigo!=="sin_conexion")RIES=null} }
   catch(e){
+    if(n!==CSEQ)return;
     /* Sin cobertura: se deja en pantalla lo que había y se avisa arriba; no se borra nada. */
     if(D&&(auto||e.codigo==="sin_conexion")){SIN_CON=true;subTxt();return}
     /* Modo prueba: si este móvil no tiene un enlace de recepción válido, se entra con un código de 6 cifras (sql/17). */
@@ -251,12 +306,20 @@ async function cargar(auto){
   if(esChio()){if(!document.querySelector('#tabs [data-t="control"]')){var bc=document.createElement("button");bc.dataset.t="control";bc.textContent="🛡️ Control";document.getElementById("tabs").appendChild(bc)}
     if(tab!=="control")cargarCtl()}
   neonRec();
-  if(auto){ /* refresco de cada minuto: nunca cierra lo que está abierto ni borra lo que se está escribiendo */
+  if(n!==CSEQ)return;
+  if(_tg&&_tg.y){var y0=_tg.y,tq0=ULT_TOQUE;_tg=null;[60,400,1200,2500].forEach(function(ms){setTimeout(function(){if(ULT_TOQUE===tq0&&Math.abs(window.scrollY-y0)>2)window.scrollTo(0,y0)},ms)})}else _tg=null;
+  if(auto){ /* refresco automático (cada 30 s): se actualiza en todas las pestañas y NUNCA cierra lo abierto ni borra lo escrito, marcado o buscado */
+    var f=firma(), igual=f&&f===FIRMA&&Date.now()-PINT_T<120000;
     if(tab==="mensajes"){if(!escribiendo())pintarMsj();return}
     if(tab==="control"){cargarCtl();return}
-    if(tab==="agenda"){if(!ocupado())cargarCal();return}
-    if(tab==="reservas"||tab==="traspaso"||tab==="equipo"||tab==="activar"||tab==="apartamentos"||ocupado())return;
+    var calma=!ocupadoFuerte()&&(!ocupado()||Date.now()-ULT_TOQUE>20000);
+    if(tab==="agenda"){if(calma)cargarCal();return}
+    if(tab==="activar"){if(!ocupado())cargarActivar(true);return}
+    if(tab==="apartamentos"){apsRefresca();return}
+    if(!calma||igual)return; /* algo a medias, o no hay nada nuevo que enseñar */
+    FIRMA=f;PINT_T=Date.now();repinta();return;
   }
+  FIRMA=firma();PINT_T=Date.now();
   pintar();
 }
 /* ---- Entrar con código (solo modo prueba). El secreto no sale de este móvil; el código solo no sirve para nada. ---- */
@@ -356,6 +419,7 @@ function alertar(m,ms){var d=document.createElement("div");d.className="alert i"
 function pintar(){
   var a=document.getElementById("app"), h="";
   if(!D)return;
+  FIRMA=firma();PINT_T=Date.now();
   setTimeout(neonRec,0);
   var vieja=D.ultima_sync&&(Date.now()-new Date(D.ultima_sync))>36e5;
   if(vieja) h+='<div class="alert w">⚠️ Los datos de ICNEA no se han actualizado desde '+fmt(D.ultima_sync)+' '+hora(D.ultima_sync)+'. Antes de cerrar una reserva, confírmala en ICNEA.</div>';
@@ -454,10 +518,10 @@ function compraHtml(){
   h+='<label style="margin-top:10px">Apuntar algo para comprar</label><input id="cpn" placeholder="Ej.: bolsas de basura, tostadora para Iris…"><div style="margin-top:8px"><button class="btn" onclick="compraNueva()">Apuntar</button></div>';
   return h;
 }
-function pintarCompra(){var b=document.getElementById("compra");if(b)b.innerHTML=compraHtml()}
+function pintarCompra(){var b=document.getElementById("compra");if(b){var k=estadoDe(b);b.innerHTML=compraHtml();k()}}
 async function cargarCompra(){try{CP=await rpc("rec_compra",{});CP_ERR=""}catch(e){CP_ERR=msgErr(e)} pintarCompra()}
 async function compraHecha(id,b){if(b)b.disabled=true;try{await rpc("rec_compra_hecha",{p_id:id});alertar("✅ Comprado. Sale de la lista.")}catch(e){alertar(msgErr(e))} cargarCompra()}
-async function compraNueva(){var i=document.getElementById("cpn"),v=i?i.value.trim():"";if(!v)return;try{await rpc("rec_compra_nueva",{p_texto:v});alertar("🛒 Apuntado en la lista de la compra")}catch(e){alertar(msgErr(e));return} cargarCompra()}
+async function compraNueva(){var i=document.getElementById("cpn"),v=i?i.value.trim():"";if(!v)return;try{await rpc("rec_compra_nueva",{p_texto:v});i.value="";alertar("🛒 Apuntado en la lista de la compra")}catch(e){alertar(msgErr(e));return} cargarCompra()}
 /* ---- 06/12 (modo prueba): avisos cortos con botón, hoja de avisos y fichas de apartamento ---- */
 var HOJA=false, IDIOMA_OK=true, IDIOMAS=[["es","Español"],["en","Inglés"],["fr","Francés"],["de","Alemán"],["it","Italiano"],["pt","Portugués"],["nl","Neerlandés"]];
 function esMia(n){return !n.hecho&&(!!n.respuesta||!/^(Claude|Chio|Ale)$/.test(n.para||""))}
@@ -501,11 +565,13 @@ function apFicha(x){
 var APS=null;
 async function cargarAps(){
   var box=document.getElementById("aps");
-  try{ if(!APS) APS=await rpc("rec_apartamentos",{}); }catch(e){ box.innerHTML='<div class="alert b">'+esc(msgErr(e))+'</div>'; return; }
+  try{ if(!APS||Date.now()-APS_T>300000){APS=await rpc("rec_apartamentos",{});APS_T=Date.now()} }catch(e){ if(!APS){box.innerHTML='<div class="alert b">'+esc(msgErr(e))+'</div>'; return;} }
+  if(tab!=="apartamentos"||!document.body.contains(box))return;
   if(PRUEBA){ box.innerHTML='<input id="fa" placeholder="🔎 Buscar apartamento, edificio o parking…" oninput="filtrarAps()" style="margin-bottom:6px"><div class="mut" style="margin-bottom:8px"><b class="emp">En amarillo</b> = pisos de empresa. Toca el nombre de un piso para ver sus instrucciones de llegada. 🔑 Los códigos son solo para vosotros.</div><div id="tla"></div>'; filtrarAps(); return; }
   var h='<div class="alert i">🏢 Ordenados por edificio y nombre. <u><b>Subrayados</b></u> = apartamentos de Loto (propios). <b>Plazas</b> = las de plataforma (las que se ponen en ICNEA). <b>Reales</b> = las que caben por camas en los nuestros: solo en venta directa nuestra y <b>de palabra</b>; en ICNEA siempre las de plataforma.</div><div class="alert w">🔑 Los códigos de cajetín son solo para vosotros: al cliente se le dan únicamente en las instrucciones de llegada (o el día que llega). Nunca a otros clientes, a limpieza por WhatsApp ni en notas.</div><input id="fa" placeholder="🔎 Buscar apartamento, edificio o parking…" oninput="filtrarAps()" style="margin-bottom:10px"><div id="tla"></div>';
   box.innerHTML=h; filtrarAps();
 }
+function apsRefresca(){if(Date.now()-APS_T<300000)return;APS_T=Date.now();rpc("rec_apartamentos",{}).then(function(a){APS=a;APS_T=Date.now();if(tab==="apartamentos"&&!ocupado()&&document.getElementById("tla"))filtrarAps()},function(){})}
 function filtrarAps(){
   var q=(document.getElementById("fa").value||"").toLowerCase(), ed={};
   APS.filter(function(x){return !q||JSON.stringify(x).toLowerCase().indexOf(q)>=0}).forEach(function(x){(ed[x.edificio||"Otros"]=ed[x.edificio||"Otros"]||[]).push(x)});
@@ -577,9 +643,9 @@ async function nuevoParte(){var t=document.getElementById("pd").value.trim();if(
 async function nuevoMensaje(){var t=document.getElementById("mt").value.trim();if(!t)return;try{await rpc("rec_mensaje",{p_para:"limpieza",p_apartamento:document.getElementById("ma").value,p_texto:t});alertar("✅ Enviado a limpieza");document.getElementById("mt").value="";cargar()}catch(e){alert2(document.getElementById("app"),msgErr(e))}}
 var REPO=[['Cafetera',20],['Secador',15],['Plancha',20],['Hervidor',12],['Tostadora',15],['Sartén',10],['Olla',12],['Vasos x6',5],['Cubiertos',8],['Platos',10],['Toalla baño',6],['Sábana',8],['Funda nórdica',15],['Almohada',5],['Bombilla',3],['Mando TV',10]];
 function reducir(file){return new Promise(function(ok,ko){var fr=new FileReader();fr.onerror=function(){ko(new Error('no_se_pudo_leer'))};fr.onload=function(){var im=new Image();im.onerror=function(){ko(new Error('foto_no_valida'))};im.onload=function(){var m=1280,w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,m/Math.max(w,h));var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',0.72))};im.src=fr.result};fr.readAsDataURL(file)})}
-async function cargarActivar(){
+async function cargarActivar(callado){
   var box=document.getElementById("act"); if(!box)return;
-  try{ var A=await rpc("rec_activar_lista",{p_fecha:null}); }catch(e){ box.innerHTML='<div class="alert b">'+esc(msgErr(e))+'</div>'; return; }
+  try{ var A=await rpc("rec_activar_lista",{p_fecha:null}); }catch(e){ if(!callado)box.innerHTML='<div class="alert b">'+esc(msgErr(e))+'</div>'; return; }
   var T=null; try{ T=await rpc("rec_activar_turno",{p_accion:"estado"}); }catch(e){}
   // Checklist de activación por piso (Chio 06/12). Si no carga, la pestaña sigue como siempre.
   var CK={}; try{ CK=await rpc("checklist_activar")||{}; }catch(e){}
@@ -601,6 +667,7 @@ async function cargarActivar(){
       '<div id="inc'+i+'" hidden class="card" style="margin-top:8px"><b>🔧 Incidencia en '+esc(x.apartamento)+'</b><textarea id="id'+i+'" rows="3" placeholder="¿Qué está roto o no funciona?"></textarea><label>📷 Fotos</label><input type="file" accept="image/*" multiple id="if'+i+'"><div class="acc"><button class="btn s" onclick="incidencia('+i+',\''+esc(x.apartamento)+'\',false)">Enviar a mantenimiento (puede esperar)</button><button class="btn" style="background:#b91c1c;color:#fff" onclick="incidencia('+i+',\''+esc(x.apartamento)+'\',true)">🔴 URGENTE · avisar a mantenimiento ya</button></div></div>'+
     '</div>';
   });
+  if(callado&&(tab!=="activar"||!document.body.contains(box)||ocupado()))return; /* mientras cargaba han abierto algo: no se toca */
   box.innerHTML=h;
 }
 // Ronda de activar (Chio 05/12): «Empiezo a activar» al salir y «Termino» al acabar; cuenta minutos y pisos.
@@ -628,7 +695,8 @@ async function reponer(i,apt){var s=document.getElementById("rs"+i).value,o=docu
   try{await rpc("reposicion_v2",{p_apartamento:apt,p_objeto:obj,p_precio:pr,p_pendiente:false,p_foto_roto:null,p_foto_nuevo:f?await reducir(f):null});cargarActivar()}catch(e){alert2(document.getElementById("rep"+i),msgErr(e))}}
 async function incidencia(i,apt,urg){var d=document.getElementById("id"+i).value.trim(),fs=[].slice.call(document.getElementById("if"+i).files);var box=document.getElementById("inc"+i);
   if(!d){alert2(box,"Escribe qué pasa");return}
-  try{var pid=await rpc("incidencia_v2",{p_apartamento:apt,p_descripcion:d,p_urgente:urg});for(var j=0;j<fs.length&&j<10;j++){await rpc("parte_foto",{p_id:pid,p_datos:await reducir(fs[j])})}
+  try{var pid=+box.dataset.pid||0;if(!pid){pid=await rpc("incidencia_v2",{p_apartamento:apt,p_descripcion:d,p_urgente:urg});box.dataset.pid=pid}
+    for(var j=+box.dataset.nf||0;j<fs.length&&j<10;j++){await rpc("parte_foto",{p_id:pid,p_datos:await reducir(fs[j])});box.dataset.nf=j+1}
     alert2(document.getElementById("act"),urg?"🔴 Parte urgente #"+pid+" enviado. José Luis lo ve ya en su app y Claude avisa por WhatsApp.":"🔧 Parte #"+pid+" enviado a mantenimiento.");cargarActivar()}catch(e){alert2(box,msgErr(e))}}
 /* ── Destello «neón»: lo pendiente importante salta a la vista (pestañas con algo sin cerrar y avisos por atender) ── */
 var ACT_N=0;
@@ -902,7 +970,9 @@ async function msLimpieza(b){
   var t=document.getElementById("mslt"), tx=t.value.trim(); if(!tx){t.focus();return}
   var L=MS.equipo.filter(function(e){return e.rol==="limpieza"}); if(!L.length){alertar("No he podido cargar la lista de compañeros. Reintenta.");return}
   b.disabled=true;
-  try{var ap=document.getElementById("msla").value;for(var i=0;i<L.length;i++)await rpc("rec_mensaje",{p_para:L[i].id,p_apartamento:ap,p_texto:tx});t.value="";t.blur();alertar("✅ Enviado a "+L.length+" de limpieza");await cargarMsj()}
+  try{var ap=document.getElementById("msla").value,cl=ap+"|"+tx;if(!MSL_P||MSL_P.cl!==cl)MSL_P={cl:cl,ya:{}};
+    for(var i=0;i<L.length;i++){if(MSL_P.ya[L[i].id])continue;await rpc("rec_mensaje",{p_para:L[i].id,p_apartamento:ap,p_texto:tx});MSL_P.ya[L[i].id]=1}
+    MSL_P=null;t.value="";t.blur();alertar("✅ Enviado a "+L.length+" de limpieza");await cargarMsj()}
   catch(e){b.disabled=false;alertar(msgErr(e))}
 }
 
@@ -1148,15 +1218,22 @@ document.querySelectorAll(".chips button").forEach(function(b){b.onclick=functio
 document.querySelectorAll("#tabs button").forEach(function(b){b.classList.toggle("on",b.dataset.t===tab)});
 /* Copia de prueba (carpeta recepcion-prueba): misma app y mismos datos, para verla antes de pasarla a todos. */
 if(/\/recepcion-prueba\//.test(location.pathname)){(function(){var vp=document.createElement("div");vp.className="alert w";vp.style.cssText="margin:8px 16px 0;font-weight:600";vp.textContent="🧪 Versión nueva en prueba. Los datos son los de verdad: lo que envíes o apuntes aquí es real.";var a0=document.getElementById("app");a0.parentNode.insertBefore(vp,a0)})()}
-cargar(); setInterval(function(){cargar(true)},60000);
+/* Una sola a la vez: un doble toque en un botón de guardar no lo guarda dos veces. */
+["nuevaNota","responder","responder2","notaHecha","nuevoParte","nuevoMensaje","compraNueva","compraHecha","activar","reponer","incidencia","marcarLlegada","comprobante","enviarRefuerzo","agNueva"].forEach(function(nm){
+  var f=window[nm]; if(typeof f!=="function")return; var en={};
+  window[nm]=function(){var a=arguments,k=[].slice.call(a,0,2).filter(function(x){return typeof x!=="object"}).join(":");if(en[k])return Promise.resolve();en[k]=true;var p;
+    try{p=Promise.resolve(f.apply(this,a))}catch(e){en[k]=false;throw e}
+    return p.then(function(v){en[k]=false;return v},function(e){en[k]=false;throw e})};
+});
+cargar(); setInterval(autoCargar,30000);
 /* Al volver a la app (o al recuperar la cobertura) se actualiza sola, sin esperar al minuto. */
-function alVolver(){if(document.hidden||VOLV||!D||Date.now()-ULT_CARGA<20000)return;VOLV=true;cargar(true).then(function(){VOLV=false},function(){VOLV=false});verVersion()}
+function alVolver(){if(document.hidden||!D||Date.now()-ULT_CARGA<20000)return;autoCargar();verVersion()}
 document.addEventListener("visibilitychange",alVolver);window.addEventListener("focus",alVolver);window.addEventListener("online",alVolver);window.addEventListener("pageshow",function(e){if(e.persisted)alVolver()});
 setInterval(subTxt,30000);
 /* Deslizar hacia abajo desde arriba del todo = actualizar. No cierra lo que esté abierto ni borra lo que se esté escribiendo. */
 async function refrescar(){
-  await verVersion();
-  if(VNUEVA&&!ocupado()){recargaNueva();return "🔄 Cargando la versión nueva…"}
+  var hay=await verVersion();
+  if(hay&&VNUEVA&&!ocupado()){recargaNueva();return "🔄 Cargando la versión nueva…"}
   var oc=ocupado();
   await cargar(oc);
   return SIN_CON?"⚠️ Sin conexión. Reintenta en un momento.":"✅ Actualizado · "+hora(Date.now());

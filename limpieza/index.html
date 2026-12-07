@@ -224,10 +224,17 @@ function hm(ts){return new Date(ts).toLocaleTimeString('es-ES',{hour:'2-digit',m
 function mins(a,b){return (new Date(b||now())-new Date(a))/60000}
 function gate(txt){$('app').hidden=true;$('gate').hidden=false;$('gateTxt').textContent=txt}
 
-async function load(silent){
+/* Lo que se pintó la última vez: si al actualizarse sola no ha cambiado nada, la pantalla no se toca. */
+var LDAT="",LREN=0,LREF="",LMAN="",SITIO=null,SITM=null;
+try{SITIO=JSON.parse(sessionStorage.getItem('loto_sitio')||'null');sessionStorage.removeItem('loto_sitio');if(!SITIO||!(Date.now()-SITIO.ts<120000))SITIO=null}catch(e){SITIO=null}
+async function load(silent,auto){
   if(!lotoClave()){gate('Abre esta página con tu enlace personal. Si no lo tienes, pídeselo a Recepción.');return}
   var n=++LSEQ;
-  try{var d=await rpc('mi_dia');if(n!==LSEQ)return;D=d;OFF=new Date(D.ahora).getTime()-Date.now();$('gate').hidden=true;$('app').hidden=false;ULT=Date.now();$('sync').textContent='Al día · '+hm(ULT);render();cargaRef();cargaMan();
+  try{var d=await rpc('mi_dia');if(n!==LSEQ)return;D=d;OFF=new Date(D.ahora).getTime()-Date.now();$('gate').hidden=true;$('app').hidden=false;ULT=Date.now();$('sync').textContent='Al día · '+hm(ULT);
+    var s='';try{s=JSON.stringify(D,function(k,v){return k==='ahora'?undefined:v})}catch(e3){}
+    var igual=!!(auto&&s&&s===LDAT&&Date.now()-LREN<55000);
+    if(!igual){LDAT=s;LREN=Date.now();render()}
+    vuelveSitio();cargaRef(igual);cargaMan(igual);
     if(AG&&Date.now()-AGT>300000)loadAg().then(function(){try{renderMsg()}catch(e2){}})}
   catch(e){
     if(n!==LSEQ)return;
@@ -243,7 +250,7 @@ async function act(fn,args,okMsg){
 }
 
 // Refuerzo y hora de empezar: va aparte de mi_dia para que, si falla, la app siga igual que siempre.
-async function cargaRef(){try{R=await rpc('mi_refuerzo')}catch(e){}renderRef();try{renderMsg()}catch(e){}}
+async function cargaRef(igual){try{R=await rpc('mi_refuerzo')}catch(e){}var s='';try{s=JSON.stringify(R)}catch(e2){}if(igual&&s&&s===LREF)return;LREF=s;renderRef();try{renderMsg()}catch(e){}}
 function minHasta(x){var n=new Date(now()).toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit',hour12:false}).split(':'),p=String(x).split(':');return(+p[0]*60+ +p[1])-(+n[0]*60+ +n[1])}
 function iniTxt(i){return i.ya_libre?esc(String(i.piso).toUpperCase())+' ya está libre':'El primer piso ('+esc(String(i.piso).toUpperCase())+') queda libre a las '+esc(i.libre)}
 function renderRef(){
@@ -281,7 +288,8 @@ function renderHoras(){
   $('hDet').innerHTML=MES.length?MES.map(function(x){var p=x.fecha.split('-');return'<div class="hr"><span>'+(+p[2])+' de '+MON[+p[1]-1]+'</span><span>'+fm(x.minutos)+'</span></div>'}).join(''):'<p class="empty">Todavía no hay horas este mes.</p>';
 }
 // Apartado «Mantenimiento»: solo lo ve quien diga la base (mant_partes devuelve activo). Sin datos de huéspedes: piso, avería y fechas.
-async function cargaMan(){try{M=await rpc('mant_partes')}catch(e){return}renderMan()}
+async function cargaMan(igual){try{M=await rpc('mant_partes')}catch(e){return}var s='';try{s=JSON.stringify(M,function(k,v){return k==='ahora'?undefined:v})}catch(e2){}if(!(igual&&s&&s===LMAN)){LMAN=s;renderMan()}
+  if(SITM){var z=SITM;SITM=null;if(!$('nbMan').hidden)ponTab('tMan',z.y)}}
 function manDesde(ts){var m=mins(ts);return m<60?'hace '+Math.max(1,Math.round(m))+' min':m<1440?'hace '+Math.round(m/60)+' h':'hace '+Math.round(m/1440)+' días'}
 function manPiso(p){return esc(String(p.apartamento||'SIN PISO').toUpperCase())}
 function manDe(id){return M.partes.filter(function(p){return p.id===+id})[0]||{}}
@@ -555,7 +563,7 @@ setInterval(function(){
 },15000);
 /* Se actualiza sola cada 30 s mientras está en pantalla. Con una ventana abierta también, si llevan 30 s sin tocar nada (la ventana no se toca). */
 function puedeRefrescar(){return!BUSY&&document.visibilityState==='visible'&&(!MOD||Date.now()-ULT_TOQUE>30000)}
-function refresca(){if(REFR||!puedeRefrescar())return;REFR=true;load(true).then(function(){REFR=false},function(){REFR=false})}
+function refresca(){if(REFR||!puedeRefrescar())return;REFR=true;load(true,true).then(function(){REFR=false},function(){REFR=false})}
 setInterval(refresca,30000);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){refresca();verVersion()}});
 /* Al volver a la app o al recuperar la cobertura se actualiza sola; arriba a la derecha sale la hora de la última vez. */
@@ -564,7 +572,23 @@ window.addEventListener('focus',alVolver);window.addEventListener('online',alVol
 setInterval(function(){var s=$('sync');if(D&&ULT&&Date.now()-ULT>180000&&/^(Al día|Sin actualizar)/.test(s.textContent))s.textContent='Sin actualizar desde '+hm(ULT)},30000);
 /* Versión nueva de la app: se carga sola cuando no hay nada a medias (ni una ventana abierta ni algo guardándose). */
 ['pointerdown','keydown','input'].forEach(function(ev){document.addEventListener(ev,function(){ULT_TOQUE=Date.now()},true)});
-function recargaNueva(){if(!VNUEVA)return;try{sessionStorage.setItem('loto_rec_ts',String(Date.now()))}catch(e){}location.replace(location.pathname+'?v='+encodeURIComponent(VNUEVA)+location.hash)}
+/* Al recargarse sola vuelve a la misma pestaña, al mismo sitio y con los mismos desplegables abiertos. Lo que está en marcha lo guarda la base. */
+function guardaSitio(){try{var b=document.querySelector('.nb.act');sessionStorage.setItem('loto_sitio',JSON.stringify({ts:Date.now(),tab:b?b.dataset.tab:'tHoy',y:window.scrollY||0,det:detG($('aptEl')),ag:AGSEL||''}))}catch(e){}}
+function ponTab(id,y){
+  var b=document.querySelector('.nb[data-tab="'+id+'"]');if(!b||b.hidden)return false;
+  ['tHoy','tSem','tMat','tHrs','tMsg','tMan'].forEach(function(x){$(x).hidden=x!==id});
+  [].forEach.call(document.querySelectorAll('.nb'),function(x){x.classList.toggle('act',x===b)});neon();
+  var tq=ULT_TOQUE,ir=function(){if(ULT_TOQUE===tq)window.scrollTo(0,y||0)};
+  if(id==='tSem')loadAg().then(ir,ir);
+  setTimeout(ir,80);setTimeout(ir,700);return true;
+}
+function vuelveSitio(){
+  var s=SITIO;if(!s)return;SITIO=null;
+  try{if(s.det)detP($('aptEl'),s.det);if(s.ag)AGSEL=s.ag;
+    if(s.tab==='tMan'&&$('nbMan').hidden){SITM=s;return}
+    ponTab(s.tab||'tHoy',s.y)}catch(e){}
+}
+function recargaNueva(){if(!VNUEVA)return;try{sessionStorage.setItem('loto_rec_ts',String(Date.now()))}catch(e){}guardaSitio();location.replace(location.pathname+'?v='+encodeURIComponent(VNUEVA)+'&t='+Date.now().toString(36)+location.hash)}
 function escribiendo(){var m=$('matI');return!!(m&&m.value)}
 /* ¿Hay algo escrito, marcado o elegido en la ventana abierta? (las casillas de peticiones de la ficha no cuentan) */
 function modalConDatos(){return[].some.call(document.querySelectorAll('#modal textarea,#modal select,#modal input:not([data-req])'),function(x){return x.type==='checkbox'||x.type==='radio'?x.checked:x.type==='file'?!!(x.files&&x.files.length):x.tagName==='SELECT'?x.selectedIndex>0:!!x.value})}
