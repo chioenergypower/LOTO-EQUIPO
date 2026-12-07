@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="robots" content="noindex,nofollow">
 <title>Loto Mantenimiento</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700;800&display=swap">
@@ -137,6 +137,9 @@ label.lb{display:block;font-size:13px;font-weight:700;color:var(--fg);margin:4px
 .mrow{display:grid;grid-template-columns:1fr 100px;gap:6px}.mrow .fi{margin-bottom:6px;font-size:16px}
 .sum{background:var(--bg);border-radius:var(--rs);padding:10px 12px;margin:8px 0 12px;font-size:15px}.sum .hr{font-size:15px}.sum .tt{font-family:var(--fd);font-weight:800;font-size:20px;color:var(--ok)}
 .modal .fi{font-size:16px}
+.modal{max-height:85dvh;overscroll-behavior:contain}
+.desc,.nt,.apt-n,.matl li span,.sum,.hr span,.real p,.modal h3,.run h3,.urgline,.est{overflow-wrap:anywhere}
+.toast{z-index:10000}
 </style>
 </head>
 <body>
@@ -176,11 +179,16 @@ label.lb{display:block;font-size:13px;font-weight:700;color:var(--fg);margin:4px
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-07-neon";
+var APPV="2026-12-07-aldia";
 var D=null,J=null,BUSY=false,MOD=null,FIL='Todos',VIS='hoy';try{VIS=localStorage.getItem('mant-vis')||'hoy'}catch(e){}
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var EST={pendiente:['Pendiente','pen'],asignado:['Asignado','pen'],en_curso:['En curso','cur'],terminado:['Terminado','fin']};
 function $(i){return document.getElementById(i)}
+var LSEQ=0,ULT=0,ULT_TOQUE=Date.now(),T0=Date.now(),REFR=false,VNUEVA="",VV=false,LDAT="",LREN=0,MODG=null,SITIO=null,SUBIENDO=false;
+var ESPERA='⏳ Se está guardando otra cosa. Espera un momento y vuelve a pulsar.';
+['pointerdown','touchstart','keydown','input','wheel'].forEach(function(e){document.addEventListener(e,function(){ULT_TOQUE=Date.now()},{passive:true,capture:true})});
+/* Una llamada que se queda colgada (mala cobertura) se corta sola: 45 s, o 2 min si lleva foto. */
+(function(){var r0=window.rpc;window.rpc=function(fn,args){var ms=/foto/.test(fn)?120000:45000;return new Promise(function(ok,ko){var fin=false,tm=setTimeout(function(){if(fin)return;fin=true;var e=new Error('sin_conexion');e.codigo='sin_conexion';ko(e)},ms);r0(fn,args).then(function(v){if(fin)return;fin=true;clearTimeout(tm);ok(v)},function(e){if(fin)return;fin=true;clearTimeout(tm);ko(e)})})}})();
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove('show')},3000)}
 function fecha(ts){var d=new Date(ts);return d.getDate()+' '+MON[d.getMonth()].slice(0,3)}
@@ -189,16 +197,22 @@ function num(v){return parseFloat(String(v||'0').replace(',','.'))||0}
 function gate(txt){$('app').hidden=true;$('gate').hidden=false;$('gateTxt').textContent=txt}
 async function load(silent){
   if(!lotoClave()){gate('Abre esta página con tu enlace personal. Si no lo tienes, pídeselo a Recepción.');return}
-  try{D=await rpc('mis_partes');try{J=await rpc('mi_jornada_mant')}catch(e){if(e.codigo==='enlace_no_valido')throw e}if(D.ahora)OFF=new Date(D.ahora).getTime()-Date.now();$('gate').hidden=true;$('app').hidden=false;$('sync').textContent='Al día';render()}
+  var n=++LSEQ;
+  try{var d=await rpc('mis_partes');if(n!==LSEQ)return;var j=J;try{j=await rpc('mi_jornada_mant')}catch(e){if(e.codigo==='enlace_no_valido')throw e}if(n!==LSEQ)return;
+    D=d;J=j;if(D.ahora)OFF=new Date(D.ahora).getTime()-Date.now();$('gate').hidden=true;$('app').hidden=false;ULT=Date.now();$('sync').textContent='Al día · '+hhmm(ULT);
+    var s='';try{s=JSON.stringify([D,J],function(k,v){return k==='ahora'?undefined:v})}catch(e3){}
+    if(!silent||!s||s!==LDAT||Date.now()-LREN>55000){LDAT=s;LREN=Date.now();render()}
+    vuelveSitio()}
   catch(e){
+    if(n!==LSEQ)return;
     if(e.codigo==='enlace_no_valido'){lotoOlvidar();gate('Este enlace ya no es válido. Pide uno nuevo a Recepción.')}
     else if(!D)gate('No hay conexión. Comprueba la cobertura; la página volverá a intentarlo sola.');
     else{$('sync').textContent='Sin conexión';if(!silent)toast('Sin conexión. Inténtalo otra vez.')}
   }
 }
 async function act(fn,args,okMsg){
-  if(BUSY)return false;BUSY=true;$('sync').textContent='Guardando…';
-  try{await rpc(fn,args);if(okMsg)toast(okMsg);BUSY=false;await load(true);return true}
+  if(BUSY){toast(ESPERA);return false}BUSY=true;$('sync').textContent='Guardando…';
+  try{await rpc(fn,args);if(okMsg)toast(okMsg);BUSY=false;LDAT='';await load(true);return true}
   catch(e){BUSY=false;$('sync').textContent='Sin guardar';toast(e.codigo==='sin_conexion'?'No se ha guardado: no hay conexión. Vuelve a pulsar.':'No se ha podido guardar. Avisa a Recepción.');return false}
 }
 function parte(id){return D.partes.filter(function(p){return p.id===+id})[0]}
@@ -213,11 +227,13 @@ function render(){
   [].forEach.call(document.querySelectorAll('#segEl button'),function(b){b.classList.toggle('on',b.dataset.vis===VIS)});
   $('filEl').hidden=VIS!=='todos';
   $('filEl').innerHTML=eds.map(function(e){return'<button class="'+(e===FIL?'on':'')+'" data-fil="'+esc(e)+'">'+esc(e)+'</button>'}).join('');
+  var oc0=document.querySelector('#parEl details.ocu'),ocAb=!!(oc0&&oc0.open);
   if(VIS==='hoy'||VIS==='man')$('parEl').innerHTML=dayView(addDays(D.hoy,VIS==='man'?1:0),VIS==='man'?'Mañana':'Hoy',ab);
   else if(VIS==='sem')$('parEl').innerHTML=weekView(ab);
   else{var vis=ab.filter(function(p){return FIL==='Todos'||(FIL==='Míos'?p.mio:p.edificio===FIL)});
   $('parEl').innerHTML=vis.length?'<div class="grid">'+vis.map(card).join('')+'</div>':'<div class="empty">'+(ab.length?'No hay partes en este filtro.':'🎉 No hay averías pendientes.')+'</div>';}
   $('finEl').innerHTML=fi.length?fi.map(function(p){return'<div class="hr"><span><b>'+esc(p.apartamento)+'</b> · '+esc(p.descripcion)+'<br><span style="color:var(--mt);font-size:12px">'+fecha(p.cerrado)+(+p.coste_materiales?' · piezas '+eur(p.coste_materiales):'')+'</span></span><b>'+dur(+p.minutos||(+p.horas*60))+'</b></div>'}).join(''):'<p class="empty">Todavía no hay partes terminados este mes.</p>';
+  if(ocAb){var oc1=document.querySelector('#parEl details.ocu');if(oc1)oc1.open=true}
   pintaJornada();pintaHoras(fi);neon();
 }
 function neon(){
@@ -399,10 +415,57 @@ function pintaFin(p){var el=$('fSum');if(!el||!p)return;var m=minAhora(p),mo=cue
 function pintaMats(p){var el=$('fMat');if(!el||!p)return;var ms=p.mats||[];el.innerHTML=ms.length?ms.map(function(x){return'<li><span>'+esc(x.concepto)+' · <b>'+eur(x.precio)+'</b></span><button data-act="matdel" data-mid="'+x.id+'">✖ Quitar</button></li>'}).join(''):'<li style="color:var(--mt);font-size:14px">Ninguna pieza todavía.</li>';pintaFin(p)}
 function modal(html,id){MOD={id:id||null};$('modal').hidden=false;$('modal').innerHTML='<div class="modal-bg"><div class="modal">'+html+'</div></div>'}
 function closeModal(){MOD=null;$('modal').hidden=true;$('modal').innerHTML=''}
-setInterval(function(){if(!MOD&&!BUSY&&document.visibilityState==='visible')load(true)},60000);
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&!MOD){load(true);verVersion()}});
-async function verVersion(){try{var t=await (await fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'})).text();var m=t.match(/var APPV="([^"]+)"/);if(m&&m[1]!==APPV&&!MOD&&!BUSY&&!(D&&D.partes.some(function(p){return p.inicio&&p.estado!=='terminado'}))){var u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.toString())}}catch(e){}}
-setInterval(function(){if(document.visibilityState==='visible')verVersion()},600000);
+/* Mientras se guarda, la ventana se aparta SIN borrarla: si el guardado falla, vuelve a salir con todo lo escrito. */
+function guardaModal(){var m=$('modal');if(!MOD||!m.firstChild)return;MODG={el:m.firstChild,mod:MOD};m.removeChild(m.firstChild);m.hidden=true;MOD=null}
+function vuelveModal(){if(!MODG)return;if(MOD){MODG=null;return}var m=$('modal');m.innerHTML='';m.appendChild(MODG.el);m.hidden=false;MOD=MODG.mod;MODG=null}
+async function actM(fn,args,okMsg){guardaModal();var ok=await act(fn,args,okMsg);if(ok)MODG=null;else vuelveModal();return ok}
+/* Al escribir en una ventana, el recuadro se coloca a la vista (que no lo tape el teclado). */
+document.addEventListener('focusin',function(ev){var x=ev.target;if(!x||!/^(TEXTAREA|INPUT|SELECT)$/.test(x.tagName)||!x.closest||!x.closest('#modal'))return;setTimeout(function(){try{x.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}},350)});
+/* Se actualiza sola cada 30 s mientras está en pantalla. Con una ventana abierta también, si llevan 30 s sin tocar nada (la ventana no se toca). */
+function puedeRefrescar(){return!BUSY&&document.visibilityState==='visible'&&(!MOD||Date.now()-ULT_TOQUE>30000)}
+function refresca(){if(REFR||!puedeRefrescar())return;REFR=true;load(true).then(function(){REFR=false},function(){REFR=false})}
+setInterval(refresca,30000);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){refresca();verVersion()}});
+function alVolver(){if(!D||Date.now()-ULT<20000)return;refresca();verVersion()}
+window.addEventListener('focus',alVolver);window.addEventListener('online',alVolver);window.addEventListener('pageshow',alVolver);
+setInterval(function(){var s=$('sync');if(D&&ULT&&Date.now()-ULT>180000&&/^(Al día|Sin actualizar)/.test(s.textContent))s.textContent='Sin actualizar desde '+hhmm(ULT)},30000);
+/* ¿Hay algo escrito, marcado o elegido en la ventana abierta? */
+function modalConDatos(){return[].some.call(document.querySelectorAll('#modal textarea,#modal select,#modal input'),function(x){return x.type==='checkbox'||x.type==='radio'?x.checked:x.type==='file'?!!(x.files&&x.files.length):x.tagName==='SELECT'?x.selectedIndex>0:!!x.value})}
+function quieto(ms){return document.hidden||Date.now()-ULT_TOQUE>ms}
+/* Se puede recargar si no se está guardando nada. Con una ventana abierta, solo si está vacía y llevan 5 min sin tocar. */
+function puedeRecargar(){
+  if(BUSY||SUBIENDO||MODG)return false;
+  if(MOD&&(modalConDatos()||!quieto(300000)))return false;
+  var hace=1e9;try{hace=Date.now()-(+sessionStorage.getItem('loto_rec_ts')||0)}catch(e){}
+  return hace>600000&&quieto(60000);
+}
+/* Al recargarse sola, la app vuelve a la misma pestaña, al mismo filtro y al mismo sitio de la pantalla. */
+function guardaSitio(){try{var a=document.querySelector('.nb.act'),oc=document.querySelector('#parEl details.ocu');sessionStorage.setItem('loto_sitio',JSON.stringify({t:Date.now(),tab:a?a.dataset.tab:'tPar',fil:FIL,y:window.scrollY||0,oc:!!(oc&&oc.open)}))}catch(e){}}
+try{SITIO=JSON.parse(sessionStorage.getItem('loto_sitio')||'null');sessionStorage.removeItem('loto_sitio');if(SITIO&&Date.now()-SITIO.t>120000)SITIO=null}catch(e){SITIO=null}
+function vuelveSitio(){if(!SITIO)return;var s=SITIO;SITIO=null;try{
+  if(s.fil&&s.fil!==FIL){FIL=s.fil;render()}
+  if(s.tab&&$(s.tab)){['tPar','tFin','tHrs'].forEach(function(id){$(id).hidden=id!==s.tab});[].forEach.call(document.querySelectorAll('.nb'),function(b){b.classList.toggle('act',b.dataset.tab===s.tab)})}
+  if(s.oc){var oc=document.querySelector('#parEl details.ocu');if(oc)oc.open=true}
+  neon();setTimeout(function(){window.scrollTo(0,s.y||0)},0)}catch(e){}}
+function recargaNueva(){if(!VNUEVA)return;try{sessionStorage.setItem('loto_rec_ts',String(Date.now()))}catch(e){}guardaSitio();var u=new URL(location.href);u.searchParams.set('v',VNUEVA);u.searchParams.set('t',Date.now().toString(36));location.replace(u.toString())}
+function mirarRecarga(){if(VNUEVA&&puedeRecargar())verVersion()}
+/* Mira si hay versión nueva. Y si la app lleva 6 h abierta sin cerrarse, se recarga entera sola.
+   Solo se recarga justo después de haber podido bajar la página: sin cobertura no se recarga nunca (no se queda en blanco). */
+async function verVersion(){
+  if(VV)return false;VV=true;var c=null,tm=0,hay=false;
+  try{
+    try{c=new AbortController();tm=setTimeout(function(){c.abort()},20000)}catch(e0){c=null}
+    var r=await fetch(location.pathname+'?nc='+Date.now(),c?{cache:'no-store',signal:c.signal}:{cache:'no-store'});
+    if(!r.ok)return false;
+    var t=await r.text(),m=t.match(/var APPV="([^"]+)"/);if(!m)return false;
+    hay=true;
+    if(m[1]!==APPV){VNUEVA=m[1];if(puedeRecargar())recargaNueva()}
+    else{VNUEVA="";if(Date.now()-T0>21600000&&quieto(600000)&&puedeRecargar()){VNUEVA=APPV;recargaNueva()}}
+  }catch(e){}
+  finally{clearTimeout(tm);VV=false}
+  return hay;
+}
+setTimeout(verVersion,5000);setInterval(verVersion,300000);setInterval(mirarRecarga,30000);
 document.addEventListener('click',async function(ev){
   var t=ev.target.closest('[data-tab],[data-act],[data-fil],[data-vis]');if(!t)return;
   if(t.dataset.act==='jini'){modal('<h3>🟢 Comienzo de jornada</h3><p style="font-size:16px;text-align:center;margin-bottom:14px">Tu jornada empieza a contar ahora (preparar herramientas, moverte y trabajar).</p><button class="big go" data-act="jiniok">✅ SÍ, EMPIEZO</button><button class="blink" data-act="close" style="font-size:15px">No, volver</button>');return}
@@ -413,6 +476,7 @@ document.addEventListener('click',async function(ev){
   if(t.dataset.vis){VIS=t.dataset.vis;try{localStorage.setItem('mant-vis',VIS)}catch(e){}render();return}
   if(t.dataset.tab){['tPar','tFin','tHrs'].forEach(function(id){$(id).hidden=id!==t.dataset.tab});[].forEach.call(document.querySelectorAll('.nb'),function(b){b.classList.toggle('act',b===t)});window.scrollTo(0,0);neon();return}
   var a=t.dataset.act,id=t.dataset.id,p=id?parte(id):null;
+  if(id&&!p&&a!=='close'){closeModal();toast('Ese arreglo ya no está en tu lista. Actualizando…');load(true);return}
   if(a==='close')closeModal();
   else if(a==='empezar'){var otro=D.partes.filter(function(x){return x.inicio&&x.id!==+id})[0];
     modal('<h3>▶ '+(minAhora(p)>0?'Seguir':'Empezar')+' en '+esc(p.apartamento).toUpperCase()+'</h3><p style="font-size:16px;line-height:1.5;text-align:center;margin-bottom:14px">'+esc(p.descripcion)+'</p><p style="font-size:15px;text-align:center;margin-bottom:14px">El reloj empieza a contar ahora.'+(otro?'<br><b>El reloj de '+esc(otro.apartamento)+' se para solo.</b>':'')+'</p><button class="big go" data-act="empezarok" data-id="'+id+'">✅ SÍ, EMPIEZO</button><button class="blink" data-act="close" style="font-size:15px">No, volver</button>')}
@@ -423,7 +487,7 @@ document.addEventListener('click',async function(ev){
     var ok=await act('parte_material',{p_id:+id,p_concepto:co,p_precio:pr},'🧾 '+co+' añadido');if(ok&&$('mMc')){$('mMc').value='';$('mMp').value=''}}
   else if(a==='matdel'){act('parte_material_borrar',{p_mid:+t.dataset.mid},'Quitado')}
   else if(a==='nota')modal('<h3>📝 Nota en '+esc(p.apartamento)+'</h3><textarea class="fi" id="mN" rows="3" placeholder="Qué has visto, qué falta, cuándo vuelves…"></textarea><button class="bsub" data-act="notaok" data-id="'+id+'">Guardar nota</button><button class="blink" data-act="close">Cancelar</button>');
-  else if(a==='notaok'){var n=$('mN').value.trim();if(!n){toast('Escribe la nota');return}closeModal();act('parte_actualizar',{p_id:+id,p_estado:null,p_horas:null,p_materiales:null,p_coste_materiales:null,p_nota:n},'📝 Nota guardada')}
+  else if(a==='notaok'){var n=$('mN').value.trim();if(!n){toast('Escribe la nota');return}actM('parte_actualizar',{p_id:+id,p_estado:null,p_horas:null,p_materiales:null,p_coste_materiales:null,p_nota:n},'📝 Nota guardada')}
   else if(a==='real'){if(!MOD||!MOD.id)return;var v=t.dataset.min;MOD.real=v==='ok'?'ok':+v;pintaReal(parte(MOD.id))}
   else if(a==='fin'){modal('<h3>⏹ Terminar en '+esc(p.apartamento).toUpperCase()+'</h3><div class="sum" id="fSum"></div><div id="fReal"></div>'+
     '<label class="lb">🧾 ¿Has puesto alguna pieza? (enchufe, grifo, bombilla…)</label><ul class="matl" id="fMat"></ul>'+
@@ -434,26 +498,27 @@ document.addEventListener('click',async function(ev){
     '<button class="big go" data-act="finok" data-id="'+id+'">✅ GUARDAR Y TERMINAR</button><button class="blink" data-act="close" style="font-size:15px">Volver (el reloj sigue)</button>',+id);pintaFin(p);pintaMats(p);pintaReal(p)}
   else if(a==='finok'){var co2=$('mMc').value.trim();if(co2||$('mMp').value.trim()){toast('Tienes una pieza sin añadir: pulsa ➕ Añadir pieza o borra lo escrito');return}
     var esc2=realEscrito();if(typeof esc2==='number'&&isNaN(esc2)){toast('Revisa el tiempo: horas de 0 a 10 y minutos de 0 a 59');return}
-    var real=esc2||(MOD&&MOD.real);if(largo(p,minAhora(p))&&!real){toast('Escribe cuánto has trabajado de verdad (arriba) ⬆️');var rb=$('fReal');if(rb)rb.scrollIntoView({behavior:'smooth',block:'center'});return}
-    var ff=$('mF').value.trim();closeModal();
-    if(BUSY)return;BUSY=true;$('sync').textContent='Guardando…';
+    var real=esc2||(MOD&&MOD.real);if(largo(p,minAhora(p))&&!real){if(!$('rH'))pintaReal(p);toast('Escribe cuánto has trabajado de verdad (arriba) ⬆️');var rb=$('fReal');if(rb)rb.scrollIntoView({behavior:'smooth',block:'center'});return}
+    var ff=$('mF').value.trim();
+    if(BUSY){toast(ESPERA);return}guardaModal();BUSY=true;$('sync').textContent='Guardando…';
     try{if(typeof real==='number'&&Math.round(real)!==Math.round(minAhora(p)))await rpc('parte_tiempo_real',{p_id:+id,p_minutos:real});
-      var r=await rpc('parte_terminar',{p_id:+id,p_nota:ff||null});BUSY=false;await load(true);
+      var r=await rpc('parte_terminar',{p_id:+id,p_nota:ff||null});BUSY=false;MODG=null;LDAT='';await load(true);
       modal('<h3>✅ ¡Terminado! Gracias</h3><div class="sum"><div class="hr"><span>⏱️ Tiempo</span><b>'+dur(+r.minutos)+'</b></div><div class="hr"><span>Piezas</span><b>'+eur(r.materiales)+'</b></div></div><p class="loc" style="text-align:center;margin-bottom:10px">Queda apuntado en '+esc(p.apartamento)+'.</p><button class="big go" data-act="close">OK</button>')}
-    catch(e){BUSY=false;$('sync').textContent='Sin guardar';toast(e.codigo==='sin_conexion'?'No se ha guardado: no hay conexión. Vuelve a pulsar TERMINAR.':'No se ha podido guardar. Avisa a Recepción.')}}
+    catch(e){BUSY=false;$('sync').textContent='Sin guardar';vuelveModal();toast(e.codigo==='sin_conexion'?'No se ha guardado: no hay conexión. Vuelve a pulsar GUARDAR.':'No se ha podido guardar. Avisa a Recepción.')}}
   else if(a==='foto'){FOTO_ID=+id;$('fotoIn').value='';$('fotoIn').click()}
   else if(a==='verfotos'){modal('<h3>🖼️ Fotos · '+esc(p.apartamento)+'</h3><p class="loc">Cargando…</p><button class="blink" data-act="close">Cerrar</button>');
     try{var fs=await rpc('parte_fotos',{p_id:+id});if(!MOD)return;modal('<h3>🖼️ Fotos · '+esc(p.apartamento)+'</h3>'+(fs.length?fs.map(function(f){return'<figure style="margin:0 0 12px"><img src="'+esc(f.datos)+'" alt="Foto del arreglo" style="width:100%;border-radius:10px;display:block"><figcaption class="loc">'+esc(f.por||'')+' · '+fecha(f.creado)+'</figcaption></figure>'}).join(''):'<p class="empty">Sin fotos.</p>')+'<button class="blink" data-act="close">Cerrar</button>')}
     catch(e){closeModal();toast('No se han podido cargar las fotos')}}
   else if(a==='nuevo'){var eds={};D.apartamentos.forEach(function(x){(eds[x.edificio]=eds[x.edificio]||[]).push(x.id)});modal('<h3>➕ Avería nueva</h3><label class="lb" for="mA">Apartamento</label><select class="fi" id="mA"><option value="">Elige el apartamento…</option>'+Object.keys(eds).map(function(e){return'<optgroup label="'+esc(e)+'">'+eds[e].map(function(x){return'<option>'+esc(x)+'</option>'}).join('')+'</optgroup>'}).join('')+'</select><label class="lb" for="mD">Qué pasa</label><textarea class="fi" id="mD" rows="3" placeholder="Qué está roto o falla"></textarea><select class="fi" id="mU"><option value="0">Puede esperar</option><option value="1">🔴 Urgente: hay que arreglarlo hoy</option></select><button class="bsub" data-act="nuevook">Avisar</button><button class="blink" data-act="close">Cancelar</button>')}
-  else if(a==='nuevook'){var ap=$('mA').value,de=$('mD').value.trim(),ur=$('mU').value==='1';if(!ap){toast('Elige el apartamento');return}if(!de){toast('Describe la avería');return}closeModal();act('incidencia',{p_apartamento:ap,p_descripcion:de,p_urgente:ur},ur?'🔴 Avería urgente apuntada':'🔧 Avería apuntada')}
+  else if(a==='nuevook'){var ap=$('mA').value,de=$('mD').value.trim(),ur=$('mU').value==='1';if(!ap){toast('Elige el apartamento');return}if(!de){toast('Describe la avería');return}actM('incidencia',{p_apartamento:ap,p_descripcion:de,p_urgente:ur},ur?'🔴 Avería urgente apuntada':'🔧 Avería apuntada')}
 });
 document.addEventListener('change',async function(ev){
   if(ev.target.id!=='fotoIn'||!FOTO_ID)return;var f=ev.target.files&&ev.target.files[0];if(!f)return;
-  toast('📷 Subiendo foto…');
-  try{var d=await reducir(f);await rpc('parte_foto',{p_id:FOTO_ID,p_datos:d});toast('📷 Foto guardada');await load(true)}
+  if(SUBIENDO){toast('⏳ Se está subiendo otra foto. Espera un momento.');return}
+  SUBIENDO=true;toast('📷 Subiendo foto…');
+  try{var d=await reducir(f);await rpc('parte_foto',{p_id:FOTO_ID,p_datos:d});toast('📷 Foto guardada');LDAT='';await load(true)}
   catch(e){toast(e.codigo==='maximo_10_fotos'?'Máximo 10 fotos por parte':e.codigo==='sin_conexion'?'Sin conexión: inténtalo otra vez':'No se ha podido subir la foto')}
-  FOTO_ID=null});
+  FOTO_ID=null;SUBIENDO=false});
 load();
 </script>
 </body>
