@@ -60,6 +60,7 @@ label{font-size:12px;color:var(--mut);display:block;margin-top:6px}
 .cgb{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px;cursor:pointer;max-width:100%;text-align:left;overflow-wrap:anywhere;min-height:36px}
 .cgb.on{background:var(--acc2);border-color:var(--acc);color:var(--acc);font-weight:600}
 .cgb.cm{background:var(--warnb);border-color:var(--warn);color:var(--warn);font-weight:600}
+.cant{display:flex;align-items:center;gap:10px;margin:2px 0 8px}.cant input{width:64px;text-align:center;font-weight:700;font-size:18px;-moz-appearance:textfield;appearance:textfield}.cant input::-webkit-outer-spin-button,.cant input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}.cant .btn{min-width:52px;font-size:20px;padding:7px 0}
 .cge{border:1px solid var(--acc);border-radius:10px;padding:10px;margin:8px 0 4px;background:var(--card)}
 .li:first-child{border-top:0}
 a{color:var(--acc)}
@@ -176,7 +177,7 @@ nav button.neon{border-color:#ff2fd0;font-weight:700}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-08-listo";
+var APPV="2026-12-08-cantidad";
 /* Versión nueva: la app NO se recarga mientras haya algo abierto o a medio escribir (el chat, unas instrucciones, un formulario).
    Espera a que esté libre; mientras, sale un aviso arriba para actualizar a mano. */
 var VNUEVA="", ULT_TOQUE=0, ULT_CARGA=0, SIN_CON=false, VOLV=false;
@@ -410,11 +411,12 @@ function cargaEdHtml(){
 function cargaHtml(){
   if(!CARGA||!((CARGA.equipos||[]).length||(CARGA.tareas||[]).length||(CARGA.terminados||[]).length))return "";
   var eq=CARGA.equipos||[],enEq={},ed=CARGA_ED?CARGA_ED.id:null;
-  var h='<div class="card" id="cgc"><b>⚖️ Limpieza de hoy: cómo va cada pareja</b><div class="cgm">Hora de fin calculada a las '+esc(CARGA.ahora||"")+' (1 hora por piso; 80 minutos si lo hace uno solo). Toca un piso para cambiar quién lo hace.</div>';
+  var h='<div class="card" id="cgc"><b>⚖️ Limpieza de hoy: cómo va cada pareja</b><div class="cgm">Hora de fin calculada a las '+esc(CARGA.ahora||"")+' (1 hora por piso; 80 minutos si lo hace uno solo). <b>Lo lleva Claude</b>: vigila las horas y reparte. Tocar un piso es solo para un cambio de última hora; al guardar, les llega el aviso a ellos y a Claude.</div>';
   if(CARGA.repartir){
     var pr=eq.filter(function(e){return e.acaba_pronto}).map(function(e){return cargaNoms(e.personas)});if((CARGA.terminados||[]).length)pr.push(cargaNoms(CARGA.terminados)+' (ya han terminado)');
     var cg=eq.filter(function(e){return e.cargada}).map(function(e){return cargaNoms(e.personas)+' (acabaría a las '+e.fin_estimado+')'});
-    h+='<div class="alert w" style="margin-top:8px">⚖️ <b>Toca repartir.</b> Acaban pronto: '+esc(pr.join("; "))+'. Va cargado: '+esc(cg.join("; "))+'. Se pregunta solo a quien acaba si hace un piso más.</div>'}
+    h+='<div class="alert w" style="margin-top:8px">⚖️ <b>Toca repartir.</b> Acaban pronto: '+esc(pr.join("; "))+'. Va cargado: '+esc(cg.join("; "))+'. Claude pregunta solo a quien acaba si hace un piso más.</div>'}
+  else if(eq.some(function(e){return e.cargada}))h+='<div class="cgm" style="margin-top:6px">⚠️ «Va cargado» = le quedan 3 pisos o más y acabaría después de las 17:00. Es solo un aviso: no hay que hacer nada. Si otra pareja termina pronto, Claude le pregunta si hace un piso más.</div>';
   if((CARGA.para_otro_dia||[]).length)h+='<div class="alert i" style="margin-top:8px">🌙 No llegarían antes de las 18:00: '+CARGA.para_otro_dia.map(function(x){return '<b>'+esc(x.apartamento)+'</b>'+(x.proxima_entrada?' (próxima entrada '+cargaDia(x.proxima_entrada)+')':'')}).join(", ")+'. Si nadie puede ayudar, se pasan a otro día.</div>';
   eq.forEach(function(e){
     var mio=false;(e.pisos||[]).forEach(function(p){enEq[p.id]=1;if(p.id===ed)mio=true});
@@ -709,10 +711,24 @@ function quitarNota(id,b){if(!confirmar(b.closest(".li"),"¿Quitarla de la lista
 async function notaHecha(id){try{await rpc("rec_nota_hecha",{p_id:id});cargar()}catch(e){}}
 async function nuevoParte(){var t=document.getElementById("pd").value.trim();if(!t)return;try{var n=await rpc("rec_parte",{p_apartamento:document.getElementById("pa").value,p_descripcion:t,p_urgente:document.getElementById("pu").checked});var urg=document.getElementById("pu").checked;document.getElementById("pd").value="";alertar(urg?"🔴 Parte urgente #"+n+" creado. José Luis lo ve ya en su app. Si en 15 minutos no contesta, sale el aviso en 💬 Mensajes.":"✔ Parte #"+n+" creado. Mantenimiento ya lo tiene.",urg?7000:3500);cargar()}catch(e){alert2(document.getElementById("app"),msgErr(e))}}
 async function nuevoMensaje(){var t=document.getElementById("mt").value.trim();if(!t)return;try{await rpc("rec_mensaje",{p_para:"limpieza",p_apartamento:document.getElementById("ma").value,p_texto:t});alertar("✅ Enviado a limpieza");document.getElementById("mt").value="";cargar()}catch(e){alert2(document.getElementById("app"),msgErr(e))}}
-var REPO=[['Cafetera',20],['Secador',15],['Plancha',20],['Hervidor',12],['Tostadora',15],['Sartén',10],['Olla',12],['Vasos x6',5],['Cubiertos',8],['Platos',10],['Toalla baño',6],['Sábana',8],['Funda nórdica',15],['Almohada',5],['Bombilla',3],['Mando TV',10]];
+/* Reposiciones (Chio 08/12): precios de la lista de la base (si no carga, vale esta), cantidad con + y −, y desplegable si escriben «cuchillo» o «sartén» sin decir cuál.
+   La cantidad es type=number A PROPÓSITO: ocupadoFuerte() no cuenta los number como «algo escrito»; con otro tipo, el «1» dejaría la pestaña sin actualizarse sola. */
+var REPO=[['Plato',1],['Vaso',1],['Cuchara / cucharita',0.8],['Tenedor',0.8],['Cuchillo de comer',0.8],['Cuchillo de cocina',6],['Cuchillo de pelar patatas',2],['Olla',12],['Olla pequeña / cacillo',8],['Sartén pequeña',8],['Sartén mediana',10],['Sartén grande',15],['Cafetera',15],['Tetera / hervidor',15],['Tostador',35],['Secador',20],['Tendedero',25],['Radiador de aceite',70]],REPOT=0,DUDA=null;
+async function cargaRepo(){if(Date.now()-REPOT<3600000)return;REPOT=Date.now();try{var c=await rpc("repo_catalogo",{});if(c&&c.length)REPO=c.map(function(x){return [x.objeto,+x.precio]})}catch(e){REPOT=0}}
+function repoEur(n){n=+n||0;return n.toLocaleString("es-ES",{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})+" €"}
+function cantHtml(id){return '<label for="'+id+'">¿Cuántos?</label><div class="cant"><button type="button" class="btn s" onclick="cantMas(\''+id+'\',-1)" aria-label="Uno menos">−</button><input type="number" id="'+id+'" value="1" min="1" max="30" readonly inputmode="none" aria-label="Cantidad"><button type="button" class="btn s" onclick="cantMas(\''+id+'\',1)" aria-label="Uno más">+</button></div>'}
+function cantMas(id,d){var e=document.getElementById(id);if(e)e.value=Math.min(30,Math.max(1,(parseInt(e.value,10)||1)+d))}
+function cantDe(id){var e=document.getElementById(id);return e?Math.min(30,Math.max(1,parseInt(e.value,10)||1)):1}
+async function repoDuda(o){try{var r=await rpc("repo_mirar",{p_objeto:o});return r&&r.dudas&&r.dudas.length?r.dudas[0]:null}catch(e){return null}}
+function pintaDuda(box,inp,du,sigue){var e=document.getElementById(box),i=document.getElementById(inp);if(!e||!i)return;DUDA={box:box,inp:inp,du:du,sigue:sigue,txt:i.value.trim()};e.hidden=false;
+  e.innerHTML='<label for="'+box+'S">¿Qué '+esc(du.grupo)+' es?</label><select id="'+box+'S" onchange="dudaElegida(this)"><option value="">— Elige —</option>'+du.opciones.map(function(o){return '<option>'+esc(o)+'</option>'}).join("")+'</select>';try{document.getElementById(box+"S").focus()}catch(e2){}}
+function dudaElegida(sel){var U=DUDA;if(!U||!sel.value)return;DUDA=null;var el=document.getElementById(U.inp),b=document.getElementById(U.box);if(b){b.hidden=true;b.innerHTML=""}if(!el)return;
+  if(el.value.trim()===U.txt){var p=U.du.pos-1;el.value=U.txt.slice(0,p)+(p===0?sel.value:sel.value.toLowerCase())+U.txt.slice(p+U.du.len)}
+  if(U.sigue)U.sigue()}
 function reducir(file){return new Promise(function(ok,ko){var fr=new FileReader();fr.onerror=function(){ko(new Error('no_se_pudo_leer'))};fr.onload=function(){var im=new Image();im.onerror=function(){ko(new Error('foto_no_valida'))};im.onload=function(){var m=1280,w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,m/Math.max(w,h));var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',0.72))};im.src=fr.result};fr.readAsDataURL(file)})}
 async function cargarActivar(callado){
   var box=document.getElementById("act"); if(!box)return;
+  try{ await cargaRepo(); }catch(e){}
   try{ var A=await rpc("rec_activar_lista",{p_fecha:null}); }catch(e){ if(!callado)box.innerHTML='<div class="alert b">'+esc(msgErr(e))+'</div>'; return; }
   var T=null; try{ T=await rpc("rec_activar_turno",{p_accion:"estado"}); }catch(e){}
   // Checklist de activación por piso (Chio 06/12). Si no carga, la pestaña sigue como siempre.
@@ -727,13 +743,13 @@ async function cargarActivar(callado){
     h+='<div class="card" style="'+(x.activado?'opacity:.6':'border-left:5px solid var(--acc)')+'"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><b style="font-size:17px">'+esc(x.apartamento)+'</b><span class="tag '+(x.activado?'s-limpio':'s-limpiando')+'">'+(x.activado?'✅ Activado por '+esc(x.activado_por||''):'⏳ Por activar')+'</span></div>'+
       '<div class="mut">'+(x.hora_entrada?'🕐 Entran a las '+esc(x.hora_entrada):'🕐 Hora de entrada sin confirmar')+' · '+(x.limpio?'🧹 Limpio':'🧹 Limpieza sin terminar')+'</div>'+
       ((x.peticiones&&x.peticiones.length)?'<div>📝 '+esc([].concat(x.peticiones).map(function(p){return typeof p==="string"?p:(p.texto||p.nombre||JSON.stringify(p))}).join(" · "))+'</div>':'')+
-      (x.reposiciones.length?'<div class="mut">🔄 Puesto hoy: '+x.reposiciones.map(function(r){return esc(r.objeto)+' ('+r.precio+' €)'}).join(", ")+'</div>':'')+
+      (x.reposiciones.length?'<div class="mut">🔄 Puesto hoy: '+x.reposiciones.map(function(r){return esc(r.objeto)+' ('+(+r.precio>0?repoEur(r.precio):'sin precio todavía')+')'}).join(", ")+'</div>':'')+
       (x.partes.length?'<div class="mut">🔧 Partes abiertos: '+x.partes.map(function(p){return (p.urgente?'🔴 ':'')+esc(p.descripcion)}).join(" · ")+'</div>':'')+
       (ck.length?'<div style="background:#fef3c7;border:2px solid #b45309;border-radius:8px;padding:8px 10px;margin:6px 0;color:#1a1d23"><b>📋 Al activar, comprueba:</b>'+ck.map(function(c){return '<div>▫️ '+esc(c)+'</div>'}).join("")+'</div>':'')+
       '<div class="acc">'+(x.activado?'<button class="btn s" onclick="activar('+x.id+',false)">↩️ Deshacer</button>':ck.length?'<button class="btn" onclick="abrir(\'ck'+i+'\')">✅ Activado</button>':'<button class="btn" onclick="activar('+x.id+',true)">✅ Activado</button>')+
       '<button class="btn s" onclick="abrir(\'rep'+i+'\')">🔄 Reposición</button><button class="btn s" onclick="abrir(\'inc'+i+'\')">🔧 Incidencia</button></div>'+
       (ck.length?'<div id="ck'+i+'" hidden class="card" style="margin-top:8px;border:2px solid #b45309"><b>📋 Antes de dar por activado '+esc(x.apartamento)+'</b><div class="mut">Marca cada punto cuando lo hayas comprobado.</div>'+ck.map(function(c){return '<label style="display:flex;gap:10px;align-items:center;padding:9px 0;font-size:16px;border-bottom:1px solid #e5e7eb"><input type="checkbox" style="width:22px;height:22px;flex:none;margin:0" onchange="ckMira('+i+')"> <span>'+esc(c)+'</span></label>'}).join("")+'<div class="acc"><button class="btn" id="ckb'+i+'" disabled onclick="activar('+x.id+',true)">✅ Todo comprobado · Activado</button></div></div>':'')+
-      '<div id="rep'+i+'" hidden class="card" style="margin-top:8px"><b>🔄 ¿Qué has puesto en '+esc(x.apartamento)+'?</b><select id="rs'+i+'"><option value="">Elige…</option>'+REPO.map(function(r){return '<option value="'+r[0]+'|'+r[1]+'">'+r[0]+' (unos '+r[1]+' €)</option>'}).join("")+'</select><input id="ro'+i+'" placeholder="Otro objeto…"><input id="rp'+i+'" inputmode="decimal" placeholder="Precio si es otro objeto"><label>📷 Foto (opcional)</label><input type="file" accept="image/*" id="rf'+i+'"><div class="acc"><button class="btn" onclick="reponer('+i+',\''+esc(x.apartamento)+'\')">Apuntar</button></div></div>'+
+      '<div id="rep'+i+'" hidden class="card" style="margin-top:8px"><b>🔄 ¿Qué has puesto en '+esc(x.apartamento)+'?</b><select id="rs'+i+'"><option value="">Elige…</option>'+REPO.map(function(r){return '<option value="'+esc(r[0])+'">'+esc(r[0])+' · '+repoEur(r[1])+'</option>'}).join("")+'</select><input id="ro'+i+'" placeholder="Si es otra cosa, escríbela aquí">'+cantHtml("rc"+i)+'<div id="rd'+i+'" hidden></div><div class="mut">El precio lo pone el programa. Si no está en la lista, queda apuntado sin precio y se le pone después.</div><label>📷 Foto (opcional)</label><input type="file" accept="image/*" id="rf'+i+'"><div class="acc"><button class="btn" onclick="reponer('+i+',\''+esc(x.apartamento)+'\')">Apuntar</button></div></div>'+
       '<div id="inc'+i+'" hidden class="card" style="margin-top:8px"><b>🔧 Incidencia en '+esc(x.apartamento)+'</b><textarea id="id'+i+'" rows="3" placeholder="¿Qué está roto o no funciona?"></textarea><label>📷 Fotos</label><input type="file" accept="image/*" multiple id="if'+i+'"><div class="acc"><button class="btn s" onclick="incidencia('+i+',\''+esc(x.apartamento)+'\',false)">Enviar a mantenimiento (puede esperar)</button><button class="btn" style="background:#b91c1c;color:#fff" onclick="incidencia('+i+',\''+esc(x.apartamento)+'\',true)">🔴 URGENTE · avisar a mantenimiento ya</button></div></div>'+
     '</div>';
   });
@@ -743,7 +759,7 @@ async function cargarActivar(callado){
       h+='<div class="card se" style="'+(x.limpio?'border-left:5px solid var(--ok)':'border-left:5px solid var(--warn)')+'"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><b style="font-size:17px">'+esc(x.apartamento)+'</b><span class="tag '+(x.limpio?'s-limpio':'s-limpiando')+'">'+(x.limpio?'✅ Piso listo · '+esc(hora(x.limpio)):'⏳ Limpieza sin terminar')+'</span></div>'+
         '<div class="mut">'+(x.hora_entrada?'🕐 Entran a las '+esc(x.hora_entrada):'🕐 Hora de entrada sin confirmar')+' · '+(x.limpio?'ya se puede dar la entrada':'todavía no se puede dar la entrada')+'</div>'+
         ((x.peticiones&&x.peticiones.length)?'<div>📝 '+esc([].concat(x.peticiones).map(function(p){return typeof p==="string"?p:(p.texto||p.nombre||JSON.stringify(p))}).join(" · "))+'</div>':'')+
-        (x.reposiciones.length?'<div class="mut">🔄 Puesto hoy: '+x.reposiciones.map(function(r){return esc(r.objeto)+' ('+r.precio+' €)'}).join(", ")+'</div>':'')+
+        (x.reposiciones.length?'<div class="mut">🔄 Puesto hoy: '+x.reposiciones.map(function(r){return esc(r.objeto)+' ('+(+r.precio>0?repoEur(r.precio):'sin precio todavía')+')'}).join(", ")+'</div>':'')+
         (x.partes.length?'<div class="mut">🔧 Partes abiertos: '+x.partes.map(function(p){return (p.urgente?'🔴 ':'')+esc(p.descripcion)}).join(" · ")+'</div>':'')+
       '</div>';
     });
@@ -770,10 +786,20 @@ async function ronda(accion,b){
 function abrir(id){var e=document.getElementById(id);e.hidden=!e.hidden}
 function ckMira(i){var b=document.getElementById("ck"+i);document.getElementById("ckb"+i).disabled=![].every.call(b.querySelectorAll("input[type=checkbox]"),function(c){return c.checked})}
 async function activar(id,si){try{await rpc("rec_activado",{p_id:id,p_si:si});ACT_N=Math.max(0,ACT_N+(si?-1:1));neonRec();cargarActivar()}catch(e){alert2(document.getElementById("act"),msgErr(e))}}
-async function reponer(i,apt){var s=document.getElementById("rs"+i).value,o=document.getElementById("ro"+i).value.trim(),obj,pr;
-  if(s){obj=s.split("|")[0];pr=+s.split("|")[1]}else if(o){obj=o;pr=parseFloat((document.getElementById("rp"+i).value||"0").replace(",","."))||0}else{alert2(document.getElementById("rep"+i),"Elige o escribe el objeto");return}
-  var f=document.getElementById("rf"+i).files[0];
-  try{await rpc("reposicion_v2",{p_apartamento:apt,p_objeto:obj,p_precio:pr,p_pendiente:false,p_foto_roto:null,p_foto_nuevo:f?await reducir(f):null});cargarActivar()}catch(e){alert2(document.getElementById("rep"+i),msgErr(e))}}
+async function reponer(i,apt){var box=document.getElementById("rep"+i),se=document.getElementById("rs"+i),oe=document.getElementById("ro"+i),s=se.value,o=oe.value.trim(),obj,n=cantDe("rc"+i);
+  if(box.dataset.busy)return;
+  if(s)obj=s;else if(o)obj=o;else{alert2(box,"Elige o escribe el objeto");return}
+  box.dataset.busy="1";
+  try{
+    if(!s){if(n>1&&/^\d/.test(o)){alert2(box,"Quita el número del texto: la cantidad se pone con + y −");return}
+      var du=await repoDuda(o);if(du){pintaDuda("rd"+i,"ro"+i,du,function(){reponer(i,apt)});return}}
+    if(n>1)obj=n+" × "+obj;
+    var f=document.getElementById("rf"+i).files[0];
+    await rpc("reposicion_v2",{p_apartamento:apt,p_objeto:obj,p_precio:0,p_pendiente:false,p_foto_roto:null,p_foto_nuevo:f?await reducir(f):null});
+    se.value="";oe.value="";var ce=document.getElementById("rc"+i);if(ce)ce.value=1;
+    alertar("🔄 Apuntado: "+obj+" · "+apt);cargarActivar()}
+  catch(e){alert2(box,msgErr(e))}
+  finally{delete box.dataset.busy}}
 async function incidencia(i,apt,urg){var d=document.getElementById("id"+i).value.trim(),fs=[].slice.call(document.getElementById("if"+i).files);var box=document.getElementById("inc"+i);
   if(!d){alert2(box,"Escribe qué pasa");return}
   try{var pid=+box.dataset.pid||0;if(!pid){pid=await rpc("incidencia_v2",{p_apartamento:apt,p_descripcion:d,p_urgente:urg});box.dataset.pid=pid}
@@ -888,7 +914,7 @@ function pintarCtl(){
     (M.mantenimiento.length?M.mantenimiento.map(function(x){return ctlLi(esc(x.nombre)+'<div class="mut">'+x.dias+' días'+(x.dias_sin_cerrar?' · ⚠️ '+x.dias_sin_cerrar+' sin cerrar':'')+'</div>',ctlH(x.minutos)+' · '+ctlEur(x.euros))}).join(""):'<div class="mut">Nada este mes.</div>')+'</div>';
   h+='<div class="card"><b>🧾 Partes terminados</b>'+(M.partes.length?M.partes.map(function(x){return ctlLi(esc(x.nombre)+'<div class="mut">'+x.trabajos+' trabajos · '+ctlH(x.minutos)+' · mano de obra '+ctlEur(x.mano_obra)+' · materiales '+ctlEur(x.materiales)+'</div>',ctlEur(x.total))}).join(""):'<div class="mut">Ninguno este mes.</div>')+
     (M.cargos.length?'<details id="ctlCar"'+op("ctlCar")+' style="margin-top:8px"><summary>A cobrar a propietarios, por piso ('+M.cargos.length+')</summary>'+M.cargos.map(function(x){return ctlLi(esc(x.apartamento||"Sin piso")+' <span class="mut">· '+x.trabajos+'</span>',ctlEur(x.total))}).join("")+'</details>':'')+'</div>';
-  h+='<div class="card"><b>🔄 Reposiciones</b> · '+M.reposiciones.length+' · '+ctlEur(M.reposiciones_total)+(M.reposiciones.length?M.reposiciones.map(function(x){return ctlLi(esc(x.apartamento||"")+' · '+esc(x.objeto||"")+'<div class="mut">'+esc(x.persona||"")+' · '+esc(fmt(x.creado))+(x.liquidado?' · liquidado':'')+'</div>',ctlEur(x.precio))}).join(""):'<div class="mut">Ninguna apuntada este mes.</div>')+'</div>';
+  h+='<div class="card"><b>🔄 Reposiciones</b> · '+M.reposiciones.length+' · '+ctlEur(M.reposiciones_total)+(M.reposiciones.length?M.reposiciones.map(function(x){return ctlLi(esc(x.apartamento||"")+' · '+esc(x.objeto||"")+'<div class="mut">'+esc(x.persona||"")+' · '+esc(fmt(x.creado))+(x.liquidado?' · liquidado':'')+(x.falta_precio?' · ⚠️ falta precio: '+esc(x.falta_precio):'')+(x.duda?' · ⚠️ por confirmar cuál es':'')+'</div>',ctlEur(x.precio))}).join(""):'<div class="mut">Ninguna apuntada este mes.</div>')+'</div>';
   h+='<div class="card"><b>📦 Material pedido</b> · '+M.material.length+(M.material.length?M.material.map(function(x){return ctlLi(esc(x.texto||"")+'<div class="mut">'+esc(x.persona||"")+' · '+esc(fmt(x.creado))+'</div>',x.comprado?"comprado":"sin comprar",!x.comprado)}).join(""):'<div class="mut">Nada apuntado este mes.</div>')+'</div>';
   h+='<div class="card"><b>⚠️ Daños de clientes</b> · '+M.danos.length+(M.danos.length?M.danos.map(function(x){return ctlLi(esc(x.apartamento||"")+'<div class="mut">'+esc(x.descripcion||"")+' · '+esc(x.persona||"")+'</div>',x.atendido?"atendido":"pendiente",!x.atendido)}).join(""):'<div class="mut">Ninguno este mes.</div>')+'</div>';
   box.innerHTML=h;
