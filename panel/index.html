@@ -93,10 +93,11 @@ a{color:var(--lav)}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-08-panel2";
-var TABS=[["hoy","Hoy"],["dias","Días"],["rec","Recepción"],["mant","Mant."],["res","Reservas"],["adm","Admin"],["pagos","Pagos"],["mail","Emails"],["ag","Agenda"]];
+var APPV="2026-12-08-equipo";
+var TABS=[["hoy","Hoy"],["dias","Días"],["rec","Recepción"],["mant","Mant."],["res","Reservas"],["adm","Admin"],["eq","Equipo"],["pagos","Pagos"],["mail","Emails"],["ag","Agenda"]];
 var D=null,TAB="hoy",OPEN={},DRAFT={},BUSY=false,FALLO=null,ULT=0;
 var ADM={piso:"",gen:null,dat:null,carga:false};
+var EQ={dat:null,carga:false,ts:0};
 var DS=["dom","lun","mar","mié","jue","vie","sáb"],MS=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 try{var t0=sessionStorage.getItem("panel_tab");if(t0&&TABS.some(function(t){return t[0]===t0}))TAB=t0}catch(e){}
 function $(i){return document.getElementById(i)}
@@ -218,6 +219,27 @@ function vAdm(){
     return det("ap"+P.piso+m.mes,"<b>"+fmes(m.mes)+"</b>"+(P.externo?"":" <span class='m'>"+m.reservas+" reservas</span>")+"<span style='float:right' class='b'>"+sum+"</span>",b)}).join("")||vac("Sin datos."));
   return h+'<div class="m" style="padding:0 4px">'+(P.externo?"Sin factura. Cobro por WhatsApp cada mes, transferencia a BBVA.":"Son los importes de ICNEA. La liquidación, la transferencia y la factura de este piso todavía no están conectadas.")+"</div>"}
 
+/* Equipo: horas, precio por hora, lo ganado y la nómina de cada uno, mes a mes */
+function hrs(n){return String(Math.round((+n||0)*10)/10).replace(".",",")+" h"}
+function nmVal(k,p){return DRAFT[k]!=null?DRAFT[k]:(p.nomina!=null?String(p.nomina).replace(".",","):"")}
+function persona(m,p){
+  var k="nm"+m.mes+p.id,rec=p.rol==="recepcion",b="";
+  if(rec)b+='<div class="m">Recepción no ficha en la app: no hay horas contadas.</div>';
+  else{b+=kv("Horas",hrs(p.horas))+kv("Precio por hora",eur(p.precio))+kv("Ganado","<b>"+eur(p.euros)+"</b>")+kv(p.rol==="mantenimiento"?"Días":"Días con reloj",p.dias||0)+(p.pisos!=null?kv("Pisos hechos",p.pisos):"");
+    if(p.sin_cerrar)b+='<div style="margin-top:6px"><span class="tag mal">'+pl(p.sin_cerrar,"día sin cerrar","días sin cerrar")+" · pueden faltar horas</span></div>"}
+  if(p.nomina!=null)b+=kv("En nómina",eur(p.nomina))+(p.resto!=null?kv("Resto","<b>"+eur(p.resto)+"</b>"):"");
+  b+='<div class="f2"><input class="fi" inputmode="decimal" data-d="'+k+'" placeholder="Nómina del mes, en €" value="'+esc(nmVal(k,p))+'"><button class="btn" data-nm="'+esc(p.id)+'" data-mes="'+m.mes+'" style="flex:0 0 auto">Guardar</button></div>';
+  return det("eq"+m.mes+p.id,"<b>"+esc(p.nombre)+"</b> <span class='m'>"+(rec?"recepción":hrs(p.horas)+(p.rol==="mantenimiento"?" · mant.":""))+"</span>"+(p.sin_cerrar?" <span class='tag mal'>!</span>":"")+"<span style='float:right' class='b'>"+(rec?(p.nomina!=null?eur(p.nomina):"—"):eur(p.euros))+"</span>",b)}
+function mesEq(m,act){
+  var t='<div class="tiles"><div class="tile"><span class="m">Horas</span><b>'+hrs(m.horas)+'</b></div><div class="tile"><span class="m">Ganado</span><b>'+eur(m.euros)+"</b></div>"+
+    (m.nomina!=null?'<div class="tile"><span class="m">En nómina</span><b>'+eur(m.nomina)+"</b></div>":"")+(m.resto!=null?'<div class="tile"><span class="m">Resto</span><b>'+eur(m.resto)+"</b></div>":"")+"</div>";
+  return card(fmes(m.mes)+(act&&m.hasta?" · hasta el "+dt(m.hasta).getDate():""),t+'<div style="margin-top:8px">'+m.personas.map(function(p){return persona(m,p)}).join("")+"</div>")}
+function vEq(){
+  var E=EQ.dat;if(!E){if(!EQ.carga)cargaEq();return card("Equipo",vac("Cargando…"))}
+  var ms=(E.meses||[]).filter(function(m){return m.personas&&m.personas.length});
+  return (ms.map(function(m){return mesEq(m,m.mes===E.mes_actual)}).join("")||card("Equipo",vac("Sin datos.")))+
+    '<div class="m" style="padding:0 4px">Horas del reloj de cada uno. Ganado = horas × precio por hora. Si apuntas la nómina, sale el resto.</div>'}
+
 function pend(p){
   var bt=p.tipo==="decision"?'<button class="btn ok" data-pe="'+p.id+'" data-ac="si">Sí</button><button class="btn no" data-pe="'+p.id+'" data-ac="no">No</button>':
     '<button class="btn ok" data-pe="'+p.id+'" data-ac="'+(p.tipo==="info"||p.tipo==="aviso"?"visto":"hecho")+'">'+({pago:"Pagado",cobro:"Cobrado",email:"Hecho"}[p.tipo]||"Visto")+"</button>";
@@ -227,7 +249,7 @@ function vPagos(){
   var pg=(D.pendientes||[]).filter(function(p){return p.tipo==="pago"}),cb=(D.pendientes||[]).filter(function(p){return p.tipo==="cobro"}),t=0;pg.forEach(function(p){t+=+p.importe||0});
   return card("Pendiente de pago"+(pg.length?" · "+eur(t):""),pg.map(pend).join("")||vac("Nada pendiente de pago."),pg.some(function(p){return p.urgente||(p.vence&&p.vence<=D.fecha)})?"rojo":"")+
     card("Pendiente de cobro",cb.map(pend).join("")||vac("Nada pendiente de cobro."))+
-    '<div class="m" style="padding:0 4px">Aquí te los deja Claude cuando llega una factura o falta un cobro.</div>'}
+    '<div class="m" style="padding:0 4px">Salen de las facturas y avisos de pago que llegan por correo. Toca «Pagado» cuando lo hagas.</div>'}
 
 var CAT={booking_cliente:"Clientes (Booking)",booking_aviso:"Avisos de Booking",icnea:"Avisos de ICNEA",otros:"Otros"};
 function vMail(){
@@ -247,7 +269,7 @@ function vAg(){
     '<div style="margin-top:8px">'+(ag.map(function(a){return '<div class="row" style="justify-content:flex-start"><button class="chk'+(a.hecho?" on":"")+'" data-ag="'+a.id+'" data-si="'+(a.hecho?0:1)+'" aria-label="Hecho"></button><span class="'+(a.hecho?"tach":"")+'">'+esc(a.texto)+(a.fecha?' <span class="m">· '+(a.fecha===D.fecha?"hoy":fd(a.fecha))+(a.hora?" "+esc(a.hora):"")+"</span>":"")+"</span></div>"}).join("")||vac("Nada apuntado."))+"</div>");
   return h}
 
-var VISTAS={hoy:vHoy,dias:vDias,rec:vRec,mant:vMant,res:vRes,adm:vAdm,pagos:vPagos,mail:vMail,ag:vAg};
+var VISTAS={hoy:vHoy,dias:vDias,rec:vRec,mant:vMant,res:vRes,adm:vAdm,eq:vEq,pagos:vPagos,mail:vMail,ag:vAg};
 function pintaNav(){var p=puntos();$("nav").innerHTML=TABS.map(function(t){return '<button type="button" data-t="'+t[0]+'"'+(TAB===t[0]?' class="on"':"")+">"+t[1]+(p[t[0]]?"<i></i>":"")+"</button>"}).join("");
   var on=$("nav").querySelector(".on");if(on&&on.scrollIntoView)try{on.scrollIntoView({block:"nearest",inline:"center"})}catch(e){}}
 function pinta(){
@@ -255,7 +277,7 @@ function pinta(){
   if(!D)return;
   var d=dt(D.fecha);$("hola").textContent="Hola, Chio";$("sub").textContent=DS[d.getDay()]+" "+d.getDate()+" de "+MS[d.getMonth()];$("rf").textContent="↻ "+D.ahora;
   pintaNav();$("main").innerHTML=VISTAS[TAB]();}
-function ir(t){TAB=t;try{sessionStorage.setItem("panel_tab",t)}catch(e){}pinta();window.scrollTo(0,0)}
+function ir(t){TAB=t;try{sessionStorage.setItem("panel_tab",t)}catch(e){}if(t==="eq"&&EQ.dat&&Date.now()-EQ.ts>60000)cargaEq();pinta();window.scrollTo(0,0)}
 function escribiendo(){var a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
 
 async function carga(silencio){
@@ -266,6 +288,19 @@ async function carga(silencio){
 async function cargaAdm(p){
   ADM.carga=true;try{var j=await rpc("chio_admin",p?{p_apartamento:p}:{});if(p){if(ADM.piso===p)ADM.dat=j}else ADM.gen=j}catch(e){toast("No se ha podido cargar")}
   ADM.carga=false;if(TAB==="adm"&&!escribiendo())pinta()}
+async function cargaEq(){
+  EQ.carga=true;try{EQ.dat=await rpc("chio_equipo",{});EQ.ts=Date.now()}catch(e){toast("No se ha podido cargar")}
+  EQ.carga=false;if(TAB==="eq"&&!escribiendo())pinta()}
+function numEs(v){v=String(v||"").replace(/[\s€]/g,"");if(v.indexOf(",")>=0)v=v.replace(/\./g,"").replace(",",".");return v===""?null:(/^\d+(\.\d+)?$/.test(v)?+v:NaN)}
+async function nomina(id,mes,btn){
+  var k="nm"+mes+id,n=numEs(DRAFT[k]!=null?DRAFT[k]:"x"),tenia=false;((EQ.dat&&EQ.dat.meses)||[]).forEach(function(m){if(m.mes===mes)m.personas.forEach(function(p){if(p.id===id&&p.nomina!=null)tenia=true})});
+  if(DRAFT[k]==null){toast(tenia?"Ya está guardada":"Escribe el importe");return}
+  if(n!==null&&isNaN(n)){toast("Escribe solo el número, por ejemplo 1200,50");return}
+  if(n===null&&!tenia){toast("Escribe el importe");return}
+  if(BUSY)return;BUSY=true;btn.disabled=true;var ok=false;
+  try{var r=await rpc("chio_nomina",{p_persona:id,p_mes:mes,p_importe:n});ok=!!(r&&r.ok);toast(ok?(n===null?"Nómina quitada":"Nómina guardada"):"No se ha podido guardar")}
+  catch(e){toast(e.codigo==="sin_conexion"?"Sin conexión: no se ha guardado":"No se ha podido guardar")}
+  BUSY=false;btn.disabled=false;if(ok){delete DRAFT[k];await cargaEq();pinta()}}
 async function hacer(que,p,okTxt,btn){
   if(BUSY)return false;BUSY=true;if(btn)btn.disabled=true;var ok=false;
   try{var r=await rpc("chio_hacer",{p_que:que,p:p||{}});ok=!!(r&&r.ok);if(ok){if(okTxt)toast(okTxt)}else toast(r&&r.motivo==="vacio"?"Escribe algo primero":"No se ha podido guardar")}
@@ -280,9 +315,10 @@ document.addEventListener("click",async function(e){
   if(ds.cl!=null){b.classList.toggle("ab");return}
   if(ds.ir){ir(ds.ir);return}
   if(ds.t){ir(ds.t);return}
-  if(b.id==="rf"){b.textContent="↻ …";await carga();if(TAB==="adm"){cargaAdm("");if(ADM.piso)cargaAdm(ADM.piso)}return}
+  if(b.id==="rf"){b.textContent="↻ …";await carga();if(TAB==="adm"){cargaAdm("");if(ADM.piso)cargaAdm(ADM.piso)}if(TAB==="eq")cargaEq();return}
   if(ds.pe){var k="pe"+ds.pe,tx=dv(k);if(await hacer("pendiente",{id:+ds.pe,accion:ds.ac,texto:tx},"Guardado",b))delete DRAFT[k];return}
   if(ds.nt){var k2="nt"+ds.nt;if(await hacer("nota_hecha",{id:+ds.nt,texto:dv(k2)},"Hecho",b))delete DRAFT[k2];return}
+  if(ds.nm){nomina(ds.nm,ds.mes,b);return}
   if(ds.mv){hacer("email_visto",{id:+ds.mv},"Marcado como visto",b);return}
   if(ds.mc){hacer("email_claude",{id:+ds.mc},"Se lo he pasado a Claude",b);return}
   if(ds.ag){hacer("agenda_hecha",{id:+ds.ag,si:ds.si==="1"},"",b);return}
