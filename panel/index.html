@@ -115,7 +115,7 @@ a{color:var(--lav)}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-08-pastel";
+var APPV="2026-12-08-fuerte";
 var TABS=[["hoy","Hoy"],["cl","Claude"],["dias","Días"],["rec","Recepción"],["mant","Mant."],["res","Reservas"],["adm","Admin"],["eq","Equipo"],["pagos","Pagos"],["mail","Emails"],["ag","Agenda"]];
 var D=null,TAB="hoy",OPEN={},DRAFT={},BUSY=false,FALLO=null,ULT=0;
 var ADM={piso:"g:todo",gen:null,dat:null,grp:null,carga:false,fallo:0};
@@ -145,43 +145,44 @@ function puede(o){return !o.carga&&!(o.fallo&&Date.now()-o.fallo<15000)}
 function ahoraV(){var m=mins(D.ahora);if(m==null)return D.ahora;m=Math.min(1439,m+Math.floor((Date.now()-ULT)/60000));return ("0"+Math.floor(m/60)).slice(-2)+":"+("0"+m%60).slice(-2)}
 function agYa(a){if(!a.fecha||!D)return false;var f=String(a.fecha).slice(0,10);if(f!==D.fecha)return f<D.fecha;return (a.hora||"09:00")<=ahoraV()}
 
-/* Alarma dentro de la app: cada cosa importante nueva suena UNA vez (agenda a su hora, aviso urgente o decisión de Claude);
-   un mensaje normal de Claude, un toque suave. Con la app cerrada no puede sonar ella: para eso está el aviso del móvil. */
+/* Alarma dentro de la app (Chio 08/12: «solo cuando sean las cosas importantes; un aviso fuerte; ya está»):
+   suena UNA vez por cada cosa y solo con su agenda a su hora y con lo URGENTE (algo súper importante o que está pasando).
+   Lo demás no suena: se ve con su punto. Con la app cerrada no puede sonar ella: para eso está el aviso del móvil. */
 var AL={ctx:null,mudo:false,v:null,semilla:false,cola:[],rep:null,pend:null,h:""};
 try{AL.mudo=localStorage.getItem("panel_mudo")==="1"}catch(e){}
 function alV(){if(AL.v)return AL.v;var o=null;try{o=JSON.parse(localStorage.getItem("panel_sonado")||"null")}catch(e){}AL.semilla=!o||typeof o!=="object";AL.v=AL.semilla?{}:o;return AL.v}
 function alG(){var v=AL.v,lim=Date.now()-5184e6;Object.keys(v).forEach(function(k){if(v[k]<lim)delete v[k]});try{localStorage.setItem("panel_sonado",JSON.stringify(v))}catch(e){}}
 function alCtx(){try{if(!AL.ctx){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AL.ctx=new C()}return AL.ctx}catch(e){return null}}
 function alNota(c,f,t,dur,vol){var o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+dur+0.05)}
-function suena(fuerte){
+function suena(){
   if(AL.mudo)return false;var c=alCtx();
-  if(!c||c.state!=="running"){AL.pend=!!fuerte||AL.pend===true;return false}
+  if(!c||c.state!=="running"){AL.pend=true;return false}
   var t=c.currentTime+0.05;
-  if(fuerte)[880,1175,880,1175,880,1175].forEach(function(f,i){alNota(c,f,t+i*0.24,0.22,0.5)});else{alNota(c,988,t,0.25,0.3);alNota(c,1319,t+0.2,0.45,0.3)}
-  try{if(navigator.vibrate)navigator.vibrate(fuerte?[300,150,300,150,300]:[120])}catch(e){}
+  [880,1175,880,1175,880,1175].forEach(function(f,i){alNota(c,f,t+i*0.24,0.22,0.5)});
+  try{if(navigator.vibrate)navigator.vibrate([300,150,300,150,300])}catch(e){}
   return true}
 /* El móvil solo deja sonar después del primer toque en la pantalla: al tocar, suena lo que estuviera esperando */
-function alToca(){var c=alCtx();if(!c||c.state==="running")return;try{c.resume().then(function(){setTimeout(function(){if(AL.pend==null)return;var f=AL.pend;AL.pend=null;if(!f||AL.cola.length)suena(f)},350)})}catch(e){}}
+function alToca(){var c=alCtx();if(!c||c.state==="running")return;try{c.resume().then(function(){setTimeout(function(){if(AL.pend==null)return;AL.pend=null;if(AL.cola.length)suena()},350)})}catch(e){}}
 ["pointerdown","touchend","click","keydown"].forEach(function(ev){document.addEventListener(ev,alToca,{passive:true,capture:true})});
 function pintaBell(){var b=$("bell");if(b){b.textContent=AL.mudo?"🔕":"🔔";b.setAttribute("aria-pressed",AL.mudo?"false":"true")}}
 function pintaAl(){var e=$("alarma"),h="";
   if(AL.cola.length)h='<div class="alc" role="alertdialog" aria-label="Alarma"><h2>🔔 Alarma</h2>'+AL.cola.map(function(x,i){return '<div class="row"><span class="clamp">'+esc(x.t)+'</span>'+(x.ag?'<button class="btn ok" type="button" data-alh="'+x.ag+'">Hecho</button>':'<button class="btn s" type="button" data-alv="'+i+'">Ver</button>')+"</div>"}).join("")+'<div class="acc"><button class="btn" type="button" data-alx="1">Vale</button></div></div>';
   if(h===AL.h)return;AL.h=h;e.innerHTML=h;e.hidden=!h}
-function alRep(){clearInterval(AL.rep);var n=0;AL.rep=setInterval(function(){if(!AL.cola.length||++n>8){clearInterval(AL.rep);AL.rep=null;return}if(!document.hidden)suena(true)},5000)}
+function alRep(){clearInterval(AL.rep);var n=0;AL.rep=setInterval(function(){if(!AL.cola.length||++n>8){clearInterval(AL.rep);AL.rep=null;return}if(!document.hidden)suena()},5000)}
 function alCalla(){AL.cola=[];AL.pend=null;clearInterval(AL.rep);AL.rep=null;try{if(navigator.vibrate)navigator.vibrate(0)}catch(e){}pintaAl()}
 function alarmas(){
   if(!D||(!CH.dat&&!CH.fallo))return;
-  var v=alV(),nu=[],su=false,ya=Date.now(),cam=false;
-  function mira(k,x,f){if(v[k])return;v[k]=ya;cam=true;if(AL.semilla)return;if(f)nu.push(x);else su=true}
-  (D.agenda||[]).forEach(function(a){if(!a.hecho&&agYa(a))mira("ag"+a.id,{t:"⏰ "+a.texto,ag:a.id},true)});
-  (D.pendientes||[]).forEach(function(p){if(p.urgente||p.tipo==="decision")mira("pe"+p.id,{t:(p.tipo==="decision"?"Decisión: ":p.tipo==="pago"?"Pago: ":"")+p.titulo,tab:p.tipo==="pago"||p.tipo==="cobro"?"pagos":p.tipo==="email"?"mail":"ag"},true)});
-  ((CH.dat&&CH.dat.mensajes)||[]).forEach(function(x){if(x.de!=="claude"||!x.nuevo)return;
-    if(x.pend){if(x.pend.abierto&&(x.urgente||x.pend.tipo==="decision"))mira("pe"+x.pend.id,{t:"Claude: "+x.texto,tab:"cl"},true);else mira("ch"+x.id,null,false)}
-    else mira("ch"+x.id,{t:"Claude: "+x.texto,tab:"cl"},!!x.urgente)});
+  var v=alV(),nu=[],ya=Date.now(),cam=false;
+  function mira(k,x){if(v[k])return;v[k]=ya;cam=true;if(!AL.semilla)nu.push(x)}
+  (D.agenda||[]).forEach(function(a){if(!a.hecho&&agYa(a))mira("ag"+a.id,{t:"⏰ "+a.texto,ag:a.id})});
+  (D.pendientes||[]).forEach(function(p){if(p.urgente)mira("pe"+p.id,{t:(p.tipo==="decision"?"Decisión: ":p.tipo==="pago"?"Pago: ":"")+p.titulo,tab:p.tipo==="pago"||p.tipo==="cobro"?"pagos":p.tipo==="email"?"mail":"ag"})});
+  ((CH.dat&&CH.dat.mensajes)||[]).forEach(function(x){if(x.de!=="claude"||!x.nuevo||!x.urgente)return;
+    if(x.pend){if(x.pend.abierto)mira("pe"+x.pend.id,{t:"Claude: "+x.texto,tab:"cl"})}
+    else mira("ch"+x.id,{t:"Claude: "+x.texto,tab:"cl"})});
   AL.cola=AL.cola.filter(function(x){return !x.ag||(D.agenda||[]).some(function(a){return a.id===x.ag&&!a.hecho})});
   AL.semilla=false;if(cam)alG();
-  if(nu.length){AL.cola=AL.cola.concat(nu);pintaAl();suena(true);alRep();if(!escribiendo())pinta()}
-  else{pintaAl();if(su){suena(false);if(TAB!=="cl")toast("Claude te ha escrito")}}}
+  if(nu.length){AL.cola=AL.cola.concat(nu);pintaAl();suena();alRep();if(!escribiendo())pinta()}
+  else pintaAl()}
 
 /* Lo importante: lo que está en rojo o espera una decisión suya */
 function importante(){
@@ -365,7 +366,7 @@ function vCl(){
       var yo=x.de==="chio",p=x.pend,bt="";
       if(p&&p.abierto)bt=(p.tipo==="decision"?'<input class="fi" style="margin-top:8px" data-d="pe'+p.id+'" placeholder="Añadir algo (opcional)" value="'+esc(dv("pe"+p.id))+'">':"")+'<div class="acc">'+(p.tipo==="decision"?'<button class="btn ok" data-pe="'+p.id+'" data-ac="si">Sí</button><button class="btn no" data-pe="'+p.id+'" data-ac="no">No</button>':'<button class="btn ok" data-pe="'+p.id+'" data-ac="visto">Visto</button>')+"</div>";
       return '<div class="bub'+(yo?" yo":"")+(x.nuevo?" nv":"")+'" data-m="'+x.id+'">'+(x.urgente&&!yo?"🔴 ":"")+esc(x.texto)+bt+'<span class="m">'+(yo?"Tú":"Claude")+" · "+fts(x.ts)+(yo&&x.visto!=null?(x.visto?" · visto":" · esperando"):"")+(p&&p.abierto&&p.tipo==="decision"?" · espera tu decisión":"")+"</span></div>"}).join("")||vac("Todavía no hay mensajes."))+
-    '<div class="m" style="padding:0 4px">Lo último, arriba. Claude contesta cuando pasa por sus tareas; lo importante te suena aquí y en el móvil.</div>'}
+    '<div class="m" style="padding:0 4px">Lo último, arriba. Claude contesta cuando pasa por sus tareas. Solo te suena lo muy importante, aquí y en el móvil.</div>'}
 
 var VISTAS={hoy:vHoy,cl:vCl,dias:vDias,rec:vRec,mant:vMant,res:vRes,adm:vAdm,eq:vEq,pagos:vPagos,mail:vMail,ag:vAg};
 function pintaNav(){var p=puntos();$("nav").innerHTML=TABS.map(function(t){return '<button type="button" data-t="'+t[0]+'"'+(TAB===t[0]?' class="on"':"")+">"+t[1]+(p[t[0]]?"<i></i>":"")+"</button>"}).join("");
@@ -428,7 +429,7 @@ document.addEventListener("click",async function(e){
   if(ds.alh){var ida=+ds.alh;AL.cola=AL.cola.filter(function(x){return x.ag!==ida});if(AL.cola.length)pintaAl();else alCalla();hacer("agenda_hecha",{id:ida,si:true},"Hecho");return}
   if(b.id==="bell"){AL.mudo=!AL.mudo;try{localStorage.setItem("panel_mudo",AL.mudo?"1":"0")}catch(e){}pintaBell();
     if(AL.mudo){AL.pend=null;toast("Sonido apagado: la alarma solo se verá")}
-    else{toast("Sonido encendido: así suena la alarma");AL.pend=null;var cx=alCtx();if(cx&&cx.state!=="running"){try{cx.resume().then(function(){suena(true)})}catch(e){}}else suena(true)}
+    else{toast("Sonido encendido: así suena la alarma");AL.pend=null;var cx=alCtx();if(cx&&cx.state!=="running"){try{cx.resume().then(function(){suena()})}catch(e){}}else suena()}
     return}
   if(ds.ir){ir(ds.ir);return}
   if(ds.t){ir(ds.t);return}
