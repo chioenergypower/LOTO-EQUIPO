@@ -177,7 +177,7 @@ nav button.neon{border-color:#ff2fd0;font-weight:700}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-08-termina";
+var APPV="2026-12-08-mipanel";
 /* Versión nueva: la app NO se recarga mientras haya algo abierto o a medio escribir (el chat, unas instrucciones, un formulario).
    Espera a que esté libre; mientras, sale un aviso arriba para actualizar a mano. */
 var VNUEVA="", ULT_TOQUE=0, ULT_CARGA=0, SIN_CON=false, VOLV=false;
@@ -282,6 +282,7 @@ function subTxt(){
   var min=Math.floor((Date.now()-ULT_CARGA)/60000), hoyS=new Date().toDateString(), sy=D.ultima_sync?new Date(D.ultima_sync):null;
   var est=SIN_CON?"⚠️ Sin conexión · datos de las "+hora(ULT_CARGA):min>=3?"⚠️ Sin actualizar desde las "+hora(ULT_CARGA)+" · desliza hacia abajo":"Actualizado "+hora(ULT_CARGA);
   document.getElementById("sub").textContent="Hola "+D.yo.nombre+" · "+fmt(D.fecha)+" · "+est+" · ICNEA "+(sy?(sy.toDateString()===hoyS?"":fmt(sy)+" ")+hora(sy):"—")+(sy&&Date.now()-sy>36e5?" ⚠️":"");
+  if(esChio()&&window.lotoClave&&lotoClave()){var a=document.createElement("a");a.id="mipanel";a.href="../panel/#k="+lotoClave();a.textContent="👑 Mi panel";a.style.cssText="margin-left:8px;color:inherit;font-weight:700;text-decoration:underline";document.getElementById("sub").appendChild(a)}
 }
 var CSEQ=0, AUTO=false, FIRMA="", PINT_T=0, APS_T=0, MSL_P=null;
 /* Vuelve a pintar la pestaña dejando abierto, escrito, marcado y colocado todo lo que estaba. */
