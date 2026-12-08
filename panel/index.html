@@ -115,12 +115,14 @@ a{color:var(--lav)}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-08-fuerte";
-var TABS=[["hoy","Hoy"],["cl","Claude"],["dias","Días"],["rec","Recepción"],["mant","Mant."],["res","Reservas"],["adm","Admin"],["eq","Equipo"],["pagos","Pagos"],["mail","Emails"],["ag","Agenda"]];
+var APPV="2026-12-08-hacienda";
+var TABS=[["hoy","Hoy"],["cl","Claude"],["dias","Días"],["rec","Recepción"],["mant","Mant."],["res","Reservas"],["adm","Admin"],["fac","Facturas"],["hac","Hacienda"],["eq","Equipo"],["pagos","Pagos"],["mail","Emails"],["ag","Agenda"]];
 var D=null,TAB="hoy",OPEN={},DRAFT={},BUSY=false,FALLO=null,ULT=0;
 var ADM={piso:"g:todo",gen:null,dat:null,grp:null,carga:false,fallo:0};
 var EQ={dat:null,carga:false,ts:0,fallo:0};
 var CH={dat:null,carga:false,ts:0,fallo:0};
+var FA={dat:null,carga:false,ts:0,fallo:0};
+var HA={dat:null,carga:false,ts:0,fallo:0};
 var GRU=[["todo","Toda la empresa"],["loto","Apartamentos Loto Group"],["empresa","Pisos de la empresa"],["propietarios","Pisos de propietarios"],["aparte","Blossom · Amanecer · Edén"],["avalanch","Suite Avalanch"]];
 var DS=["dom","lun","mar","mié","jue","vie","sáb"],MS=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 try{var t0=sessionStorage.getItem("panel_tab");if(t0&&TABS.some(function(t){return t[0]===t0}))TAB=t0}catch(e){}
@@ -193,6 +195,7 @@ function importante(){
   (D.agenda||[]).forEach(function(a){if(!a.hecho&&agYa(a))L.push({t:"⏰ "+a.texto,tab:"ag"})});
   (D.entradas||[]).forEach(function(e){var m=mins(e.hora);if(!e.listo&&!e.llegado&&m!=null&&ah!=null&&m-ah<=120)L.push({t:e.piso+" entra a las "+e.hora+" · "+(e.falta||"sin preparar")})});
   (D.parejas||[]).forEach(function(p){if(p.sin_nadie&&p.quedan>0)L.push({t:pl(p.quedan,"piso sin nadie","pisos sin nadie")+" hoy"});else if(p.quedan>0&&tarde(p.termina))L.push({t:p.nombres+": termina ≈"+p.termina})});
+  hacCerca().forEach(function(p){L.push({t:"Hacienda: "+p.modelo+" · "+p.empresa+(p.dias<0?" · plazo pasado":p.dias===0?" · vence hoy":p.dias===1?" · vence mañana":" · vence el "+fdm(p.hasta)),tab:"hac"})});
   var u=(D.mant.urgentes||[]).length;if(u)L.push({t:pl(u,"arreglo urgente abierto","arreglos urgentes abiertos"),tab:"mant"});
   (D.dias||[]).slice(0,7).forEach(function(d){if(d.rojo)L.push({t:fd(d.fecha)+" · "+motivo(d),tab:"dias"})});
   var av=(D.recepcion.avisos||[]).length;if(av)L.push({t:pl(av,"aviso sin atender","avisos sin atender")+" en Recepción",tab:"rec"});
@@ -200,7 +203,8 @@ function importante(){
   return L}
 function motivo(d){var m=[];if(d.estado&&d.estado!=="bien")m.push(d.estado);if(d.sin_asignar)m.push(pl(d.sin_asignar,"piso sin nadie","pisos sin nadie"));if(d.no_llegan)m.push(pl(d.no_llegan,"piso no llega","pisos no llegan"));
   if(tarde(d.acaba)&&!m.length)m.push("acaba ≈"+d.acaba);if(d.decisiones)m.push("decisión tuya");return m.join(" · ")||"revisar"}
-function puntos(){var p={};if(!D)return p;p.cl=!!(CH.dat&&CH.dat.sin_leer);
+function hacCerca(){return ((HA.dat&&HA.dat.plazos)||[]).filter(function(p){return p.estado==="pendiente"&&p.dias<=10&&(p.dias>=0||p.confirmado)})}
+function puntos(){var p={};if(!D)return p;p.cl=!!(CH.dat&&CH.dat.sin_leer);p.hac=hacCerca().length>0;
   p.dias=(D.dias||[]).slice(0,7).some(function(d){return d.rojo});p.mant=(D.mant.urgentes||[]).length>0;p.rec=(D.recepcion.avisos||[]).length>0;
   p.pagos=(D.pendientes||[]).some(function(x){return x.tipo==="pago"||x.tipo==="cobro"});p.mail=(D.pendientes||[]).some(function(x){return x.tipo==="email"});
   p.ag=(D.pendientes||[]).some(function(x){return x.tipo==="decision"||x.tipo==="aviso"||x.tipo==="info"})||(D.notas_chio||[]).length>0;return p}
@@ -368,7 +372,36 @@ function vCl(){
       return '<div class="bub'+(yo?" yo":"")+(x.nuevo?" nv":"")+'" data-m="'+x.id+'">'+(x.urgente&&!yo?"🔴 ":"")+esc(x.texto)+bt+'<span class="m">'+(yo?"Tú":"Claude")+" · "+fts(x.ts)+(yo&&x.visto!=null?(x.visto?" · visto":" · esperando"):"")+(p&&p.abierto&&p.tipo==="decision"?" · espera tu decisión":"")+"</span></div>"}).join("")||vac("Todavía no hay mensajes."))+
     '<div class="m" style="padding:0 4px">Lo último, arriba. Claude contesta cuando pasa por sus tareas. Solo te suena lo muy importante, aquí y en el móvil.</div>'}
 
-var VISTAS={hoy:vHoy,cl:vCl,dias:vDias,rec:vRec,mant:vMant,res:vRes,adm:vAdm,eq:vEq,pagos:vPagos,mail:vMail,ag:vAg};
+/* Facturas recogidas (lo que hay en las carpetas de OneDrive), por mes y empresa, y lo entregado al asesor */
+function vFac(){
+  var F=FA.dat;if(!F){if(puede(FA))cargaFa();return card("Facturas",vac(FA.fallo?"No se ha podido cargar. Toca ↻.":"Cargando…"))}
+  var ms=F.meses||[],h="";if(!ms.length)return card("Facturas",vac("Todavía no hay facturas apuntadas."));
+  ms.forEach(function(m){
+    h+=card(fmes(m.mes+"-01")+" · "+pl(m.n,"archivo","archivos"),(m.empresas||[]).map(function(e){
+      var at=' data-fa="'+esc(e.empresa)+'" data-mes="'+esc(m.mes)+'"';
+      var tg=e.entregado?(e.nuevas?'<span class="tag mal">'+pl(e.nuevas,"nueva","nuevas")+"</span>":'<span class="tag ok">entregado</span>'):'<span class="tag ojo">sin entregar</span>';
+      var body=(e.entregado?'<div class="m">Entregado al asesor el '+fts(e.entregado)+(e.nuevas?". Lo que ha entrado después va marcado con ●.":".")+"</div>":"")+
+        ((e.grupos||[]).length?'<div class="chips">'+e.grupos.map(function(g){return '<span class="tag'+(g.nueva?" mal":"")+'">'+(g.nueva?"● ":"")+esc(g.grupo)+" · "+g.n+"</span>"}).join("")+"</div>":"")+
+        '<div style="margin-top:6px">'+(e.sueltas||[]).map(function(s){return '<div class="it">'+(s.nueva?'<span style="color:var(--rose)">● </span>':"")+esc(s.nombre)+(s.dia?' <span class="m">· '+fdm(s.dia)+"</span>":"")+"</div>"}).join("")+"</div>"+
+        '<div class="acc">'+(e.entregado?(e.nuevas?'<button class="btn ok"'+at+' data-si="1">Entregado otra vez</button>':"")+'<button class="btn s"'+at+' data-si="0">Deshacer la entrega</button>':'<button class="btn ok"'+at+' data-si="1">Entregado al asesor</button>')+"</div>";
+      return det("fa"+m.mes+e.empresa,'<span style="float:right;margin-left:8px">'+tg+"</span><b>"+esc(e.empresa)+'</b> <span class="m">'+e.n+"</span>",body)}).join(""))});
+  return h+'<div class="m" style="padding:0 4px">Sale de las carpetas de OneDrive donde se guardan las facturas; se pone al día sola varias veces al día'+(F.al_dia?" (última: "+fts(F.al_dia)+")":"")+'. De momento solo nombres, sin importes.</div>'}
+
+/* Hacienda: plazos por empresa. Fechas generales; lo «por confirmar» hay que verlo con la asesora. */
+function hacTag(p){return p.estado==="presentado"?'<span class="tag ok">presentado</span>':p.estado==="no_toca"?'<span class="tag">no nos toca</span>':p.dias<0?'<span class="tag mal">plazo pasado</span>':p.dias<=10?'<span class="tag mal">'+(p.dias===0?"hoy":p.dias===1?"mañana":"en "+p.dias+" días")+"</span>":!p.confirmado?'<span class="tag ojo">por confirmar</span>':'<span class="tag lav">pendiente</span>'}
+function vHac(){
+  var H=HA.dat;if(!H){if(puede(HA))cargaHa();return card("Hacienda",vac(HA.fallo?"No se ha podido cargar. Toca ↻.":"Cargando…"))}
+  var ps=H.plazos||[],h="";if(!ps.length)return card("Hacienda",vac("No hay plazos apuntados."));
+  var pr=ps.filter(function(p){return p.estado==="pendiente"&&p.dias>=0})[0];
+  if(pr){var f=dt(pr.hasta);h+=card("Próximo plazo",'<div class="dia'+(pr.dias<=10?" r":"")+'"><div class="dd"><b>'+f.getDate()+"</b><span>"+MS[f.getMonth()].slice(0,3)+'</span></div><div style="min-width:0"><b>'+esc(pr.modelo)+"</b> · "+esc(pr.empresa)+'<div class="m">'+esc(pr.nombre)+" · "+esc(pr.periodo)+" · "+(pr.dias===0?"vence hoy":pr.dias===1?"vence mañana":"quedan "+pr.dias+" días")+"</div></div></div>")}
+  var gm={},om=[];ps.forEach(function(p){var k=String(p.hasta).slice(0,7);if(!gm[k]){gm[k]=[];om.push(k)}gm[k].push(p)});
+  om.forEach(function(k){h+=card(fmes(k+"-01"),gm[k].map(function(p){
+    var at=' data-hc="'+p.id+'"',bt=p.estado==="pendiente"?'<button class="btn ok"'+at+' data-q="presentado">Presentado</button>'+(p.confirmado?"":'<button class="btn"'+at+' data-q="confirmar">Sí nos toca</button>')+'<button class="btn s"'+at+' data-q="no_toca">No nos toca</button>':'<button class="btn s"'+at+' data-q="pendiente">Deshacer</button>';
+    return det("hac"+p.id,'<span style="float:right;margin-left:8px">'+hacTag(p)+"</span><b>"+fdm(p.hasta)+"</b> "+esc(p.modelo)+' <span class="m">'+esc(p.empresa)+"</span>",
+      "<div>"+esc(p.nombre)+' <span class="m">· '+esc(p.periodo)+"</span></div>"+(p.nota?'<div class="m">'+esc(p.nota)+"</div>":"")+(p.estado==="pendiente"&&!p.confirmado?'<div class="m">Por confirmar con la asesora si os toca. Con «Sí nos toca» te aviso al móvil 3 días antes.</div>':"")+'<div class="acc">'+bt+"</div>")}).join(""))});
+  return h+'<div class="m" style="padding:0 4px">Son las fechas generales de la Agencia Tributaria y del Registro Mercantil (el calendario oficial de 2027 aún no ha salido; cuando salga las repaso). De Loto Group y Suite Avalanch solo está lo que presenta toda sociedad. Aquí no se presenta ni se calcula ningún impuesto: es para que no se pase ningún plazo.</div>'}
+
+var VISTAS={hoy:vHoy,cl:vCl,dias:vDias,rec:vRec,mant:vMant,res:vRes,adm:vAdm,fac:vFac,hac:vHac,eq:vEq,pagos:vPagos,mail:vMail,ag:vAg};
 function pintaNav(){var p=puntos();$("nav").innerHTML=TABS.map(function(t){return '<button type="button" data-t="'+t[0]+'"'+(TAB===t[0]?' class="on"':"")+">"+t[1]+(p[t[0]]?"<i></i>":"")+"</button>"}).join("");
   var on=$("nav").querySelector(".on");if(on&&on.scrollIntoView)try{on.scrollIntoView({block:"nearest",inline:"center"})}catch(e){}}
 function pinta(){
@@ -376,11 +409,11 @@ function pinta(){
   if(!D)return;
   var d=dt(D.fecha);$("hola").textContent="Hola, Chio";$("sub").textContent=DS[d.getDay()]+" "+d.getDate()+" de "+MS[d.getMonth()];$("rf").textContent="↻ "+D.ahora;
   pintaNav();$("main").innerHTML=VISTAS[TAB]();}
-function ir(t){TAB=t;try{sessionStorage.setItem("panel_tab",t)}catch(e){}if(t==="eq"&&EQ.dat&&Date.now()-EQ.ts>60000)cargaEq();if(t==="cl"&&CH.dat)cargaCh();pinta();window.scrollTo(0,0)}
+function ir(t){TAB=t;try{sessionStorage.setItem("panel_tab",t)}catch(e){}if(t==="eq"&&EQ.dat&&Date.now()-EQ.ts>60000)cargaEq();if(t==="cl"&&CH.dat)cargaCh();if(t==="fac"&&FA.dat&&Date.now()-FA.ts>60000)cargaFa();if(t==="hac"&&HA.dat&&Date.now()-HA.ts>60000)cargaHa(true);pinta();window.scrollTo(0,0)}
 function escribiendo(){var a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
 
 async function carga(silencio){
-  try{var j=await rpc("chio_panel",{});D=j;FALLO=null;ULT=Date.now();if(!(silencio&&escribiendo()))pinta();cargaCh()}
+  try{var j=await rpc("chio_panel",{});D=j;FALLO=null;ULT=Date.now();if(!(silencio&&escribiendo()))pinta();cargaCh();if(!HA.dat||Date.now()-HA.ts>600000)cargaHa(true)}
   catch(e){var c=e.codigo||"";
     FALLO=c==="solo_chio"?"Este panel es solo de Chio.":c==="enlace_no_valido"?'Este móvil todavía no está emparejado.<br><br>Abre <a href="../recepcion/">Recepción</a> con tu enlace de siempre y toca «👑 Mi panel», arriba.':c==="sin_conexion"?"Sin conexión. Toca ↻ para probar otra vez.":"No se ha podido cargar. Toca ↻.";
     if(!D)pinta();else if(!silencio)toast(c==="sin_conexion"?"Sin conexión":"No se ha podido actualizar")}}
@@ -391,6 +424,17 @@ async function cargaAdm(p){
 async function cargaEq(){
   EQ.carga=true;try{EQ.dat=await rpc("chio_equipo",{});EQ.ts=Date.now();EQ.fallo=0}catch(e){EQ.fallo=Date.now();toast("No se ha podido cargar")}
   EQ.carga=false;if(TAB==="eq"&&!escribiendo())pinta()}
+async function cargaFa(){
+  if(FA.carga)return;FA.carga=true;try{FA.dat=await rpc("chio_facturas",{});FA.ts=Date.now();FA.fallo=0}catch(e){FA.fallo=Date.now();toast("No se ha podido cargar")}
+  FA.carga=false;if(TAB==="fac"&&!escribiendo())pinta()}
+async function cargaHa(sil){
+  if(HA.carga)return;HA.carga=true;try{HA.dat=await rpc("chio_hacienda",{});HA.ts=Date.now();HA.fallo=0}catch(e){HA.fallo=Date.now();if(!sil)toast("No se ha podido cargar")}
+  HA.carga=false;if(D&&!escribiendo()){if(TAB==="hac"||TAB==="hoy")pinta();else pintaNav()}}
+async function otroHacer(fn,args,okTxt,btn,recarga){
+  if(BUSY)return false;BUSY=true;if(btn)btn.disabled=true;var ok=false;
+  try{var r=await rpc(fn,args);ok=!!(r&&r.ok);toast(ok?okTxt:"No se ha podido guardar")}
+  catch(e){toast(e.codigo==="sin_conexion"?"Sin conexión: no se ha guardado":"No se ha podido guardar")}
+  BUSY=false;if(btn)btn.disabled=false;if(ok){await recarga();pinta()}return ok}
 async function cargaCh(){
   if(CH.carga)return;CH.carga=true;
   try{var j=await rpc("chio_chat",{});CH.dat=j;CH.ts=Date.now();CH.fallo=0;
@@ -425,6 +469,8 @@ document.addEventListener("click",async function(e){
   var t=e.target,b=t.closest&&t.closest("button,[data-ir],[data-cl]");if(!b)return;var ds=b.dataset;if(b.tagName==="A")e.preventDefault();
   if(ds.cl!=null){b.classList.toggle("ab");return}
   if(ds.alx){alCalla();return}
+  if(ds.hc){otroHacer("chio_hac",{p_id:+ds.hc,p_que:ds.q},{presentado:"Apuntado: presentado",no_toca:"Apuntado: no os toca",confirmar:"Vale: te avisaré 3 días antes",pendiente:"Deshecho"}[ds.q]||"Guardado",b,cargaHa);return}
+  if(ds.fa){otroHacer("chio_factura_asesor",{p_empresa:ds.fa,p_mes:ds.mes,p_si:ds.si==="1"},ds.si==="1"?"Apuntado: entregado al asesor":"Deshecho",b,cargaFa);return}
   if(ds.alv!=null){var it=AL.cola[+ds.alv];alCalla();if(it&&it.tab)ir(it.tab);return}
   if(ds.alh){var ida=+ds.alh;AL.cola=AL.cola.filter(function(x){return x.ag!==ida});if(AL.cola.length)pintaAl();else alCalla();hacer("agenda_hecha",{id:ida,si:true},"Hecho");return}
   if(b.id==="bell"){AL.mudo=!AL.mudo;try{localStorage.setItem("panel_mudo",AL.mudo?"1":"0")}catch(e){}pintaBell();
@@ -433,7 +479,7 @@ document.addEventListener("click",async function(e){
     return}
   if(ds.ir){ir(ds.ir);return}
   if(ds.t){ir(ds.t);return}
-  if(b.id==="rf"){b.textContent="↻ …";ADM.fallo=EQ.fallo=CH.fallo=0;await carga();if(TAB==="adm"){await cargaAdm("");cargaAdm(ADM.piso)}if(TAB==="eq")cargaEq();return}
+  if(b.id==="rf"){b.textContent="↻ …";ADM.fallo=EQ.fallo=CH.fallo=FA.fallo=HA.fallo=0;HA.ts=0;await carga();if(TAB==="adm"){await cargaAdm("");cargaAdm(ADM.piso)}if(TAB==="eq")cargaEq();if(TAB==="fac")cargaFa();return}
   if(ds.pe){var k="pe"+ds.pe,tx=dv(k);if(await hacer("pendiente",{id:+ds.pe,accion:ds.ac,texto:tx},"Guardado",b))delete DRAFT[k];return}
   if(ds.nt){var k2="nt"+ds.nt;if(await hacer("nota_hecha",{id:+ds.nt,texto:dv(k2)},"Hecho",b))delete DRAFT[k2];return}
   if(ds.nm){nomina(ds.nm,ds.mes,b);return}
