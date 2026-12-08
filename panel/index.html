@@ -93,7 +93,7 @@ a{color:var(--lav)}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-08-panel1";
+var APPV="2026-12-08-panel2";
 var TABS=[["hoy","Hoy"],["dias","Días"],["rec","Recepción"],["mant","Mant."],["res","Reservas"],["adm","Admin"],["pagos","Pagos"],["mail","Emails"],["ag","Agenda"]];
 var D=null,TAB="hoy",OPEN={},DRAFT={},BUSY=false,FALLO=null,ULT=0;
 var ADM={piso:"",gen:null,dat:null,carga:false};
@@ -261,7 +261,7 @@ function escribiendo(){var a=document.activeElement;return !!(a&&/^(INPUT|TEXTAR
 async function carga(silencio){
   try{var j=await rpc("chio_panel",{});D=j;FALLO=null;ULT=Date.now();if(!(silencio&&escribiendo()))pinta()}
   catch(e){var c=e.codigo||"";
-    FALLO=c==="solo_chio"?"Este panel es solo de Chio.":c==="enlace_no_valido"?'Este móvil todavía no está emparejado.<br><br>Abre primero <a href="../recepcion/">Recepción</a>, entra con tu código y vuelve aquí.':c==="sin_conexion"?"Sin conexión. Toca ↻ para probar otra vez.":"No se ha podido cargar. Toca ↻.";
+    FALLO=c==="solo_chio"?"Este panel es solo de Chio.":c==="enlace_no_valido"?'Este móvil todavía no está emparejado.<br><br>Abre <a href="../recepcion/">Recepción</a> con tu enlace de siempre y toca «👑 Mi panel», arriba.':c==="sin_conexion"?"Sin conexión. Toca ↻ para probar otra vez.":"No se ha podido cargar. Toca ↻.";
     if(!D)pinta();else if(!silencio)toast(c==="sin_conexion"?"Sin conexión":"No se ha podido actualizar")}}
 async function cargaAdm(p){
   ADM.carga=true;try{var j=await rpc("chio_admin",p?{p_apartamento:p}:{});if(p){if(ADM.piso===p)ADM.dat=j}else ADM.gen=j}catch(e){toast("No se ha podido cargar")}
