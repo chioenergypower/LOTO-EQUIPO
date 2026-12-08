@@ -177,7 +177,7 @@ nav button.neon{border-color:#ff2fd0;font-weight:700}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-08-cantidad";
+var APPV="2026-12-08-termina";
 /* Versión nueva: la app NO se recarga mientras haya algo abierto o a medio escribir (el chat, unas instrucciones, un formulario).
    Espera a que esté libre; mientras, sale un aviso arriba para actualizar a mano. */
 var VNUEVA="", ULT_TOQUE=0, ULT_CARGA=0, SIN_CON=false, VOLV=false;
@@ -393,11 +393,12 @@ async function enviarRefuerzo(p,q,b){if(b)b.disabled=true;try{var r=await rpc("r
 var CARGA=null, CARGA_ED=null, CARGA_B=false;
 function cargaNom(id){var g=((CARGA&&CARGA.gente)||[]).filter(function(x){return x.id===id})[0];return g?g.nombre:id}
 function cargaNoms(a){a=(a||[]).map(cargaNom);return a.length>1?a.slice(0,-1).join(", ")+" y "+a[a.length-1]:(a[0]||"")}
+function cargaTarde(e){return !!(e&&e.fin_estimado&&String(e.fin_estimado)>"18:00")} /* en rojo solo si acabaría después de las 18:00 (regla de Chio) */
 function cargaDia(s){return s?String(s).slice(8,10)+"/"+String(s).slice(5,7):""}
 function cargaTarea(id){return ((CARGA&&CARGA.tareas)||[]).filter(function(t){return t.id===+id})[0]||null}
 function cargaFirma(){if(!CARGA)return 0;return [CARGA.repartir,CARGA.terminados,(CARGA.equipos||[]).map(function(e){return [e.personas,e.pendientes,e.en_curso,e.hechos]}),(CARGA.tareas||[]).map(function(t){return [t.id,t.personas,t.camas,t.empezada]}),Math.floor(Date.now()/6e5)]}
 function cargaPisoBtn(p){var t=cargaTarea(p.id),cm=t&&t.camas&&t.camas.length?' · 🛏️ '+esc(cargaNoms(t.camas)):'';
-  return '<button class="cgb'+(CARGA_ED&&CARGA_ED.id===p.id?' on':'')+'" onclick="cargaEditar('+(+p.id)+')">'+(p.entra_hoy?'🔴 ':'')+(p.en_curso?'▶ ':'')+'<b>'+esc(p.apartamento)+'</b>'+(p.fin_estimado?' · ≈'+esc(p.fin_estimado):'')+(p.pasa_de_18?' 🌙':'')+cm+'</button>'}
+  return '<button class="cgb'+(CARGA_ED&&CARGA_ED.id===p.id?' on':'')+'"'+(esChio()?' onclick="cargaEditar('+(+p.id)+')"':' tabindex="-1" style="cursor:default"')+'>'+(p.entra_hoy?'🔴 ':'')+(p.en_curso?'▶ ':'')+'<b>'+esc(p.apartamento)+'</b>'+(p.fin_estimado?' · ≈'+esc(p.fin_estimado):'')+(p.pasa_de_18?' 🌙':'')+cm+'</button>'}
 function cargaEdHtml(){
   var E=CARGA_ED,t=E&&cargaTarea(E.id);if(!t)return "";
   var h='<div class="cge" id="cged"><b>👥 Quién hace '+esc(t.apartamento)+'</b>'+(t.empezada?' <span class="tag s-limpiando">ya empezado</span>':'')+(t.entra_hoy?' <span class="tag s-por_limpiar">entra cliente hoy</span>':'')+
@@ -411,16 +412,15 @@ function cargaEdHtml(){
 function cargaHtml(){
   if(!CARGA||!((CARGA.equipos||[]).length||(CARGA.tareas||[]).length||(CARGA.terminados||[]).length))return "";
   var eq=CARGA.equipos||[],enEq={},ed=CARGA_ED?CARGA_ED.id:null;
-  var h='<div class="card" id="cgc"><b>⚖️ Limpieza de hoy: cómo va cada pareja</b><div class="cgm">Hora de fin calculada a las '+esc(CARGA.ahora||"")+' (1 hora por piso; 80 minutos si lo hace uno solo). <b>Lo lleva Claude</b>: vigila las horas y reparte. Tocar un piso es solo para un cambio de última hora; al guardar, les llega el aviso a ellos y a Claude.</div>';
+  var h='<div class="card" id="cgc"><b>⚖️ Limpieza de hoy: cómo va cada pareja</b><div class="cgm">Hora de fin aproximada, calculada a las '+esc(CARGA.ahora||"")+' (1 hora por piso; 80 minutos si lo hace uno solo). <b>Lo lleva Claude</b>: vigila las horas y reparte.'+(esChio()?' Tocar un piso es solo para un cambio tuyo de última hora; al guardar, les llega el aviso a ellos y a Claude.':'')+'</div>';
   if(CARGA.repartir){
     var pr=eq.filter(function(e){return e.acaba_pronto}).map(function(e){return cargaNoms(e.personas)});if((CARGA.terminados||[]).length)pr.push(cargaNoms(CARGA.terminados)+' (ya han terminado)');
-    var cg=eq.filter(function(e){return e.cargada}).map(function(e){return cargaNoms(e.personas)+' (acabaría a las '+e.fin_estimado+')'});
-    h+='<div class="alert w" style="margin-top:8px">⚖️ <b>Toca repartir.</b> Acaban pronto: '+esc(pr.join("; "))+'. Va cargado: '+esc(cg.join("; "))+'. Claude pregunta solo a quien acaba si hace un piso más.</div>'}
-  else if(eq.some(function(e){return e.cargada}))h+='<div class="cgm" style="margin-top:6px">⚠️ «Va cargado» = le quedan 3 pisos o más y acabaría después de las 17:00. Es solo un aviso: no hay que hacer nada. Si otra pareja termina pronto, Claude le pregunta si hace un piso más.</div>';
+    var cg=eq.filter(function(e){return e.cargada}).map(function(e){return cargaNoms(e.personas)+' (termina ≈'+e.fin_estimado+')'});
+    h+='<div class="alert w" style="margin-top:8px">⚖️ <b>Toca repartir.</b> Acaban pronto: '+esc(pr.join("; "))+'. Con más pisos: '+esc(cg.join("; "))+'. Claude pregunta solo a quien acaba si hace un piso más.</div>'}
   if((CARGA.para_otro_dia||[]).length)h+='<div class="alert i" style="margin-top:8px">🌙 No llegarían antes de las 18:00: '+CARGA.para_otro_dia.map(function(x){return '<b>'+esc(x.apartamento)+'</b>'+(x.proxima_entrada?' (próxima entrada '+cargaDia(x.proxima_entrada)+')':'')}).join(", ")+'. Si nadie puede ayudar, se pasan a otro día.</div>';
   eq.forEach(function(e){
     var mio=false;(e.pisos||[]).forEach(function(p){enEq[p.id]=1;if(p.id===ed)mio=true});
-    h+='<div class="cg"><div class="row" style="justify-content:space-between"><b>'+esc(cargaNoms(e.personas))+'</b><span class="tag '+(e.cargada?'s-por_limpiar':e.acaba_pronto?'s-limpio':'s-libre')+'">'+(e.cargada?'⚠️ va cargado · ':e.acaba_pronto?'✅ acaba pronto · ':'')+'fin ≈'+esc(e.fin_estimado)+'</span></div>'+
+    h+='<div class="cg"><div class="row" style="justify-content:space-between"><b>'+esc(cargaNoms(e.personas))+'</b><span class="tag '+(cargaTarde(e)?'s-por_limpiar':'s-libre')+'">'+(cargaTarde(e)?'🔴 ':'')+'termina ≈'+esc(e.fin_estimado)+'</span></div>'+
       '<div class="cgm">'+e.hechos+(e.hechos===1?' hecho':' hechos')+(e.en_curso?' · ahora en '+esc(e.en_curso):'')+' · '+(e.pendientes===1?'queda 1 sin empezar':'quedan '+e.pendientes+' sin empezar')+'</div>'+
       '<div class="cgp">'+(e.pisos||[]).map(cargaPisoBtn).join("")+'</div>'+(mio?cargaEdHtml():'')+'</div>'});
   var sueltos=(CARGA.tareas||[]).filter(function(t){return !enEq[t.id]});
@@ -429,7 +429,7 @@ function cargaHtml(){
   var idos=(CARGA.gente||[]).filter(function(g){return g.se_fue&&(CARGA.terminados||[]).indexOf(g.id)<0});
   if(idos.length)h+='<div class="cg cgm">🚪 Han cerrado ya su día: '+esc(idos.map(function(g){return g.nombre}).join(", "))+'</div>';
   return h+'</div>'}
-function cargaEditar(id){var t=cargaTarea(id);if(!t)return;CARGA_ED=CARGA_ED&&CARGA_ED.id===t.id?null:{id:t.id,personas:(t.personas||[]).slice(),camas:(t.camas||[]).slice()};repinta();var e=document.getElementById("cged");if(e&&e.scrollIntoView)e.scrollIntoView({block:"nearest"})}
+function cargaEditar(id){if(!esChio())return;var t=cargaTarea(id);if(!t)return;CARGA_ED=CARGA_ED&&CARGA_ED.id===t.id?null:{id:t.id,personas:(t.personas||[]).slice(),camas:(t.camas||[]).slice()};repinta();var e=document.getElementById("cged");if(e&&e.scrollIntoView)e.scrollIntoView({block:"nearest"})}
 function cargaToca(pid){
   var E=CARGA_ED,t=E&&cargaTarea(E.id);if(!t)return;
   var g=((CARGA&&CARGA.gente)||[]).filter(function(x){return x.id===pid})[0]||{},enP=E.personas.indexOf(pid)>-1,enC=E.camas.indexOf(pid)>-1;
@@ -504,7 +504,7 @@ function pintar(){
   if(tab==="mensajes"){ h+='<div id="msb"></div>'; a.innerHTML=h; pintarMsj(); cargarMsj(); return; }
   if(tab==="hoy"){
     h+=riesgoHtml();
-    if(CARGA&&CARGA.repartir)h+='<div class="avisos ag2" onclick="ir(\'equipo\')"><span>⚖️ Toca repartir limpieza: unos acaban pronto y otros van cargados</span><span>Ver ›</span></div>';
+    if(CARGA&&CARGA.repartir)h+='<div class="avisos ag2" onclick="ir(\'equipo\')"><span>⚖️ Toca repartir limpieza: unos acaban pronto y otros tienen más pisos</span><span>Ver ›</span></div>';
     if(PRUEBA)h+='<input type="search" id="bh" placeholder="🔍 ¿Quién llama? Nombre del cliente, piso o nº de reserva" oninput="buscarHoy();buscarRes(this,\'bhr\',3)" style="margin-bottom:8px"><div id="bhr"></div>';
     var c={}; D.pisos.forEach(function(p){c[p.estado]=(c[p.estado]||0)+1});
     var lleg=D.pisos.filter(function(p){return p.llega}), sal=D.pisos.filter(function(p){return p.sale});
