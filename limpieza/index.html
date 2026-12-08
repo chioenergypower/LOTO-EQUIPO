@@ -71,6 +71,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .bsub{background:var(--ac);color:#fff;width:100%;border:none;border-radius:var(--rs);padding:11px;font-size:14px;font-weight:600}
 .blink{background:none;border:none;color:var(--mt);width:100%;padding:10px;font-size:13px}
 .il{list-style:none;padding:0}.il li{padding:8px 4px;border-bottom:1px solid var(--bd);font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:6px}.il li:last-child{border:none}
+.ifo{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}.ifo button{background:#fff;border:1px solid var(--bd);border-radius:9px;padding:9px 11px;font-size:13px;font-weight:600;color:inherit}
 .tag{font-size:10px;background:var(--acl);color:var(--ac);padding:2px 7px;border-radius:8px;font-weight:600;white-space:nowrap}
 .hr{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--bd);font-size:13px}.hr:last-child{border:none}
 .htot{font-family:var(--fd);font-size:28px;font-weight:800;color:var(--ac);text-align:center;margin:8px 0 2px}
@@ -182,10 +183,10 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 <div id="manBan"></div><div id="iniEl"></div><div id="shiftEl"></div><div id="refEl"></div><div id="pendEl"></div><div id="camEl"></div><div id="keyEl"></div><div id="resEl"></div><div id="aptEl"></div></div>
   <div class="tab" id="tSem" hidden><div id="agEl"><p class="empty">Cargando tu agenda…</p></div></div>
   <div class="tab" id="tMat" hidden>
-    <div class="fc"><h3>✏️ Apuntar algo</h3><label class="lb" for="matT">1. ¿Qué es?</label><select class="fi" id="matT"><option value="almacen">🛒 Falta en el almacén (hay que comprar)</option><option value="repo">✅ REPONGO EN EL APARTAMENTO (ya lo he puesto)</option><option value="voy">🕐 Lo repongo yo luego (queda pendiente de llevar)</option><option value="roto">🔧 Algo roto en un piso</option><option value="otro">💬 Otra cosa (aviso a Recepción)</option></select><label class="lb" for="matA">2. ¿En qué piso?</label><select class="fi" id="matA"><option value="">— Ninguno / almacén —</option></select><div id="matUW" hidden><label class="lb" for="matU">¿Es urgente?</label><select class="fi" id="matU"><option value="">— Elige —</option><option value="1">🔴 URGENTE: hay que arreglarlo hoy</option><option value="0">🟢 Puede esperar</option></select></div><label class="lb" for="matI">3. Escríbelo</label><input class="fi" id="matI" placeholder="Ejemplo: plato, lejía, enchufe roto…"><button class="bsub" data-act="addmat">Guardar</button></div>
+    <div class="fc"><h3>✏️ Apuntar algo</h3><label class="lb" for="matT">1. ¿Qué es?</label><select class="fi" id="matT"><option value="almacen">🛒 Falta en el almacén (hay que comprar)</option><option value="repo">✅ REPONGO EN EL APARTAMENTO (ya lo he puesto)</option><option value="voy">🕐 Lo repongo yo luego (queda pendiente de llevar)</option><option value="roto">🔧 Algo roto en un piso</option><option value="otro">💬 Otra cosa (aviso a Recepción)</option></select><label class="lb" for="matA">2. ¿En qué piso?</label><select class="fi" id="matA"><option value="">— Ninguno / almacén —</option></select><div id="matUW" hidden><label class="lb" for="matU">¿Es urgente?</label><select class="fi" id="matU"><option value="">— Elige —</option><option value="1">🔴 URGENTE: hay que arreglarlo hoy</option><option value="0">🟢 Puede esperar</option></select><label class="lb" for="matF">📷 Fotos de lo roto (mantenimiento las verá)</label><input class="fi" type="file" id="matF" accept="image/*" multiple><div class="fotos" id="matFP"></div></div><label class="lb" for="matI">3. Escríbelo</label><input class="fi" id="matI" placeholder="Ejemplo: plato, lejía, enchufe roto…"><button class="bsub" data-act="addmat">Guardar</button></div>
     <div class="fc"><h3>🛒 Lista de la compra</h3><ul class="il" id="matL"></ul></div>
     <div class="fc"><h3>✅ Repuesto en pisos (hoy)</h3><ul class="il" id="repL"></ul></div>
-    <div class="fc"><h3>🔧 Incidencias que has avisado hoy</h3><ul class="il" id="incL"></ul></div>
+    <div class="fc"><h3>🔧 Incidencias que has avisado hoy</h3><p style="font-size:12px;color:var(--mt);margin-bottom:4px">Si te faltó una foto, añádela aquí: a mantenimiento le ayuda mucho verla.</p><ul class="il" id="incL"></ul></div>
     <div class="fc"><h3>⚠️ Daños del cliente enviados hoy</h3><ul class="il" id="danL"></ul></div>
   </div>
   <div class="tab" id="tHrs" hidden><div class="fc"><h3>Tus horas de este mes</h3><div class="htot" id="hTot"></div><div class="heur" id="hEur"></div><div id="hDet"></div></div></div>
@@ -207,7 +208,7 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-08-lista-mant";
+var APPV="2026-12-08-fotos-partes";
 var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null,ULT=0,VNUEVA="",ULT_TOQUE=0,LSEQ=0,AGT=0,T0=Date.now(),REFR=false;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra']};
@@ -295,7 +296,7 @@ async function cargaMan(igual){try{M=await rpc('mant_partes')}catch(e){return}va
   if(SITM){var z=SITM;SITM=null;if(!$('nbMan').hidden)ponTab('tMan',z.y)}}
 function manDesde(ts){var m=mins(ts);return m<60?'hace '+Math.max(1,Math.round(m))+' min':m<1440?'hace '+Math.round(m/60)+' h':'hace '+Math.round(m/1440)+' días'}
 function manPiso(p){return esc(String(p.apartamento||'SIN PISO').toUpperCase())}
-function manDe(id){return M.partes.filter(function(p){return p.id===+id})[0]||{}}
+function manDe(id){return((M&&M.partes)||[]).concat((D&&D.incidencias)||[]).filter(function(p){return p.id===+id})[0]||{}}
 // Igual que la app de mantenimiento: cuándo se puede entrar en cada piso (sin datos de huéspedes: solo fechas y horas).
 function manAdd(iso,n){var d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function manFecha(iso){var d=new Date(iso+'T12:00:00');return DAY[d.getDay()]+' '+d.getDate()+' de '+MON[d.getMonth()]}
@@ -423,7 +424,7 @@ function render(){
   var dk=detG($('aptEl'));$('aptEl').innerHTML=h;detP($('aptEl'),dk);
   $('matL').innerHTML=D.material.length?D.material.map(function(m){return'<li>'+esc(m.texto)+'</li>'}).join(''):'<li style="color:var(--mt)">No falta nada apuntado.</li>';
   $('repL').innerHTML=D.reposiciones.length?D.reposiciones.map(function(r){return'<li><span>'+esc(r.objeto)+(r.pendiente?' <span style="color:var(--wn)">(falta llevarlo)</span>':' <span style="color:var(--ok)">✅ repuesto</span>')+'</span><span class="tag">'+esc(r.apartamento)+'</span></li>'}).join(''):'<li style="color:var(--mt)">Sin reposiciones hoy.</li>';
-  $('incL').innerHTML=D.incidencias.length?D.incidencias.map(function(i){return'<li><span>'+(i.urgente?'🔴 ':'')+esc(i.descripcion)+(i.nfotos?' · 📷 '+i.nfotos:'')+'</span><span class="tag">'+esc(i.apartamento)+'</span></li>'}).join(''):'<li style="color:var(--mt)">Sin incidencias hoy.</li>';
+  $('incL').innerHTML=D.incidencias.length?D.incidencias.map(function(i){return'<li><span>'+(i.urgente?'🔴 ':'')+esc(i.descripcion)+(i.id?'<span class="ifo">'+(+i.nfotos?'<button data-act="manfot" data-id="'+i.id+'">📷 Ver fotos ('+i.nfotos+')</button>':'')+(+i.nfotos<10?'<button data-act="manfoto" data-id="'+i.id+'">📷 Añadir fotos</button>':'')+'</span>':(i.nfotos?' · 📷 '+i.nfotos:''))+'</span><span class="tag">'+esc(i.apartamento||'Sin piso')+'</span></li>'}).join(''):'<li style="color:var(--mt)">Sin incidencias hoy.</li>';
   $('danL').innerHTML=(D.danos||[]).length?D.danos.map(function(x){return'<li><span>'+esc(x.descripcion)+' · '+x.nfotos+' fotos'+(x.enviado?'':' <span style="color:var(--dn)">(sin enviar)</span>')+'</span><span class="tag">'+esc(x.apartamento)+'</span></li>'}).join(''):'<li style="color:var(--mt)">Ninguno hoy.</li>';
   renderHoras();
   var nb=+D.sin_leer||0,bd=$('msgBadge');bd.hidden=!nb;bd.textContent=nb;
@@ -818,7 +819,7 @@ document.addEventListener('click',async function(e){
   else if(a==='manir'){var ir=$(t.dataset.ap);if(ir){var dg=ir.closest('details');if(dg)dg.open=true;manVe(ir)}}
   // Fotos en cualquier momento (rotura, durante, cómo queda), como en la app de mantenimiento. Máximo 10 por parte.
   else if(a==='manfoto'){var mq=Math.max(0,10-(+manDe(id).nfotos||0));if(!mq){toast('Este parte ya tiene 10 fotos (el máximo)');return}
-    modal('<h3>📷 Añadir fotos · '+manPiso(manDe(id))+'</h3><p style="font-size:13px;color:var(--mt);margin-bottom:8px">Haz foto de la <b>rotura</b> antes de arreglarla y de <b>cómo queda</b> después. Las ve Recepción. Puedes añadir '+mq+' más.</p>'+fotoInput('mFA','📷 Hacer o elegir fotos',true)+'<button class="bsub" data-act="manfotook" data-id="'+id+'">Subir fotos</button><button class="blink" data-act="close">Cancelar</button>')}
+    modal('<h3>📷 Añadir fotos · '+manPiso(manDe(id))+'</h3><p style="font-size:13px;color:var(--mt);margin-bottom:8px">'+(M&&M.activo?'Haz foto de la <b>rotura</b> antes de arreglarla y de <b>cómo queda</b> después. Las ve Recepción.':'Haz foto de <b>lo que está roto</b>, de cerca y de lejos. Las ven mantenimiento y Recepción.')+' Puedes añadir '+mq+' más.</p>'+fotoInput('mFA','📷 Hacer o elegir fotos',true)+'<button class="bsub" data-act="manfotook" data-id="'+id+'">Subir fotos</button><button class="blink" data-act="close">Cancelar</button>')}
   else if(a==='manfotook'){var fa=filesDe('mFA'),mx=Math.max(0,10-(+manDe(id).nfotos||0));if(!fa.length){toast('Elige o haz al menos una foto');return}
     if(BUSY){toast(ESPERA);return}guardaModal();BUSY=true;$('sync').textContent='Guardando…';
     try{var tot=Math.min(fa.length,mx||fa.length);for(var u=+(t.dataset.nf||0);u<tot;u++){toast('📷 Subiendo foto '+(u+1)+' de '+tot+'…');await rpc('parte_foto',{p_id:+id,p_datos:await reducir(fa[u])});t.dataset.nf=u+1}
@@ -859,7 +860,15 @@ document.addEventListener('click',async function(e){
     if(ty==='almacen')ok=await act('falta_material',{p_texto:v+(ap?' ('+ap+')':'')},'🛒 Apuntado en la lista de compra');
     else if(ty==='repo')ok=await act('reposicion_v2',{p_apartamento:ap,p_objeto:v,p_precio:0,p_pendiente:false,p_foto_roto:null,p_foto_nuevo:null},'✅ '+v+' repuesto en '+ap);
     else if(ty==='voy')ok=await act('reposicion_v2',{p_apartamento:ap,p_objeto:v,p_precio:0,p_pendiente:true,p_foto_roto:null,p_foto_nuevo:null},'🕐 '+v+': pendiente de llevar a '+ap);
-    else if(ty==='roto'){ok=await act('incidencia_v2',{p_apartamento:ap,p_descripcion:v,p_urgente:$('matU').value==='1'},$('matU').value==='1'?'🔴 Urgente enviado. Avisamos a José y te decimos si va.':'🔧 Avisado a mantenimiento');if(ok)$('matU').value=''}
+    else if(ty==='roto'){var mu=$('matU').value==='1',mf=filesDe('matF'),mk=ap+'|'+v+'|'+mu,mt=Math.min(mf.length,10);
+      if(BUSY){toast(ESPERA);return}BUSY=true;$('sync').textContent='Guardando…';
+      try{if(t.dataset.pk!==mk){t.dataset.pk=mk;t.dataset.pid='';t.dataset.nf=''}
+        var mp=+(t.dataset.pid||0);if(!mp){mp=await rpc('incidencia_v2',{p_apartamento:ap,p_descripcion:v,p_urgente:mu});t.dataset.pid=mp}
+        for(var mi=+(t.dataset.nf||0);mi<mt;mi++){toast('📷 Subiendo foto '+(mi+1)+' de '+mt+'…');await rpc('parte_foto',{p_id:mp,p_datos:await reducir(mf[mi])});t.dataset.nf=mi+1}
+        BUSY=false;t.dataset.pk='';t.dataset.pid='';t.dataset.nf='';$('matU').value='';$('matI').value='';$('matF').value='';$('matFP').innerHTML='';
+        toast((mu?'🔴 Urgente enviado. Avisamos a José y te decimos si va.':'🔧 Avisado a mantenimiento')+(mt?' · 📷 '+mt+(mt===1?' foto':' fotos'):''));await load(true)}
+      catch(er){BUSY=false;$('sync').textContent='Sin guardar';toast(er.codigo==='sin_conexion'?'No se ha guardado: no hay conexión. Vuelve a pulsar.':t.dataset.pid?'El aviso está enviado, pero falta subir fotos. Vuelve a pulsar «Guardar».':'No se ha podido guardar. Avisa a Recepción.')}
+      return}
     else ok=await act('mensaje',{p_apartamento:ap,p_texto:v},'📩 Enviado a Recepción');
     if(ok)$('matI').value=''}
   else if(a==='inc')modal('<h3>🔧 Incidencia en '+esc(apt)+'</h3><label class="lb" for="mDesc">¿Qué está roto o no funciona?</label><textarea class="fi" id="mDesc" rows="3" placeholder="Ejemplo: el enchufe de la cocina no funciona"></textarea><label class="lb" for="mUrg">¿Es urgente?</label><select class="fi" id="mUrg"><option value="">— Elige —</option><option value="1">🔴 URGENTE: hay que arreglarlo hoy</option><option value="0">🟢 Puede esperar</option></select>'+fotoInput('mFot','📷 Fotos (mantenimiento las verá)',true)+'<button class="bsub" data-act="incok" data-apt="'+esc(apt)+'">Avisar a mantenimiento</button><button class="blink" data-act="close">Cancelar</button>');
