@@ -144,7 +144,7 @@ a{color:var(--lav)}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-09-control";
+var APPV="2026-12-09-comis";
 var TABS=[["hoy","Hoy"],["cl","Claude"],["dias","Días"],["rec","Recepción"],["mant","Mant."],["res","Reservas"],["adm","Admin"],["gas","Gastos"],["eq","Equipo"],["pagos","Pagos"],["mail","Emails"],["ag","Agenda"]];
 var D=null,TAB="hoy",OPEN={},DRAFT={},BUSY=false,FALLO=null,ULT=0;
 var ADM={piso:"g:todo",gen:null,dat:null,grp:null,carga:false,fallo:0};
@@ -490,15 +490,15 @@ function vCl(){
 function nfa(n){return pl(+n||0,"factura","facturas")}
 function vGas(){
   var G=GA.dat;if(!G){if(puede(GA))cargaGa();return card("Gastos",vac(GA.fallo?"No se ha podido cargar. Toca ↻.":"Cargando…"))}
-  var ms=G.meses||[],si=G.sin_importe||[],h='<div class="m" style="padding:8px 4px 0">Lo que suman las facturas guardadas en las carpetas de cada empresa. Los importes se leen solos de los PDF.</div>';
+  var ms=G.meses||[],si=G.sin_importe||[],h='<div class="m" style="padding:8px 4px 0">Lo que suman las facturas guardadas en las carpetas de cada empresa. Los importes se leen solos de los PDF. Las comisiones de Booking y Airbnb salen de las reservas y solo cuentan en los pisos de la empresa.</div>';
   if(!ms.length&&!si.length)return h+card("Gastos",vac("Aún no hay gastos cargados."));
   if(ms.length)h+=card("Gastos por mes",ms.map(function(m){
     return det("gm"+m.mes,'<span style="float:right;margin-left:8px" class="b">'+eur(m.total)+"</span><b>"+fmes(m.mes)+'</b> <span class="m">'+nfa(m.n)+"</span>",
       (m.empresas||[]).map(function(e){
         var av=[];if(e.sin_importe>0)av.push(nfa(e.sin_importe)+" sin importe");if(e.dudosos>0)av.push(pl(+e.dudosos,"importe","importes")+" por comprobar");
         return '<div class="emp"><div class="row n" style="padding:0 0 4px"><span><b>'+esc(e.empresa)+'</b> <span class="m">'+nfa(e.n)+'</span></span><span class="b nw">'+eur(e.total)+"</span></div>"+
-          (e.categorias||[]).map(function(c){return det("gc"+m.mes+"|"+e.empresa+"|"+c.categoria,'<span style="float:right;margin-left:8px" class="b">'+eur(c.total)+"</span>"+esc(c.categoria||"Sin categoría")+' <span class="m">'+(+c.n||0)+"</span>",
-            (c.proveedores||[]).map(function(p){return kv(esc(p.proveedor||"Sin nombre")+' <span class="m">'+(+p.n||0)+(p.sin_importe>0?" · "+p.sin_importe+" sin importe":"")+"</span>",eur(p.total))}).join("")||vac("Sin detalle."))}).join("")+
+          (e.categorias||[]).map(function(c){return det("gc"+m.mes+"|"+e.empresa+"|"+c.categoria,'<span style="float:right;margin-left:8px" class="b">'+eur(c.total)+"</span>"+esc(c.categoria||"Sin categoría")+(+c.n?' <span class="m">'+(+c.n)+"</span>":""),
+            (c.proveedores||[]).map(function(p){return kv(esc(p.proveedor||"Sin nombre")+(+p.n?' <span class="m">'+(+p.n)+(p.sin_importe>0?" · "+p.sin_importe+" sin importe":"")+"</span>":""),eur(p.total))}).join("")||vac("Sin detalle."))}).join("")+
           (av.length?'<div class="m" style="margin-top:4px">'+av.join(" · ")+"</div>":"")+"</div>"}).join("")||vac("Sin facturas."))}).join(""));
   if(si.length)h+=card("Facturas sin importe · "+si.length,'<div class="m">No se ha podido leer el importe en el PDF. Escríbelo tú, o di que no es un gasto.</div>'+si.map(function(f){var k="gi"+f.huella;
     return '<div class="it" style="border-top:1px solid var(--line)"><div class="clamp" data-cl>'+esc(f.nombre)+'</div><div class="m">'+esc(fmes(f.mes))+" · "+esc(f.empresa)+(f.proveedor?" · "+esc(f.proveedor):"")+'</div><div class="f2"><input class="fi" inputmode="decimal" data-d="'+esc(k)+'" placeholder="Importe, en €" value="'+esc(dv(k))+'"><button class="btn" type="button" data-gi="'+esc(f.huella)+'" style="flex:0 0 auto">Guardar</button></div><div class="acc">'+b2("gn"+f.huella,"No es un gasto","s",' data-gn="'+esc(f.huella)+'"')+"</div></div>"}).join(""));
