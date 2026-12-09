@@ -69,6 +69,7 @@ summary .s1{flex:1 1 auto;min-width:0}
 .fi:focus{border-color:#d9b3ff;background:#fff}
 textarea.fi{min-height:74px;resize:vertical}
 .f2{display:flex;flex-wrap:wrap;gap:7px;margin-top:7px}.f2 .fi{flex:1 1 118px;min-width:0}
+select.fi.cs{width:auto;flex:1 1 130px;min-width:0;min-height:38px;padding:6px 10px;font-size:13.5px}
 .vac{color:var(--mut);padding:6px 0}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}
 .kv:first-child{border-top:0}.kv>span:first-child{min-width:0}.kv>span:last-child{font-weight:600;white-space:nowrap}
@@ -147,11 +148,12 @@ a{color:var(--lav)}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-09-decisiones";
-var TABS=[["hoy","Hoy"],["cl","Claude"],["dias","Días"],["rec","Recepción"],["mant","Mant."],["res","Reservas"],["adm","Admin"],["gas","Gastos"],["eq","Equipo"],["pagos","Pagos"],["mail","Emails"],["ag","Agenda"]];
+var APPV="2026-12-09-compra";
+var TABS=[["hoy","Hoy"],["cl","Claude"],["compra","Compra"],["dias","Días"],["rec","Recepción"],["mant","Mant."],["res","Reservas"],["adm","Admin"],["gas","Gastos"],["eq","Equipo"],["pagos","Pagos"],["mail","Emails"],["ag","Agenda"]];
 var D=null,TAB="hoy",OPEN={},DRAFT={},BUSY=false,FALLO=null,ULT=0;
 var ADM={piso:"g:todo",gen:null,dat:null,grp:null,carga:false,fallo:0};
 var EQ={dat:null,carga:false,ts:0,fallo:0};
+var CO={dat:null,carga:false,ts:0,fallo:0};
 var CH={dat:null,carga:false,ts:0,fallo:0};
 var GA={dat:null,carga:false,ts:0,fallo:0,ini:false};
 var RE={dat:null,pide:null,carga:false,fallo:0};
@@ -251,11 +253,12 @@ function importante(){
   var u=(D.mant.urgentes||[]).length;if(u)L.push({t:pl(u,"arreglo urgente abierto","arreglos urgentes abiertos"),tab:"mant"});
   (D.dias||[]).slice(0,7).forEach(function(d){if(d.rojo)L.push({t:fd(d.fecha)+" · "+motivo(d),tab:"dias"})});
   var av=(D.recepcion.avisos||[]).length;if(av)L.push({t:pl(av,"aviso sin atender","avisos sin atender")+" en Recepción",tab:"rec"});
-  var vie=(D.compra||[]).filter(function(c){return c.dias>=3}).length;if(vie)L.push({t:"Compra pendiente desde hace días ("+vie+")",tab:"hoy"});
+  var vie=(D.compra||[]).filter(function(c){return c.dias>=3}).length;if(vie)L.push({t:"Compra pendiente desde hace días ("+vie+")",tab:"compra"});
+  var nco=(D.compra||[]).length;if(nco>=coMuchas())L.push({t:"Lista de la compra: "+pl(nco,"cosa","cosas")+" por comprar",tab:"compra"});
   return L}
 function motivo(d){var m=[];if(d.estado&&d.estado!=="bien")m.push(d.estado);if(d.sin_asignar)m.push(pl(d.sin_asignar,"piso sin nadie","pisos sin nadie"));if(d.no_llegan)m.push(pl(d.no_llegan,"piso no llega","pisos no llegan"));
   if(tarde(d.acaba)&&!m.length)m.push("acaba ≈"+d.acaba);if(d.decisiones)m.push("decisión tuya");return m.join(" · ")||"revisar"}
-function puntos(){var p={};if(!D)return p;p.cl=!!(CH.dat&&CH.dat.sin_leer)||(D.pendientes||[]).some(function(x){return x.tipo==="decision"});
+function puntos(){var p={};if(!D)return p;p.compra=(D.compra||[]).length>=coMuchas();p.cl=!!(CH.dat&&CH.dat.sin_leer)||(D.pendientes||[]).some(function(x){return x.tipo==="decision"});
   p.dias=(D.dias||[]).slice(0,7).some(function(d){return d.rojo});p.mant=(D.mant.urgentes||[]).length>0;p.rec=(D.recepcion.avisos||[]).length>0;
   p.pagos=(D.pendientes||[]).some(function(x){return x.tipo==="pago"||x.tipo==="cobro"});p.mail=(D.pendientes||[]).some(function(x){return x.tipo==="email"});
   p.ag=(D.pendientes||[]).some(function(x){return x.tipo==="decision"||x.tipo==="aviso"||x.tipo==="info"})||(D.notas_chio||[]).length>0;return p}
@@ -276,7 +279,7 @@ function vHoy(){
     ((D.otro_dia||[]).length?'<div class="m" style="margin-top:8px">No llegaría antes de las 18:00: '+esc(D.otro_dia.map(function(x){return x.apartamento}).join(", "))+".</div>":"")+
     '<div class="m" style="margin-top:8px">La hora es aproximada. El reparto lo lleva Claude. <a href="../recepcion/">Cambio de última hora ›</a></div>':vac("Hoy no hay limpiezas."));
   var co=D.compra||[];
-  if(co.length)h+=card("",det("compra","<b>Lista de la compra</b> <span class='m'>"+co.length+"</span>",co.map(function(c){return '<div class="it">'+esc(c.texto)+(c.dias>=1?' <span class="m">· hace '+pl(c.dias,"día","días")+"</span>":"")+"</div>"}).join(""),"n"));
+  if(co.length)h+=card("",'<a href="#" class="row" data-ir="compra" style="text-decoration:none;color:inherit;border-top:0;padding:2px 0"><span><b>🛒 Lista de la compra</b> <span class="m">'+pl(co.length,"cosa","cosas")+'</span></span><span class="m">Ver ›</span></a>',co.length>=coMuchas()?"rojo":"");
   return h}
 
 function vDias(){
@@ -481,6 +484,22 @@ function vAg(){
     '<div style="margin-top:8px">'+(ag.map(function(a){return '<div class="row" style="justify-content:flex-start"><button class="chk'+(a.hecho?" on":"")+'" data-ag="'+a.id+'" data-si="'+(a.hecho?0:1)+'" aria-label="Hecho"></button><span class="'+(a.hecho?"tach":"")+'">'+esc(a.texto)+(a.fecha?' <span class="m">· '+(a.fecha===D.fecha?"hoy":fd(a.fecha))+(a.hora?" "+esc(a.hora):"")+" ⏰</span>":"")+(!a.hecho&&agYa(a)?' <span class="tag mal">ya es la hora</span>':"")+"</span></div>"}).join("")||vac("Nada apuntado."))+"</div>");
   return h+'<div class="m" style="padding:0 4px">Para hablar con Claude, la pestaña <a href="#" data-ir="cl">Claude</a>.</div>'}
 
+/* Compra: todo lo que el equipo apunta que falta, por tiendas. En rojo cuando son muchas cosas. */
+var COC=[["casa","🏠 Casa · Amazon"],["limpieza","🧽 Limpieza · Carrefour"],["taller","🔧 Taller y material"],["otros","📦 Otros"]];
+function coMuchas(){return +(CO.dat&&CO.dat.muchas||D&&D.compra_muchas||8)}
+function coSel(id,v){return '<select class="fi cs" data-cc="'+id+'" aria-label="Dónde se compra">'+COC.map(function(c){return '<option value="'+c[0]+'"'+(c[0]===v?" selected":"")+">"+c[1].split(" · ")[0]+"</option>"}).join("")+"</select>"}
+function vCompra(){
+  var C=CO.dat;if(!C){if(puede(CO))cargaCo();return card("Lista de la compra",vac(CO.fallo?"No se ha podido cargar. Toca ↻.":"Cargando…"))}
+  var L=C.lista||[],mu=+C.muchas||8,rojo=L.length>=mu,h="";
+  h+=card("Lista de la compra · "+L.length,(rojo?'<div class="tag mal" style="margin-bottom:8px">Muchas cosas por comprar</div>':"")+
+    '<input class="fi" id="cot" data-d="cot" placeholder="Apuntar algo que falta…" value="'+esc(dv("cot"))+'"><div class="f2"><select class="fi" id="coc" data-d="coc"><option value="">Lo coloca solo</option>'+COC.map(function(c){return '<option value="'+c[0]+'"'+(dv("coc")===c[0]?" selected":"")+">"+c[1]+"</option>"}).join("")+'</select><button class="btn" id="cob" style="flex:0 0 auto">Apuntar</button></div>',rojo?"rojo":"");
+  COC.forEach(function(c){var it=L.filter(function(x){return x.categoria===c[0]});if(!it.length)return;
+    h+=card(c[1]+" · "+it.length,it.map(function(x){return '<div class="it"><div>'+esc(x.texto)+'</div><div class="m">'+esc(x.quien||"")+" · "+(x.dias>=7?'<span class="tag mal">hace '+x.dias+" días</span>":x.dias>=1?"hace "+pl(x.dias,"día","días"):"hoy")+'</div><div class="acc"><button class="btn ok" data-co="'+x.id+'">Comprado</button>'+coSel(x.id,x.categoria)+"</div></div>"}).join(""))});
+  if(!L.length)h+=card("",vac("No falta nada."));
+  var cp=C.comprados||[];
+  if(cp.length)h+=card("",det("coh","<span class='m'>Comprado en los últimos 14 días · "+cp.length+"</span>",cp.map(function(x){return '<div class="it"><span class="tach">'+esc(x.texto)+'</span><div class="m">✔ Comprado el '+fdd(x.comprado)+'</div><div class="acc"><button class="btn s" data-cu="'+x.id+'">Deshacer</button></div></div>'}).join("")));
+  return h+'<div class="m" style="padding:0 4px">Sale de lo que el equipo apunta en sus apps (lo que falta y los «No hay» de las reposiciones) y de lo que apuntas tú aquí. Se pone en rojo con '+mu+' cosas o más.</div>'}
+
 /* Decisiones: lo que Claude pregunta y lo que ella decide (en el panel o hablando con él), por días */
 function hm(s){var d=new Date(s);return isNaN(d)?"":d.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Madrid"})}
 function decHecha(x,hoy){return '<div class="it"><b>'+esc(x.pregunta)+"</b>"+(x.piso?' <span class="m">'+esc(x.piso)+"</span>":"")+'<div class="dre">'+esc(x.respuesta||"Resuelto")+'</div><div class="dpi"><span class="m">'+hm(x.cuando)+"</span>"+(hoy?'<button class="lnk" type="button" data-pa="'+x.id+'" data-ok="Vuelve a contestarla">Cambiar</button>':"")+"</div></div>"}
@@ -569,7 +588,7 @@ function vRend(){
   h+=card(pl(ps.length,"piso","pisos"),ps.map(function(p,i){return rendPiso(R,p,i)}).join("")||vac("Sin pisos este mes."));
   return h+'<div class="m" style="padding:0 4px">Cada reserva cuenta en el mes en que SALE el cliente. Es un borrador: repásalo antes de enviarlo.</div>'}
 
-var VISTAS={hoy:vHoy,cl:vCl,dias:vDias,rec:vRec,mant:vMant,res:vRes,adm:vAdm,gas:vGas,eq:vEq,pagos:vPagos,mail:vMail,ag:vAg};
+var VISTAS={hoy:vHoy,cl:vCl,compra:vCompra,dias:vDias,rec:vRec,mant:vMant,res:vRes,adm:vAdm,gas:vGas,eq:vEq,pagos:vPagos,mail:vMail,ag:vAg};
 function pintaNav(){var p=puntos();$("nav").innerHTML=TABS.map(function(t){return '<button type="button" data-t="'+t[0]+'"'+(TAB===t[0]?' class="on"':"")+">"+t[1]+(p[t[0]]?"<i></i>":"")+"</button>"}).join("");
   var on=$("nav").querySelector(".on");if(on&&on.scrollIntoView)try{on.scrollIntoView({block:"nearest",inline:"center"})}catch(e){}}
 function pinta(){
@@ -577,11 +596,11 @@ function pinta(){
   if(!D)return;
   var d=dt(D.fecha);$("hola").textContent="Hola, Chio";$("sub").textContent=DS[d.getDay()]+" "+d.getDate()+" de "+MS[d.getMonth()];$("rf").textContent="↻ "+D.ahora;
   var sx=calSx();pintaNav();$("main").innerHTML=VISTAS[TAB]();calPon(sx)}
-function ir(t){TAB=t;try{sessionStorage.setItem("panel_tab",t)}catch(e){}if(t==="eq"&&EQ.dat&&Date.now()-EQ.ts>60000)cargaEq();if(t==="cl"&&CH.dat)cargaCh();if(t==="gas"&&GA.dat&&Date.now()-GA.ts>60000)cargaGa();if(t==="rec"&&CAL.dat&&Date.now()-CAL.ts>60000)cargaCal(CAL.desde);pinta();window.scrollTo(0,0)}
+function ir(t){TAB=t;try{sessionStorage.setItem("panel_tab",t)}catch(e){}if(t==="compra"&&CO.dat)cargaCo();if(t==="eq"&&EQ.dat&&Date.now()-EQ.ts>60000)cargaEq();if(t==="cl"&&CH.dat)cargaCh();if(t==="gas"&&GA.dat&&Date.now()-GA.ts>60000)cargaGa();if(t==="rec"&&CAL.dat&&Date.now()-CAL.ts>60000)cargaCal(CAL.desde);pinta();window.scrollTo(0,0)}
 function escribiendo(){var a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
 
 async function carga(silencio){
-  try{var j=await rpc("chio_panel",{});D=j;FALLO=null;ULT=Date.now();if(!(silencio&&escribiendo()))pinta();cargaCh();if(TAB==="rec"&&CAL.dat&&Date.now()-CAL.ts>55000)cargaCal(CAL.desde)}
+  try{var j=await rpc("chio_panel",{});D=j;FALLO=null;ULT=Date.now();if(!(silencio&&escribiendo()))pinta();cargaCh();if(TAB==="compra"&&Date.now()-CO.ts>20000)cargaCo();if(TAB==="rec"&&CAL.dat&&Date.now()-CAL.ts>55000)cargaCal(CAL.desde)}
   catch(e){var c=e.codigo||"";
     FALLO=c==="solo_chio"?"Este panel es solo de Chio.":c==="enlace_no_valido"?'Este móvil todavía no está emparejado.<br><br>Abre <a href="../recepcion/">Recepción</a> con tu enlace de siempre y toca «👑 Mi panel», arriba.':c==="sin_conexion"?"Sin conexión. Toca ↻ para probar otra vez.":"No se ha podido cargar. Toca ↻.";
     if(!D)pinta();else if(!silencio)toast(c==="sin_conexion"?"Sin conexión":"No se ha podido actualizar")}}
@@ -592,6 +611,15 @@ async function cargaAdm(p){
 async function cargaEq(){
   EQ.carga=true;try{EQ.dat=await rpc("chio_equipo",{});EQ.ts=Date.now();EQ.fallo=0}catch(e){EQ.fallo=Date.now();toast("No se ha podido cargar")}
   EQ.carga=false;if(TAB==="eq"&&!escribiendo())pinta()}
+async function cargaCo(){
+  if(CO.carga)return;CO.carga=true;
+  try{CO.dat=await rpc("chio_compra",{});CO.ts=Date.now();CO.fallo=0}catch(e){CO.fallo=Date.now()}
+  CO.carga=false;if(D&&!escribiendo()){if(TAB==="compra"||TAB==="hoy")pinta();else pintaNav()}}
+async function coHacer(que,p,okTxt,btn){
+  if(BUSY)return false;BUSY=true;ocupa(btn);var ok=false;
+  try{var r=await rpc("chio_compra_hacer",{p_que:que,p:p||{}});ok=!!(r&&r.ok);toast(ok?okTxt:r&&r.motivo==="vacio"?"Escribe algo primero":"No se ha podido guardar")}
+  catch(e){toast(e.codigo==="sin_conexion"?"Sin conexión: no se ha guardado":"No se ha podido guardar")}
+  BUSY=false;if(ok){await cargaCo();carga(true)}libre(btn);return ok}
 async function cargaGa(){
   if(GA.carga)return;GA.carga=true;
   try{var j=await rpc("chio_gastos",{});GA.dat=j;GA.ts=Date.now();GA.fallo=0;
@@ -692,6 +720,7 @@ document.addEventListener("toggle",function(e){var d=e.target;if(d&&d.dataset&&d
 document.addEventListener("input",function(e){var k=e.target&&e.target.dataset&&e.target.dataset.d;if(k)DRAFT[k]=e.target.value});
 document.addEventListener("change",function(e){var x=e.target;if(!x)return;
   if(x.id==="admp"){ADM.piso=x.value;ADM.dat=null;ADM.grp=null;ADM.fallo=0;RE.fallo=0;x.blur();if(ADM.piso==="r:"){if(!RE.dat)cargaRe(RE.pide)}else cargaAdm(ADM.piso);pinta();return}
+  if(x.dataset&&x.dataset.cc){x.blur();coHacer("categoria",{id:+x.dataset.cc,categoria:x.value},"Cambiado de sitio");return}
   if(x.id==="rems"){RE.pide=x.value;RE.fallo=0;x.blur();cargaRe(RE.pide);pinta();return}
   var k=x.dataset&&x.dataset.d;if(k){DRAFT[k]=x.value;if(x.tagName==="SELECT")x.blur()}});
 document.addEventListener("click",async function(e){
@@ -706,8 +735,11 @@ document.addEventListener("click",async function(e){
     return}
   if(ds.ir){ir(ds.ir);return}
   if(ds.t){ir(ds.t);return}
-  if(b.id==="rf"){b.textContent="↻ …";ADM.fallo=EQ.fallo=CH.fallo=GA.fallo=RE.fallo=CAL.fallo=0;await carga();if(TAB==="adm"){await cargaAdm("");if(ADM.piso==="r:")cargaRe(RE.pide);else cargaAdm(ADM.piso)}if(TAB==="eq")cargaEq();if(TAB==="gas")cargaGa();if(TAB==="rec")cargaCal(CAL.desde);return}
+  if(b.id==="rf"){b.textContent="↻ …";ADM.fallo=EQ.fallo=CH.fallo=GA.fallo=RE.fallo=CAL.fallo=CO.fallo=0;await carga();if(TAB==="compra")cargaCo();if(TAB==="adm"){await cargaAdm("");if(ADM.piso==="r:")cargaRe(RE.pide);else cargaAdm(ADM.piso)}if(TAB==="eq")cargaEq();if(TAB==="gas")cargaGa();if(TAB==="rec")cargaCal(CAL.desde);return}
   if(ds.pe){if(ds.c2&&!seguro(b))return;var k="pe"+ds.pe,tx=String(dv(k)).trim();if(ds.ac==="resp"){if(ds.op)tx=ds.op+(tx?" · "+tx:"");else if(!tx){toast("Escribe tu respuesta");return}}if(await hacer("pendiente",{id:+ds.pe,accion:ds.ac,texto:tx},"Guardado",b))delete DRAFT[k];return}
+  if(ds.co){coHacer("comprado",{id:+ds.co,si:true},"Comprado",b);return}
+  if(ds.cu){coHacer("comprado",{id:+ds.cu,si:false},"Vuelve a la lista",b);return}
+  if(b.id==="cob"){var tc=String(dv("cot")).trim();if(!tc){toast("Escribe qué falta");return}if(await coHacer("nueva",{texto:tc,categoria:dv("coc")||null},"Apuntado",b)){delete DRAFT.cot;delete DRAFT.coc}return}
   if(ds.nt){var k2="nt"+ds.nt;if(await hacer("nota_hecha",{id:+ds.nt,texto:dv(k2)},"Hecho",b))delete DRAFT[k2];return}
   if(ds.nm){nomina(ds.nm,ds.mes,b);return}
   if(ds.pg){eqHacer("chio_pagado",{p_persona:ds.pg,p_mes:ds.mes,p_si:ds.si==="1"},ds.si==="1"?function(r){return "Pagado: "+eur(r.importe)}:"Deshecho",b);return}
