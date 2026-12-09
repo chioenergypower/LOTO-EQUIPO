@@ -100,6 +100,35 @@ textarea.fi{min-height:74px;resize:vertical}
 .alc .btn{flex:0 0 auto}
 @keyframes alp{to{box-shadow:0 0 0 6px #ffd29c,0 12px 30px rgba(120,60,120,.28)}}
 @media (prefers-reduced-motion:reduce){.alc{animation:none}}
+a.btn{text-decoration:none;display:inline-flex;align-items:center}
+.btn.seg{background:var(--butb);color:var(--but)}
+.card.ama{background:var(--butb);box-shadow:none}
+.card.ama h2{color:var(--but)}
+.nota{border-radius:12px;padding:9px 12px;margin-top:9px;background:var(--butb);color:var(--but)}
+.nota.ok{background:var(--sageb);color:var(--sage)}.nota.mal{background:var(--roseb);color:var(--rose)}
+.emp{background:#fff6d6;border-radius:14px;padding:10px 12px;margin:8px 0}
+.emp:nth-child(3n+2){background:#ffeef4}.emp:nth-child(3n){background:#f6ecff}
+.emp details{border-top-color:#fff}
+.mts details{background:var(--butb);border-radius:14px;padding:0 12px;margin:8px 0;border-top:0}
+.mts details:nth-child(4n+2){background:var(--roseb)}.mts details:nth-child(4n+3){background:var(--lavb)}.mts details:nth-child(4n+4){background:var(--skyb)}
+.mts .kv{border-top-color:rgba(255,255,255,.8)}.mts .btn.s{background:#fff}
+.lb{display:block;flex:1 1 118px;min-width:0}
+.lb>span{display:block;font-size:12.5px;color:var(--mut);margin:0 0 3px 2px}
+.calw{overflow-x:auto;margin-top:9px;-webkit-overflow-scrolling:touch}
+.cal{border-collapse:separate;border-spacing:2px;font-size:12px}
+.cal th,.cal td{min-width:34px;height:32px;text-align:center;border-radius:7px;padding:0 2px;font-weight:500;white-space:nowrap}
+.cal .p0{position:sticky;left:0;z-index:1;background:var(--card);text-align:left;white-space:normal;min-width:86px;max-width:86px;width:86px;padding:1px 6px 1px 0;font-weight:600;font-size:12.5px;line-height:1.15;border-radius:0}
+.cal thead th{color:var(--mut);font-size:11px;line-height:1.15}
+.cal thead th b{display:block;font-size:13px;color:var(--fg);font-weight:600}
+.cal thead th.fs{color:var(--rose)}
+.cal thead th.hoy{background:var(--butb)}
+.cal td.l{background:#e8f8ef;color:var(--sage);font-size:10.5px}
+.cal td.o{background:#f1c8ea}
+.cal td.c{background:#ebe6ee;font-size:11px}
+.cal td.r{background:#ffd3a6}
+.ley{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px}
+.lg{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:5px;background:#e8f8ef;box-shadow:inset 0 0 0 1px rgba(111,93,122,.18)}
+.lg.o{background:#f1c8ea}.lg.c{background:#ebe6ee}.lg.r{background:#ffd3a6}
 .centro{text-align:center;padding:60px 20px;color:var(--mut)}
 a{color:var(--lav)}
 </style>
@@ -115,15 +144,22 @@ a{color:var(--lav)}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-08-hacienda";
-var TABS=[["hoy","Hoy"],["cl","Claude"],["dias","Días"],["rec","Recepción"],["mant","Mant."],["res","Reservas"],["adm","Admin"],["fac","Facturas"],["hac","Hacienda"],["eq","Equipo"],["pagos","Pagos"],["mail","Emails"],["ag","Agenda"]];
+var APPV="2026-12-09-control";
+var TABS=[["hoy","Hoy"],["cl","Claude"],["dias","Días"],["rec","Recepción"],["mant","Mant."],["res","Reservas"],["adm","Admin"],["gas","Gastos"],["eq","Equipo"],["pagos","Pagos"],["mail","Emails"],["ag","Agenda"]];
 var D=null,TAB="hoy",OPEN={},DRAFT={},BUSY=false,FALLO=null,ULT=0;
 var ADM={piso:"g:todo",gen:null,dat:null,grp:null,carga:false,fallo:0};
 var EQ={dat:null,carga:false,ts:0,fallo:0};
 var CH={dat:null,carga:false,ts:0,fallo:0};
-var FA={dat:null,carga:false,ts:0,fallo:0};
-var HA={dat:null,carga:false,ts:0,fallo:0};
-var GRU=[["todo","Toda la empresa"],["loto","Apartamentos Loto Group"],["empresa","Pisos de la empresa"],["propietarios","Pisos de propietarios"],["aparte","Blossom · Amanecer · Edén"],["avalanch","Suite Avalanch"]];
+var GA={dat:null,carga:false,ts:0,fallo:0,ini:false};
+var RE={dat:null,pide:null,carga:false,fallo:0};
+var CAL={dat:null,desde:null,carga:false,ts:0,fallo:0,cero:false};
+var BUS={res:null,q:null,rv:null,carga:false,ok:"",err:""};
+var NOC={carga:false,msg:"",cls:""};
+var C2={k:null,t:null,ts:0};
+var GRU=[["todo","Toda la empresa"],["empresa","Pisos de la empresa"],["propietarios","Pisos de propietarios"]];
+var IDI=[["es","Español"],["en","Inglés"],["fr","Francés"],["de","Alemán"],["it","Italiano"],["pt","Portugués"],["nl","Neerlandés"]];
+var RVE={falta_email:"Falta el email del cliente.",faltan_datos:"Faltan el nombre y el teléfono del cliente.",fechas_no_validas:"Esas fechas no valen. Vuelve a buscar.",supera_plazas:"Son más personas de las que caben en ese piso.",no_disponible:"Ese piso ya no está libre esas noches. Vuelve a buscar.",sin_conexion:"Sin conexión. Antes de repetirla, mira en el calendario si se ha guardado."};
+var LD=["D","L","M","X","J","V","S"];
 var DS=["dom","lun","mar","mié","jue","vie","sáb"],MS=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 try{var t0=sessionStorage.getItem("panel_tab");if(t0&&TABS.some(function(t){return t[0]===t0}))TAB=t0}catch(e){}
 function $(i){return document.getElementById(i)}
@@ -132,8 +168,12 @@ function eur(n){n=+n||0;var d=Math.abs(n%1)>0.004?2:0,p=Math.abs(n).toFixed(d).s
 function dt(s){return new Date(String(s).slice(0,10)+"T12:00:00")}
 function fd(s){var d=dt(s);return DS[d.getDay()]+" "+d.getDate()}
 function fdm(s){var d=dt(s);return d.getDate()+" "+MS[d.getMonth()].slice(0,3)}
-function fmes(s){var m=+String(s).slice(5,7)-1;return MS[m].charAt(0).toUpperCase()+MS[m].slice(1)+" "+String(s).slice(0,4)}
+function fmes(s){var m=+String(s).slice(5,7)-1;if(!MS[m])return String(s==null?"":s);return MS[m].charAt(0).toUpperCase()+MS[m].slice(1)+" "+String(s).slice(0,4)}
 function fts(s){var d=new Date(s);return isNaN(d)?"":d.toLocaleString("es-ES",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"Europe/Madrid"})}
+function fdd(s){var d=new Date(s);return isNaN(d)?"":d.toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit",timeZone:"Europe/Madrid"})}
+function masDias(s,n){var d=dt(s);d.setDate(d.getDate()+n);return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function idv(v){return /^\d+$/.test(v)?+v:v}
+function menos(n){return "− "+eur(Math.abs(+n||0))}
 function pl(n,u,v){return n+" "+(n===1?u:v)}
 function toast(t,ms){var e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove("on")},ms||2600)}
 function det(k,sum,body,cls){return '<details data-k="'+esc(k)+'"'+(OPEN[k]?" open":"")+(cls?' class="'+cls+'"':"")+'><summary><span class="s1">'+sum+'</span></summary><div class="db">'+body+'</div></details>'}
@@ -146,6 +186,16 @@ function dv(k){return DRAFT[k]||""}
 function puede(o){return !o.carga&&!(o.fallo&&Date.now()-o.fallo<15000)}
 function ahoraV(){var m=mins(D.ahora);if(m==null)return D.ahora;m=Math.min(1439,m+Math.floor((Date.now()-ULT)/60000));return ("0"+Math.floor(m/60)).slice(-2)+":"+("0"+m%60).slice(-2)}
 function agYa(a){if(!a.fecha||!D)return false;var f=String(a.fecha).slice(0,10);if(f!==D.fecha)return f<D.fecha;return (a.hora||"09:00")<=ahoraV()}
+
+/* Confirmación en dos toques: el botón pasa a «¿Seguro? Pulsa otra vez» unos 4 segundos (aguanta un refresco) */
+function b2(k,txt,cls,at){var on=C2.k===k;return '<button class="btn'+(cls?" "+cls:"")+(on?" seg":"")+'" type="button" data-c2="'+esc(k)+'" data-tx="'+esc(txt)+'"'+(at||"")+">"+(on?"¿Seguro? Pulsa otra vez":esc(txt))+"</button>"}
+function c2Fuera(){clearTimeout(C2.t);var k=C2.k;C2.k=null;if(k==null)return;[].forEach.call(document.querySelectorAll("[data-c2]"),function(x){if(x.dataset.c2===k&&x.classList.contains("seg")){x.textContent=x.dataset.tx;x.classList.remove("seg")}})}
+function seguro(b){var k=b.dataset.c2;if(C2.k===k){if(Date.now()-C2.ts<400)return false;c2Fuera();return true}
+  c2Fuera();C2.k=k;C2.ts=Date.now();b.textContent="¿Seguro? Pulsa otra vez";b.classList.add("seg");C2.t=setTimeout(c2Fuera,4000);return false}
+/* Mientras se guarda, el botón lo dice */
+function ocupa(b){if(!b)return;b.disabled=true;if(b.classList.contains("btn")){b.dataset.t0=b.textContent;b.textContent=b.dataset.gt||"Guardando…"}}
+function libre(b){if(!b)return;b.disabled=false;if(b.dataset.t0!=null){b.textContent=b.dataset.t0;delete b.dataset.t0}}
+function borra(ks){ks.forEach(function(k){delete DRAFT[k]});[].forEach.call(document.querySelectorAll("[data-d]"),function(x){if(ks.indexOf(x.dataset.d)>=0)x.value=""})}
 
 /* Alarma dentro de la app (Chio 08/12: «solo cuando sean las cosas importantes; un aviso fuerte; ya está»):
    suena UNA vez por cada cosa y solo con su agenda a su hora y con lo URGENTE (algo súper importante o que está pasando).
@@ -195,7 +245,6 @@ function importante(){
   (D.agenda||[]).forEach(function(a){if(!a.hecho&&agYa(a))L.push({t:"⏰ "+a.texto,tab:"ag"})});
   (D.entradas||[]).forEach(function(e){var m=mins(e.hora);if(!e.listo&&!e.llegado&&m!=null&&ah!=null&&m-ah<=120)L.push({t:e.piso+" entra a las "+e.hora+" · "+(e.falta||"sin preparar")})});
   (D.parejas||[]).forEach(function(p){if(p.sin_nadie&&p.quedan>0)L.push({t:pl(p.quedan,"piso sin nadie","pisos sin nadie")+" hoy"});else if(p.quedan>0&&tarde(p.termina))L.push({t:p.nombres+": termina ≈"+p.termina})});
-  hacCerca().forEach(function(p){L.push({t:"Hacienda: "+p.modelo+" · "+p.empresa+(p.dias<0?" · plazo pasado":p.dias===0?" · vence hoy":p.dias===1?" · vence mañana":" · vence el "+fdm(p.hasta)),tab:"hac"})});
   var u=(D.mant.urgentes||[]).length;if(u)L.push({t:pl(u,"arreglo urgente abierto","arreglos urgentes abiertos"),tab:"mant"});
   (D.dias||[]).slice(0,7).forEach(function(d){if(d.rojo)L.push({t:fd(d.fecha)+" · "+motivo(d),tab:"dias"})});
   var av=(D.recepcion.avisos||[]).length;if(av)L.push({t:pl(av,"aviso sin atender","avisos sin atender")+" en Recepción",tab:"rec"});
@@ -203,8 +252,7 @@ function importante(){
   return L}
 function motivo(d){var m=[];if(d.estado&&d.estado!=="bien")m.push(d.estado);if(d.sin_asignar)m.push(pl(d.sin_asignar,"piso sin nadie","pisos sin nadie"));if(d.no_llegan)m.push(pl(d.no_llegan,"piso no llega","pisos no llegan"));
   if(tarde(d.acaba)&&!m.length)m.push("acaba ≈"+d.acaba);if(d.decisiones)m.push("decisión tuya");return m.join(" · ")||"revisar"}
-function hacCerca(){return ((HA.dat&&HA.dat.plazos)||[]).filter(function(p){return p.estado==="pendiente"&&p.dias<=10&&(p.dias>=0||p.confirmado)})}
-function puntos(){var p={};if(!D)return p;p.cl=!!(CH.dat&&CH.dat.sin_leer);p.hac=hacCerca().length>0;
+function puntos(){var p={};if(!D)return p;p.cl=!!(CH.dat&&CH.dat.sin_leer);
   p.dias=(D.dias||[]).slice(0,7).some(function(d){return d.rojo});p.mant=(D.mant.urgentes||[]).length>0;p.rec=(D.recepcion.avisos||[]).length>0;
   p.pagos=(D.pendientes||[]).some(function(x){return x.tipo==="pago"||x.tipo==="cobro"});p.mail=(D.pendientes||[]).some(function(x){return x.tipo==="email"});
   p.ag=(D.pendientes||[]).some(function(x){return x.tipo==="decision"||x.tipo==="aviso"||x.tipo==="info"})||(D.notas_chio||[]).length>0;return p}
@@ -247,7 +295,63 @@ function vRec(){
   if(r.agenda.length)h+=card("Llamadas y tareas · "+r.agenda.length,r.agenda.map(function(a){return '<div class="it"><div class="clamp" data-cl>'+esc(a.titulo)+'</div><div class="m">'+fd(a.dia)+(a.hora?" · "+esc(a.hora):"")+"</div></div>"}).join(""));
   if(r.notas.length)h+=card("Notas pendientes · "+r.notas.length,r.notas.map(function(a){return '<div class="it"><div class="clamp" data-cl>'+esc(a.texto)+'</div><div class="m">de '+esc(a.de)+(a.piso?" · "+esc(a.piso):"")+"</div></div>"}).join(""));
   h+='<div class="m" style="padding:2px 4px">Hecho hoy: '+r.hechas_hoy+" · Mañana: "+pl(r.manana.entradas,"entrada","entradas")+" y "+pl(r.manana.salidas,"salida","salidas")+". Lo hecho desaparece solo.</div>";
+  return h+calCard()}
+
+/* Calendario y reservas (al final de Recepción): ver los pisos, buscar precio, reservar con su precio y cerrar o abrir noches */
+function fl(t,x){return '<label class="lb"><span>'+t+"</span>"+x+"</label>"}
+function inp(k,at,ph){return '<input class="fi" data-d="'+k+'"'+(at||"")+(ph?' placeholder="'+esc(ph)+'"':"")+' value="'+esc(dv(k))+'">'}
+function calZona(){
+  var C=CAL.dat;if(!C)return vac(CAL.fallo?"No se ha podido cargar el calendario. Toca ↻.":"Cargando el calendario…");
+  var ps=C.pisos||[],n=+C.dias||(ps[0]&&ps[0].celdas?ps[0].celdas.length:0),d0=C.desde||C.hoy||D.fecha,ds=[],i;for(i=0;i<n;i++)ds.push(masDias(d0,i));
+  if(!n)return vac("Sin días que enseñar.");
+  var h='<div class="acc" style="align-items:center;margin-top:0"><button class="btn s" type="button" data-cal="-1" aria-label="Dos semanas antes">◀</button><button class="btn s" type="button" data-cal="0">Hoy</button><button class="btn s" type="button" data-cal="1" aria-label="Dos semanas después">▶</button><span class="m">'+fdm(ds[0])+" – "+fdm(ds[n-1])+(CAL.carga?" · cargando…":"")+"</span></div>";
+  if(!ps.length)return h+vac("Sin pisos.");
+  h+='<div class="calw" id="calw"><table class="cal"><thead><tr><th class="p0">Piso</th>'+ds.map(function(f){var x=dt(f),w=x.getDay();return '<th class="'+(f===C.hoy?"hoy":"")+(w===0||w===6?" fs":"")+'">'+LD[w]+"<b>"+x.getDate()+"</b></th>"}).join("")+"</tr></thead><tbody>"+
+    ps.map(function(p){return '<tr><th class="p0"><div class="clamp">'+esc(p.piso)+"</div></th>"+(p.celdas||[]).map(function(c){var e=c&&c[0],pr=c&&c[1];
+      return e==="l"?'<td class="l">'+(pr!=null?Math.round(pr):"")+"</td>":e==="o"?'<td class="o" title="Ocupado"></td>':e==="c"?'<td class="c" title="Cerrado">⛔</td>':e==="r"?'<td class="r" title="Reserva de recepción"></td>':"<td></td>"}).join("")+"</tr>"}).join("")+"</tbody></table></div>";
+  return h+'<div class="m ley"><span><i class="lg l"></i>Libre, con su precio</span><span><i class="lg o"></i>Ocupado</span><span><i class="lg c"></i>Cerrado ⛔</span><span><i class="lg r"></i>Reserva de recepción</span></div>'}
+function busFila(x,i){
+  return '<div class="it"><div class="row n" style="padding:0;align-items:flex-start"><span><b>'+esc(x.apartamento)+'</b> <span class="m">'+pl(+x.plazas||0,"plaza","plazas")+"</span></span>"+(x.precio_total!=null?'<span class="b nw">'+eur(x.precio_total)+"</span>":"")+"</div>"+
+    (x.precio_total!=null?'<div class="m">'+pl(+x.noches||0,"noche","noches")+(x.precio_noches!=null?": "+eur(x.precio_noches):"")+(x.limpieza?" + limpieza "+eur(x.limpieza):"")+"</div>":"")+
+    (x.aviso_precio?'<div class="m" style="color:var(--but)">'+esc(x.aviso_precio)+"</div>":x.precio_total==null?'<div class="m" style="color:var(--but)">Sin precio en la tarifa: lo pones tú.</div>':"")+
+    (x.cumple_minimo===false?'<div style="margin-top:4px"><span class="tag ojo">mínimo '+pl(+x.estancia_minima||0,"noche","noches")+"</span></div>":"")+
+    '<div class="acc"><button class="btn" type="button" data-rv="'+i+'">Reservar</button></div></div>'}
+function rvForm(v){
+  return '<div class="nota" style="margin-top:0"><b>'+esc(v.apartamento)+"</b> · "+fd(v.desde)+" → "+fd(v.hasta)+" · "+pl(+v.noches||0,"noche","noches")+(v.plazas?" · caben "+v.plazas:"")+"</div>"+
+    '<div class="f2">'+fl("Adultos",inp("rvad",' inputmode="numeric"'))+fl("Niños",inp("rvni",' inputmode="numeric"',"0"))+"</div>"+
+    '<div class="f2">'+fl("Nombre",inp("rvno",' autocomplete="off"'))+fl("Apellidos",inp("rvap",' autocomplete="off"'))+"</div>"+
+    '<div class="f2">'+fl("Email",inp("rvem",' type="email" autocomplete="off"'))+fl("Teléfono",inp("rvte",' type="tel" autocomplete="off"'))+"</div>"+
+    '<div class="f2">'+fl("Idioma",'<select class="fi" data-d="rvid">'+IDI.map(function(o){return '<option value="'+o[0]+'"'+((dv("rvid")||"es")===o[0]?" selected":"")+">"+o[1]+"</option>"}).join("")+"</select>")+fl("Precio total, en €",inp("rvpr",' inputmode="decimal"'))+"</div>"+
+    '<div class="m" style="margin-top:4px">Puedes poner tu precio.'+(v.precio!=null?" El de la tarifa es "+eur(v.precio)+".":"")+"</div>"+
+    '<div class="f2"><textarea class="fi" data-d="rvnt" placeholder="Notas (opcional)">'+esc(dv("rvnt"))+"</textarea></div>"+
+    (BUS.err?'<div class="nota mal">'+esc(BUS.err)+"</div>":"")+
+    '<div class="m" style="margin-top:9px">Esto crea la reserva de verdad en ICNEA.</div>'+
+    '<div class="acc">'+b2("rvok","Crear la reserva","",' id="rvb"')+'<button class="btn s" type="button" id="rvx">Volver a la lista</button></div>'}
+function busZona(){
+  var h="",R=BUS.res,Q=BUS.q;
+  if(BUS.ok)h+='<div class="nota ok" style="margin:0 0 9px">'+esc(BUS.ok)+"</div>";
+  if(BUS.rv)return h+rvForm(BUS.rv);
+  h+='<div class="f2" style="margin-top:0">'+fl("Entrada",inp("bde",' type="date"'))+fl("Salida",inp("bha",' type="date"'))+fl("Personas",inp("bpe",' inputmode="numeric"',"2"))+"</div>"+
+    '<div class="acc"><button class="btn" type="button" id="busb"'+(BUS.carga?" disabled":"")+">"+(BUS.carga?"Buscando…":"Buscar")+"</button></div>";
+  if(!BUS.carga&&R&&Q)h+='<div class="m" style="margin-top:10px">'+fd(Q.desde)+" → "+fd(Q.hasta)+" · "+pl(Q.personas,"persona","personas")+" · "+pl(R.length,"piso libre","pisos libres")+'</div><div>'+(R.map(busFila).join("")||vac("No hay ningún piso libre esas noches para "+pl(Q.personas,"persona","personas")+"."))+"</div>";
   return h}
+function nocMsg(){return NOC.msg?'<div class="nota'+(NOC.cls?" "+NOC.cls:"")+'">'+esc(NOC.msg)+"</div>":""}
+function nocBot(){var o=NOC.carga?" disabled":"";return b2("nc1","⛔ Cerrar","no",' data-nc="1"'+o)+b2("nc0","Abrir","ok",' data-nc="0"'+o)}
+function nocZona(){
+  var ps=((CAL.dat&&CAL.dat.pisos)||[]).filter(function(p){return p.icnea});
+  return '<div class="f2" style="margin-top:0">'+fl("Piso",'<select class="fi" data-d="ncp"><option value="">'+(CAL.dat?"Elige el piso…":"Cargando…")+"</option>"+ps.map(function(p){return '<option value="'+esc(p.piso)+'"'+(dv("ncp")===p.piso?" selected":"")+">"+esc(p.piso)+"</option>"}).join("")+"</select>")+"</div>"+
+    '<div class="f2">'+fl("Desde",inp("ncd",' type="date"'))+fl("Hasta",inp("nch",' type="date"'))+"</div>"+
+    '<div class="m" style="margin-top:4px">Son noches, las dos incluidas.</div><div id="ncm">'+nocMsg()+'</div><div class="acc" id="ncb">'+nocBot()+"</div>"}
+function calCard(){
+  if(!CAL.dat&&puede(CAL))cargaCal(CAL.desde);
+  return card("📅 Calendario y reservas",'<div id="calz">'+calZona()+'</div><div style="margin-top:10px">'+
+    det("cbus","<b>🔎 Buscar disponibilidad y precio</b>",busZona())+
+    det("cnoc","<b>⛔ Cerrar o abrir noches</b>",nocZona())+
+    '</div><div class="m" style="margin-top:8px">Los precios son los de la tarifa de ICNEA. En una reserva tuya puedes poner el precio que quieras; las tarifas no se cambian desde aquí.</div>')}
+function calSx(){var w=$("calw");return w?w.scrollLeft:0}
+function calPon(s){var w=$("calw");if(w)w.scrollLeft=CAL.cero?0:s}
+function pintaCal(){var z=$("calz");if(!z)return;var s=calSx();z.innerHTML=calZona();calPon(s)}
+function pintaNoc(){var m=$("ncm"),bb=$("ncb");if(m)m.innerHTML=nocMsg();if(bb)bb.innerHTML=nocBot()}
 
 function parte(p){return '<div class="it"><b>'+esc(p.piso)+'</b> <span class="m">'+(p.dias>0?"hace "+pl(p.dias,"día","días"):"hoy")+(p.quien?" · "+esc(p.quien):" · sin asignar")+(p.estado==="en_curso"?" · en marcha":"")+'</span><div class="clamp" data-cl>'+esc(p.texto)+"</div></div>"}
 function vMant(){
@@ -258,18 +362,18 @@ function vMant(){
 
 function resv(x){return '<div class="row"><span><b>'+esc(x.piso)+'</b> <span class="m">'+fdm(x.entrada)+" → "+fdm(x.salida)+(x.canal?" · "+esc(x.canal):"")+"</span></span>"+(x.total!=null?'<span class="b">'+eur(Math.round(x.total))+"</span>":"")+"</div>"}
 function vRes(){
-  var r=D.reservas;
-  return card("Reservas por mes de entrada",'<div class="tiles">'+(r.meses||[]).map(function(m){return '<div class="tile"><span class="m">'+fmes(m.mes)+"</span><b>"+eur(m.total)+'</b><span class="m">'+m.reservas+" reservas · "+m.noches+" noches</span></div>"}).join("")+"</div>")+
+  var r=D.reservas,ms=r.meses||[];
+  return card("Reservas por mes de salida",'<div class="mts">'+(ms.map(function(m){return det("rm"+m.mes,'<span style="float:right;margin-left:8px" class="b">'+eur(m.total)+"</span><b>"+fmes(m.mes)+"</b>",
+      kv("Reservas",m.reservas)+kv("Noches",m.noches)+kv("Lo que pagan los clientes",eur(m.total))+'<div class="acc"><button class="btn s" type="button" data-ir="adm">Ver en Administración</button></div>')}).join("")||vac("Sin datos."))+"</div>"+(ms.length?'<div class="m">Toca un mes para abrirlo.</div>':""))+
     card("",det("rnue","<b>Nuevas</b> <span class='m'>últimos 3 días · "+r.nuevas.length+"</span>",r.nuevas.map(resv).join("")||vac("Ninguna."),"n")+
       det("rcan","<b>Canceladas o cambiadas</b> <span class='m'>últimos 3 días · "+r.canceladas.length+"</span>",r.canceladas.map(resv).join("")||vac("Ninguna.")))+
-    '<div class="m" style="padding:0 4px">Datos de ICNEA. Importe = lo que paga el cliente.</div>'}
+    '<div class="m" style="padding:0 4px">Datos de ICNEA. Importe = lo que paga el cliente. Cada reserva cuenta en el mes en que sale.</div>'}
 
 function kv(a,b,c){return '<div class="kv'+(c?" "+c:"")+'"><span>'+a+"</span><span>"+b+"</span></div>"}
 function admMes(m,g){
   var b=kv("Reservas",m.reservas)+kv("Noches",m.noches)+kv("Lo que pagan los clientes",eur(m.total))+kv("Comisión de los canales","− "+eur(m.comision),"menos")+kv("De lo cobrado, limpieza",eur(m.limpieza));
   if(m.loto!=null)b+=kv("<b>Para Loto, aprox.</b>","<b>"+eur(m.loto)+"</b>");
   if(m.propietarios!=null)b+=kv("Para los propietarios, aprox.",eur(m.propietarios));
-  if(m.aparte!=null&&g==="todo")b+=kv("Blossom, Amanecer y Edén <span class='m'>aparte</span>",eur(m.aparte));
   if(m.externos)b+=kv("Limpieza de pisos externos",eur(m.externos));
   if(m.personal!=null)b+=kv("Personal <span class='m'>lo de Equipo</span>","− "+eur(m.personal),"menos");
   if(m.mant_trabajos)b+=kv("Mantenimiento · "+pl(m.mant_trabajos,"trabajo","trabajos"),eur(m.mantenimiento));
@@ -280,9 +384,11 @@ function admMes(m,g){
 function vAdm(){
   var h="",G=ADM.gen;
   if(!G){if(puede(ADM))cargaAdm("");return card("Administración",vac(ADM.fallo?"No se ha podido cargar. Toca ↻.":"Cargando…"))}
+  if(ADM.piso.indexOf("g:")===0&&!GRU.some(function(g){return "g:"+g[0]===ADM.piso}))ADM.piso="g:todo";
   function op(v,t){return '<option value="'+esc(v)+'"'+(ADM.piso===v?" selected":"")+">"+esc(t)+"</option>"}
-  h+=card("Qué quieres ver",'<select class="fi" id="admp"><optgroup label="Grupos">'+GRU.map(function(g){return op("g:"+g[0],g[1])}).join("")+'</optgroup><optgroup label="Apartamentos">'+G.pisos.filter(function(p){return !p.externo}).map(function(p){return op(p.id,p.id)}).join("")+
+  h+=card("Qué quieres ver",'<select class="fi" id="admp">'+op("r:","📄 Rendimientos de propietarios")+'<optgroup label="Grupos">'+GRU.map(function(g){return op("g:"+g[0],g[1])}).join("")+'</optgroup><optgroup label="Apartamentos">'+G.pisos.filter(function(p){return !p.externo}).map(function(p){return op(p.id,p.id)}).join("")+
     '</optgroup><optgroup label="Pisos externos">'+G.pisos.filter(function(p){return p.externo}).map(function(p){return op(p.id,p.id)}).join("")+"</optgroup></select>");
+  if(ADM.piso==="r:")return h+vRend();
   if(ADM.piso.indexOf("g:")===0){
     var g=ADM.piso.slice(2),R=ADM.grp;
     if(!R||R.grupo!==g){if(puede(ADM))cargaAdm(ADM.piso);return h+card("",vac(ADM.fallo?"No se ha podido cargar. Toca ↻.":"Cargando…"))}
@@ -292,7 +398,7 @@ function vAdm(){
       h+=card("Pisos externos · limpiezas",(o.map(function(k){var t=0;ms[k].forEach(function(x){t+=x.importe});
         return det("ax"+k,"<b>"+fmes(k)+"</b><span style='float:right' class='b'>"+eur(t)+"</span>",ms[k].map(function(x){return kv("<b>"+esc(x.piso)+"</b> <span class='m'>"+(x.huesped?x.huesped+" con huéspedes":"")+(x.huesped&&x.propietario?" · ":"")+(x.propietario?x.propietario+" de propietario":"")+(x.por_hacer?(x.huesped||x.propietario?" · ":"")+x.por_hacer+" por hacer":"")+"</span>",eur(x.importe))}).join(""))}).join("")||vac("Sin limpiezas."))+
         '<div class="m" style="margin-top:8px">'+eur(E.huesped)+" con huéspedes · "+eur(E.propietario)+" si viene el propietario. Sin factura. Cobro: "+esc(E.cobro||"")+".</div>")}
-    return h+'<div class="m" style="padding:0 4px">Por mes de entrada, con los importes de ICNEA. '+(g==="aparte"||g==="avalanch"?"Van aparte: aquí no se calcula la parte de Loto. ":"«Para Loto» es una cuenta aproximada (pisos de la empresa: todo menos la comisión; pisos de propietarios: el 30 % con su mínimo); la liquidación de verdad puede variar. ")+(g==="todo"?"Suite Avalanch va aparte. ":"")+"Las facturas de gastos (luz, lavandería…) todavía no entran.</div>"}
+    return h+'<div class="m" style="padding:0 4px">Cada reserva cuenta en el mes en que SALE el cliente. Importes de ICNEA. «Para Loto» es una cuenta aproximada (pisos de la empresa: todo menos la comisión; pisos de propietarios: el 30 % con su mínimo); la liquidación de verdad puede variar. '+(g==="todo"?"Suite Avalanch va aparte. ":"")+"Las facturas de gastos (luz, lavandería…) todavía no entran aquí: las tienes en la pestaña Gastos.</div>"}
   var P=ADM.dat;
   if(!P||P.piso!==ADM.piso)return h+card(esc(ADM.piso),vac("Cargando…"));
   h+=card(esc(P.piso)+(P.externo?" · externo":""),P.meses.map(function(m){
@@ -304,7 +410,7 @@ function vAdm(){
     if(m.repos_n)b+=kv("Reposiciones · "+m.repos_n+(m.repos_sin_precio?" ("+m.repos_sin_precio+" sin precio)":""),eur(m.reposiciones));
     if(m.detalle&&m.detalle.length)b+=det("ad"+P.piso+m.mes,"<span class='m'>Ver las "+pl(m.detalle.length,"reserva","reservas")+"</span>",m.detalle.map(function(x){return '<div class="it"><b>'+fdm(x.entrada)+" → "+fdm(x.salida)+'</b> <span class="m">'+pl(x.noches||0,"noche","noches")+(x.canal?" · "+esc(x.canal):"")+(x.propietario?" · propietario":"")+'</span><div class="m">'+eur(x.total)+" · comisión "+eur(x.comision)+" · pagado "+eur(x.pagado)+"</div></div>"}).join(""));
     return det("ap"+P.piso+m.mes,"<b>"+fmes(m.mes)+"</b>"+(P.externo?"":" <span class='m'>"+m.reservas+" reservas</span>")+"<span style='float:right' class='b'>"+sum+"</span>",b)}).join("")||vac("Sin datos."));
-  return h+'<div class="m" style="padding:0 4px">'+(P.externo?"Sin factura. Cobro por WhatsApp cada mes, transferencia a BBVA.":"Son los importes de ICNEA. La liquidación, la transferencia y la factura de este piso todavía no están conectadas.")+"</div>"}
+  return h+'<div class="m" style="padding:0 4px">'+(P.externo?"Sin factura. Cobro por WhatsApp cada mes, transferencia a BBVA.":"Cada reserva cuenta en el mes en que SALE el cliente. Son los importes de ICNEA. El borrador de la liquidación está en «Rendimientos de propietarios»; la transferencia y la factura todavía no están conectadas.")+"</div>"}
 
 /* Equipo: horas, precio por hora, lo ganado y la nómina de cada uno, mes a mes */
 function hrs(n){return String(Math.round((+n||0)*10)/10).replace(".",",")+" h"}
@@ -317,41 +423,49 @@ function persona(m,p){
     if(p.sin_cerrar)b+='<div style="margin-top:6px"><span class="tag mal">'+pl(p.sin_cerrar,"día sin cerrar","días sin cerrar")+" · pueden faltar horas</span></div>"}
   if(p.nomina!=null)b+=kv("En nómina",eur(p.nomina));
   if(pg>0)b+=kv("Ya pagado"+(p.pagado_cuando?" <span class='m'>"+fts(p.pagado_cuando)+"</span>":""),eur(pg));
+  var dl=p.desc_lista||[],kc="dc"+m.mes+p.id,ki="di"+m.mes+p.id;
+  if(p.descuentos>0||dl.length)b+=kv("Descuentos",menos(p.descuentos),"menos")+dl.map(function(x){return '<div class="row n" style="padding:0 0 0 12px"><span class="m">'+esc(x.concepto)+" · "+menos(x.importe)+(x.fijo?" · fijo":"")+"</span>"+(x.fijo||x.id==null?"":'<button class="lnk nw" type="button" data-dsq="'+esc(x.id)+'">Quitar</button>')+"</div>"}).join("");
   if(q>0.004)b+=kv("<b>Queda por pagar</b>","<b>"+eur(q)+"</b>")+'<div class="acc"><button class="btn ok" data-pg="'+esc(p.id)+'"'+at+' data-si="1">OK, pagado</button>'+(pg>0?'<button class="lnk" data-pg="'+esc(p.id)+'"'+at+' data-si="0">Deshacer lo pagado</button>':"")+"</div>";
   else if(pg>0)b+='<div class="acc" style="align-items:center"><span class="tag ok">✓ Pagado</span><button class="lnk" data-pg="'+esc(p.id)+'"'+at+' data-si="0">Deshacer</button></div>';
   else b+=kv("Queda por pagar",eur(0));
   b+='<div class="f2"><input class="fi" inputmode="decimal" data-d="'+k+'" placeholder="Nómina del mes, en €" value="'+esc(nmVal(k,p))+'"><button class="btn" data-nm="'+esc(p.id)+'"'+at+' style="flex:0 0 auto">Guardar</button></div>';
+  b+=det("ds"+m.mes+p.id,"<span class='m'>➕ Añadir descuento</span>",'<div class="f2" style="margin-top:0"><input class="fi" data-d="'+kc+'" placeholder="Concepto, p. ej. Luz de noviembre" value="'+esc(dv(kc))+'"><input class="fi" inputmode="decimal" data-d="'+ki+'" placeholder="Importe, en €" value="'+esc(dv(ki))+'"><button class="btn" type="button" data-dsa="'+esc(p.id)+'"'+at+' style="flex:0 0 auto">Añadir</button></div><div class="m" style="margin-top:6px">Se resta de lo que queda por pagar este mes.</div>');
   return det("eq"+m.mes+p.id,"<b>"+esc(p.nombre)+"</b> <span class='m'>"+(rec?pl(p.dias||0,"día","días"):hrs(p.horas)+(p.rol==="mantenimiento"?" · mant.":""))+"</span>"+(p.sin_cerrar?" <span class='tag mal'>!</span>":"")+"<span style='float:right'>"+(pg>0&&q<=0.004?'<span class="tag ok">pagado</span>':'<span class="b">'+eur(p.euros)+"</span>")+"</span>",b)}
 function mesEq(m,act){
   var t='<div class="tiles"><div class="tile"><span class="m">Horas</span><b>'+hrs(m.horas)+'</b></div><div class="tile"><span class="m">Ganado</span><b>'+eur(m.euros)+"</b></div>"+
-    (m.nomina!=null?'<div class="tile"><span class="m">En nómina</span><b>'+eur(m.nomina)+"</b></div>":"")+(m.pagado?'<div class="tile"><span class="m">Pagado</span><b>'+eur(m.pagado)+"</b></div>":"")+
+    (m.nomina!=null?'<div class="tile"><span class="m">En nómina</span><b>'+eur(m.nomina)+"</b></div>":"")+(m.descuentos?'<div class="tile"><span class="m">Descuentos</span><b>'+eur(m.descuentos)+"</b></div>":"")+(m.pagado?'<div class="tile"><span class="m">Pagado</span><b>'+eur(m.pagado)+"</b></div>":"")+
     '<div class="tile"><span class="m">Queda por pagar</span><b>'+eur(m.queda)+"</b></div></div>";
   return card(fmes(m.mes)+(act&&m.hasta?" · hasta el "+dt(m.hasta).getDate():""),t+'<div style="margin-top:8px">'+m.personas.map(function(p){return persona(m,p)}).join("")+"</div>")}
 function vEq(){
   var E=EQ.dat;if(!E){if(puede(EQ))cargaEq();return card("Equipo",vac(EQ.fallo?"No se ha podido cargar. Toca ↻.":"Cargando…"))}
   var ms=(E.meses||[]).filter(function(m){return m.personas&&m.personas.length});
   return (ms.map(function(m){return mesEq(m,m.mes===E.mes_actual)}).join("")||card("Equipo",vac("Sin datos.")))+
-    '<div class="m" style="padding:0 4px">Limpieza y mantenimiento: horas del reloj × precio por hora. Recepción: días × precio por día. Queda por pagar = ganado − nómina − lo ya pagado.</div>'}
+    '<div class="m" style="padding:0 4px">Limpieza y mantenimiento: horas del reloj × precio por hora. Recepción: días × precio por día. Queda por pagar = ganado − nómina − descuentos − lo ya pagado.</div>'}
 
+function enl(p){return p.enlace&&/^https?:\/\//i.test(p.enlace)?'<a class="btn s" href="'+esc(p.enlace)+'" target="_blank" rel="noopener">📧 Abrir el correo</a>':""}
 function pend(p){
+  var lab=({pago:"Pagado",cobro:"Cobrado",email:"Visto"})[p.tipo]||"Visto",at=' data-pe="'+p.id+'" data-ac="'+(p.tipo==="info"||p.tipo==="aviso"?"visto":"hecho")+'"';
   var bt=p.tipo==="decision"?'<button class="btn ok" data-pe="'+p.id+'" data-ac="si">Sí</button><button class="btn no" data-pe="'+p.id+'" data-ac="no">No</button>':
-    '<button class="btn ok" data-pe="'+p.id+'" data-ac="'+(p.tipo==="info"||p.tipo==="aviso"?"visto":"hecho")+'">'+({pago:"Pagado",cobro:"Cobrado",email:"Hecho"}[p.tipo]||"Visto")+"</button>";
+    p.tipo==="pago"||p.tipo==="cobro"?b2("pe"+p.id,lab,"ok",at):'<button class="btn ok"'+at+">"+lab+"</button>";
   return '<div class="it"><b>'+esc(p.titulo)+"</b>"+(p.importe!=null?' <span class="tag lav">'+eur(p.importe)+"</span>":"")+(p.vence?' <span class="tag'+(p.vence<=D.fecha?" mal":"")+'">'+(p.tipo==="pago"?"vence ":"")+fd(p.vence)+"</span>":"")+(p.piso?' <span class="m">'+esc(p.piso)+"</span>":"")+
-    (p.detalle?'<div class="clamp m" data-cl>'+esc(p.detalle)+"</div>":"")+(p.tipo==="decision"?'<input class="fi" style="margin-top:8px" data-d="pe'+p.id+'" placeholder="Añadir algo (opcional)" value="'+esc(dv("pe"+p.id))+'">':"")+'<div class="acc">'+bt+"</div></div>"}
+    (p.detalle?'<div class="clamp m" data-cl>'+esc(p.detalle)+"</div>":"")+(p.tipo==="decision"?'<input class="fi" style="margin-top:8px" data-d="pe'+p.id+'" placeholder="Añadir algo (opcional)" value="'+esc(dv("pe"+p.id))+'">':"")+'<div class="acc">'+bt+enl(p)+"</div></div>"}
+/* Lo ya marcado no desaparece: se queda tachado, con «Deshacer» */
+function hecho(p){
+  var v=({pago:"Pagado",cobro:"Cobrado",email:"Visto"})[p.tipo]||"Hecho",f=fdd(p.hecho);
+  return '<div class="it"><span class="tach"><b>'+esc(p.titulo)+"</b>"+(p.importe!=null?" · "+eur(p.importe):"")+(p.piso?" · "+esc(p.piso):"")+'</span><div class="m">✔ '+v+(f?" el "+f:"")+'</div><div class="acc">'+enl(p)+'<button class="btn s" type="button" data-pa="'+esc(p.id)+'">Deshacer</button></div></div>'}
+function hechos(L,k){var a=L.slice(0,5),r=L.slice(5);return a.map(hecho).join("")+(r.length?det(k,"<span class='m'>Ver "+pl(r.length,"anterior","anteriores")+"</span>",r.map(hecho).join("")):"")}
 function vPagos(){
-  var pg=(D.pendientes||[]).filter(function(p){return p.tipo==="pago"}),cb=(D.pendientes||[]).filter(function(p){return p.tipo==="cobro"}),t=0;pg.forEach(function(p){t+=+p.importe||0});
+  var pg=(D.pendientes||[]).filter(function(p){return p.tipo==="pago"}),cb=(D.pendientes||[]).filter(function(p){return p.tipo==="cobro"}),he=(D.hechos||[]).filter(function(p){return p.tipo==="pago"||p.tipo==="cobro"}),t=0;pg.forEach(function(p){t+=+p.importe||0});
   return card("Pendiente de pago"+(pg.length?" · "+eur(t):""),pg.map(pend).join("")||vac("Nada pendiente de pago."),pg.some(function(p){return p.urgente||(p.vence&&p.vence<=D.fecha)})?"rojo":"")+
     card("Pendiente de cobro",cb.map(pend).join("")||vac("Nada pendiente de cobro."))+
-    '<div class="m" style="padding:0 4px">Salen de las facturas y avisos de pago que llegan por correo. Toca «Pagado» cuando lo hagas.</div>'}
+    (he.length?card("Ya pagado o cobrado",hechos(he,"hpag")):"")+
+    '<div class="m" style="padding:0 4px">Salen de las facturas y avisos de pago que llegan por correo. Al tocar «Pagado» o «Cobrado» no desaparece: se queda aquí tachado y lo puedes deshacer.</div>'}
 
-var CAT={booking_cliente:"Clientes (Booking)",booking_aviso:"Avisos de Booking",icnea:"Avisos de ICNEA",otros:"Otros"};
 function vMail(){
-  var pe=(D.pendientes||[]).filter(function(p){return p.tipo==="email"}),g={},o=[];
-  (D.emails||[]).forEach(function(m){var c=m.cat||"otros";if(!g[c]){g[c]=[];o.push(c)}g[c].push(m)});
-  return card("Necesitan tu mano · "+pe.length,pe.map(pend).join("")||vac("Ninguno ahora."),pe.length?"rojo":"")+
-    card("En el buzón · "+(D.emails||[]).length,o.map(function(c){return det("ml"+c,"<b>"+esc(CAT[c]||c)+"</b> <span class='m'>"+g[c].length+"</span>",g[c].map(function(m){
-      return '<div class="it"><div class="clamp" data-cl>'+(m.piso?"<b>"+esc(m.piso)+"</b> · ":"")+esc(m.asunto||"(sin asunto)")+'</div><div class="m">'+fts(m.ts)+'</div><div class="acc"><button class="btn s" data-mv="'+m.id+'">Visto</button><button class="btn s" data-mc="'+m.id+'">Que lo lleve Claude</button></div></div>'}).join(""))}).join("")||vac("Buzón al día."))+
-    '<div class="m" style="padding:0 4px">Los mensajes de clientes y los avisos de ICNEA los lleva Claude. Si alguno necesita tu mano, te lo pone arriba.</div>'}
+  var pe=(D.pendientes||[]).filter(function(p){return p.tipo==="email"}),he=(D.hechos||[]).filter(function(p){return p.tipo==="email"});
+  return '<div class="m" style="padding:8px 4px 0">Aquí solo sale lo importante de tu correo: bancos, nóminas, propietarios, grupos o alguien que te pregunta algo. Nada de Booking, UpMarket, ICNEA ni publicidad.</div>'+
+    card("Tus correos importantes"+(pe.length?" · "+pe.length:""),pe.map(pend).join("")||vac("Nada importante en tu correo."),pe.some(function(p){return p.urgente})?"rojo":"")+
+    (he.length?card("Ya vistos",hechos(he,"hmail")):"")}
 
 function vAg(){
   var pt=(D.pendientes||[]).filter(function(p){return p.tipo==="decision"||p.tipo==="aviso"||p.tipo==="info"}),nc=D.notas_chio||[],ag=D.agenda||[],h="";
@@ -365,55 +479,92 @@ function vAg(){
 function vCl(){
   var C=CH.dat;if(!C){if(puede(CH))cargaCh();return card("Claude",vac(CH.fallo?"No se ha podido cargar. Toca ↻.":"Cargando…"))}
   var ms=(C.mensajes||[]).slice().reverse();
-  return card("Escríbele a Claude",'<textarea class="fi" id="dec" data-d="dec" placeholder="Charlie no viene mañana…">'+esc(dv("dec"))+'</textarea><div class="acc"><button class="btn" id="decb">Enviar</button></div>')+
+  return card("Escríbele a Claude",'<textarea class="fi" id="dec" data-d="dec" placeholder="Charlie no viene mañana…">'+esc(dv("dec"))+'</textarea><div class="acc"><button class="btn" id="decb" data-gt="Enviando…">Enviar</button></div>')+
     card("Conversación",ms.map(function(x){
       var yo=x.de==="chio",p=x.pend,bt="";
       if(p&&p.abierto)bt=(p.tipo==="decision"?'<input class="fi" style="margin-top:8px" data-d="pe'+p.id+'" placeholder="Añadir algo (opcional)" value="'+esc(dv("pe"+p.id))+'">':"")+'<div class="acc">'+(p.tipo==="decision"?'<button class="btn ok" data-pe="'+p.id+'" data-ac="si">Sí</button><button class="btn no" data-pe="'+p.id+'" data-ac="no">No</button>':'<button class="btn ok" data-pe="'+p.id+'" data-ac="visto">Visto</button>')+"</div>";
       return '<div class="bub'+(yo?" yo":"")+(x.nuevo?" nv":"")+'" data-m="'+x.id+'">'+(x.urgente&&!yo?"🔴 ":"")+esc(x.texto)+bt+'<span class="m">'+(yo?"Tú":"Claude")+" · "+fts(x.ts)+(yo&&x.visto!=null?(x.visto?" · visto":" · esperando"):"")+(p&&p.abierto&&p.tipo==="decision"?" · espera tu decisión":"")+"</span></div>"}).join("")||vac("Todavía no hay mensajes."))+
     '<div class="m" style="padding:0 4px">Lo último, arriba. Claude contesta cuando pasa por sus tareas. Solo te suena lo muy importante, aquí y en el móvil.</div>'}
 
-/* Facturas recogidas (lo que hay en las carpetas de OneDrive), por mes y empresa, y lo entregado al asesor */
-function vFac(){
-  var F=FA.dat;if(!F){if(puede(FA))cargaFa();return card("Facturas",vac(FA.fallo?"No se ha podido cargar. Toca ↻.":"Cargando…"))}
-  var ms=F.meses||[],h="";if(!ms.length)return card("Facturas",vac("Todavía no hay facturas apuntadas."));
-  ms.forEach(function(m){
-    h+=card(fmes(m.mes+"-01")+" · "+pl(m.n,"archivo","archivos"),(m.empresas||[]).map(function(e){
-      var at=' data-fa="'+esc(e.empresa)+'" data-mes="'+esc(m.mes)+'"';
-      var tg=e.entregado?(e.nuevas?'<span class="tag mal">'+pl(e.nuevas,"nueva","nuevas")+"</span>":'<span class="tag ok">entregado</span>'):'<span class="tag ojo">sin entregar</span>';
-      var body=(e.entregado?'<div class="m">Entregado al asesor el '+fts(e.entregado)+(e.nuevas?". Lo que ha entrado después va marcado con ●.":".")+"</div>":"")+
-        ((e.grupos||[]).length?'<div class="chips">'+e.grupos.map(function(g){return '<span class="tag'+(g.nueva?" mal":"")+'">'+(g.nueva?"● ":"")+esc(g.grupo)+" · "+g.n+"</span>"}).join("")+"</div>":"")+
-        '<div style="margin-top:6px">'+(e.sueltas||[]).map(function(s){return '<div class="it">'+(s.nueva?'<span style="color:var(--rose)">● </span>':"")+esc(s.nombre)+(s.dia?' <span class="m">· '+fdm(s.dia)+"</span>":"")+"</div>"}).join("")+"</div>"+
-        '<div class="acc">'+(e.entregado?(e.nuevas?'<button class="btn ok"'+at+' data-si="1">Entregado otra vez</button>':"")+'<button class="btn s"'+at+' data-si="0">Deshacer la entrega</button>':'<button class="btn ok"'+at+' data-si="1">Entregado al asesor</button>')+"</div>";
-      return det("fa"+m.mes+e.empresa,'<span style="float:right;margin-left:8px">'+tg+"</span><b>"+esc(e.empresa)+'</b> <span class="m">'+e.n+"</span>",body)}).join(""))});
-  return h+'<div class="m" style="padding:0 4px">Sale de las carpetas de OneDrive donde se guardan las facturas; se pone al día sola varias veces al día'+(F.al_dia?" (última: "+fts(F.al_dia)+")":"")+'. De momento solo nombres, sin importes.</div>'}
+/* Gastos: lo que suman las facturas guardadas, por mes, empresa, categoría y proveedor. No se listan una a una. */
+function nfa(n){return pl(+n||0,"factura","facturas")}
+function vGas(){
+  var G=GA.dat;if(!G){if(puede(GA))cargaGa();return card("Gastos",vac(GA.fallo?"No se ha podido cargar. Toca ↻.":"Cargando…"))}
+  var ms=G.meses||[],si=G.sin_importe||[],h='<div class="m" style="padding:8px 4px 0">Lo que suman las facturas guardadas en las carpetas de cada empresa. Los importes se leen solos de los PDF.</div>';
+  if(!ms.length&&!si.length)return h+card("Gastos",vac("Aún no hay gastos cargados."));
+  if(ms.length)h+=card("Gastos por mes",ms.map(function(m){
+    return det("gm"+m.mes,'<span style="float:right;margin-left:8px" class="b">'+eur(m.total)+"</span><b>"+fmes(m.mes)+'</b> <span class="m">'+nfa(m.n)+"</span>",
+      (m.empresas||[]).map(function(e){
+        var av=[];if(e.sin_importe>0)av.push(nfa(e.sin_importe)+" sin importe");if(e.dudosos>0)av.push(pl(+e.dudosos,"importe","importes")+" por comprobar");
+        return '<div class="emp"><div class="row n" style="padding:0 0 4px"><span><b>'+esc(e.empresa)+'</b> <span class="m">'+nfa(e.n)+'</span></span><span class="b nw">'+eur(e.total)+"</span></div>"+
+          (e.categorias||[]).map(function(c){return det("gc"+m.mes+"|"+e.empresa+"|"+c.categoria,'<span style="float:right;margin-left:8px" class="b">'+eur(c.total)+"</span>"+esc(c.categoria||"Sin categoría")+' <span class="m">'+(+c.n||0)+"</span>",
+            (c.proveedores||[]).map(function(p){return kv(esc(p.proveedor||"Sin nombre")+' <span class="m">'+(+p.n||0)+(p.sin_importe>0?" · "+p.sin_importe+" sin importe":"")+"</span>",eur(p.total))}).join("")||vac("Sin detalle."))}).join("")+
+          (av.length?'<div class="m" style="margin-top:4px">'+av.join(" · ")+"</div>":"")+"</div>"}).join("")||vac("Sin facturas."))}).join(""));
+  if(si.length)h+=card("Facturas sin importe · "+si.length,'<div class="m">No se ha podido leer el importe en el PDF. Escríbelo tú, o di que no es un gasto.</div>'+si.map(function(f){var k="gi"+f.huella;
+    return '<div class="it" style="border-top:1px solid var(--line)"><div class="clamp" data-cl>'+esc(f.nombre)+'</div><div class="m">'+esc(fmes(f.mes))+" · "+esc(f.empresa)+(f.proveedor?" · "+esc(f.proveedor):"")+'</div><div class="f2"><input class="fi" inputmode="decimal" data-d="'+esc(k)+'" placeholder="Importe, en €" value="'+esc(dv(k))+'"><button class="btn" type="button" data-gi="'+esc(f.huella)+'" style="flex:0 0 auto">Guardar</button></div><div class="acc">'+b2("gn"+f.huella,"No es un gasto","s",' data-gn="'+esc(f.huella)+'"')+"</div></div>"}).join(""));
+  return h+'<div class="m" style="padding:0 4px">'+(G.actualizado?"Última lectura de las carpetas: "+fts(G.actualizado)+". ":"")+"Aquí no salen las facturas una a una: solo las que se han quedado sin importe.</div>"}
 
-/* Hacienda: plazos por empresa. Fechas generales; lo «por confirmar» hay que verlo con la asesora. */
-function hacTag(p){return p.estado==="presentado"?'<span class="tag ok">presentado</span>':p.estado==="no_toca"?'<span class="tag">no nos toca</span>':p.dias<0?'<span class="tag mal">plazo pasado</span>':p.dias<=10?'<span class="tag mal">'+(p.dias===0?"hoy":p.dias===1?"mañana":"en "+p.dias+" días")+"</span>":!p.confirmado?'<span class="tag ojo">por confirmar</span>':'<span class="tag lav">pendiente</span>'}
-function vHac(){
-  var H=HA.dat;if(!H){if(puede(HA))cargaHa();return card("Hacienda",vac(HA.fallo?"No se ha podido cargar. Toca ↻.":"Cargando…"))}
-  var ps=H.plazos||[],h="";if(!ps.length)return card("Hacienda",vac("No hay plazos apuntados."));
-  var pr=ps.filter(function(p){return p.estado==="pendiente"&&p.dias>=0})[0];
-  if(pr){var f=dt(pr.hasta);h+=card("Próximo plazo",'<div class="dia'+(pr.dias<=10?" r":"")+'"><div class="dd"><b>'+f.getDate()+"</b><span>"+MS[f.getMonth()].slice(0,3)+'</span></div><div style="min-width:0"><b>'+esc(pr.modelo)+"</b> · "+esc(pr.empresa)+'<div class="m">'+esc(pr.nombre)+" · "+esc(pr.periodo)+" · "+(pr.dias===0?"vence hoy":pr.dias===1?"vence mañana":"quedan "+pr.dias+" días")+"</div></div></div>")}
-  var gm={},om=[];ps.forEach(function(p){var k=String(p.hasta).slice(0,7);if(!gm[k]){gm[k]=[];om.push(k)}gm[k].push(p)});
-  om.forEach(function(k){h+=card(fmes(k+"-01"),gm[k].map(function(p){
-    var at=' data-hc="'+p.id+'"',bt=p.estado==="pendiente"?'<button class="btn ok"'+at+' data-q="presentado">Presentado</button>'+(p.confirmado?"":'<button class="btn"'+at+' data-q="confirmar">Sí nos toca</button>')+'<button class="btn s"'+at+' data-q="no_toca">No nos toca</button>':'<button class="btn s"'+at+' data-q="pendiente">Deshacer</button>';
-    return det("hac"+p.id,'<span style="float:right;margin-left:8px">'+hacTag(p)+"</span><b>"+fdm(p.hasta)+"</b> "+esc(p.modelo)+' <span class="m">'+esc(p.empresa)+"</span>",
-      "<div>"+esc(p.nombre)+' <span class="m">· '+esc(p.periodo)+"</span></div>"+(p.nota?'<div class="m">'+esc(p.nota)+"</div>":"")+(p.estado==="pendiente"&&!p.confirmado?'<div class="m">Por confirmar con la asesora si os toca. Con «Sí nos toca» te aviso al móvil 3 días antes.</div>':"")+'<div class="acc">'+bt+"</div>")}).join(""))});
-  return h+'<div class="m" style="padding:0 4px">Son las fechas generales de la Agencia Tributaria y del Registro Mercantil (el calendario oficial de 2027 aún no ha salido; cuando salga las repaso). De Loto Group y Suite Avalanch solo está lo que presenta toda sociedad. Aquí no se presenta ni se calcula ningún impuesto: es para que no se pase ningún plazo.</div>'}
+/* Rendimientos de propietarios: borrador de la liquidación del mes, piso a piso (Administración) */
+function rendCab(x){return fdm(x.entrada)+" → "+fdm(x.salida)+" · "+pl(+x.noches||0,"noche","noches")+(x.canal?" · "+x.canal:"")}
+function rendLin(p,x){var a=["total "+eur(x.total),"comisión del canal "+eur(x.comision)];
+  if(p.forma==="antes")a.push("limpieza "+eur(x.limpieza_resta!=null?x.limpieza_resta:x.limpieza));
+  if(p.forma==="iva"){a.push("IVA "+eur(x.iva));a.push("base "+eur(x.base))}
+  if(x.loto!=null)a.push("Loto "+eur(x.loto));if(x.propietario!=null)a.push("propietario "+eur(x.propietario));return a}
+function rendCada(p){return eur(Math.round((+p.a_pagar||0)/p.partes*100)/100)}
+function rendPiso(R,p,i){
+  var de=p.detalle||[],pr=p.propias||[],b=(p.regla?'<div class="m">'+esc(p.regla)+"</div>":"");
+  if(p.forma==="propia")b+='<div class="nota">Suite Avalanch lleva su formato propio (70 % sociedad, 30 % Chio y gastos fijos): aquí solo sale lo que entra.</div>';
+  b+='<div style="margin-top:6px">'+(de.map(function(x){return '<div class="it"><b>'+fdm(x.entrada)+" → "+fdm(x.salida)+'</b> <span class="m">'+pl(+x.noches||0,"noche","noches")+(x.canal?" · "+esc(x.canal):"")+'</span><div class="m">'+esc(rendLin(p,x).join(" · "))+"</div></div>"}).join("")||vac("Sin reservas este mes."))+"</div>";
+  b+='<div style="margin-top:6px">'+kv("Reservas",+p.reservas||0)+kv("Noches",+p.noches||0)+kv("Lo que pagan los clientes",eur(p.total))+kv("Comisión de los canales",menos(p.comision),"menos");
+  if(p.forma==="antes")b+=kv("Limpieza",menos(p.limpieza),"menos");
+  if(p.forma==="iva")b+=kv("IVA",menos(p.iva),"menos");
+  if(p.loto!=null)b+=kv("Parte de Loto",eur(p.loto));
+  if(p.propietario!=null)b+=kv("Parte del propietario",eur(p.propietario));
+  if(p.internet>0)b+=kv("Internet",menos(p.internet),"menos");
+  if(p.estancias_prop>0)b+=kv("Estancias del propietario ("+p.estancias_prop+")",menos(p.estancias_prop_eur),"menos")+(pr.length?'<div class="m" style="padding-left:12px">'+pr.map(function(x){return fdm(x.entrada)+" → "+fdm(x.salida)+(x.importe!=null?" · "+eur(x.importe):"")}).join("<br>")+"</div>":"");
+  if(p.forma!=="propia"&&p.a_pagar!=null)b+=kv("<b>A pagar al propietario</b>","<b>"+eur(p.a_pagar)+"</b>")+(p.partes?'<div class="m">entre '+p.partes+" propietarios: "+rendCada(p)+" cada uno</div>":"");
+  b+="</div>";
+  if(p.pendiente>0)b+='<div style="margin-top:6px"><span class="tag mal">Queda a deber '+eur(p.pendiente)+"</span></div>";
+  b+='<div class="acc"><button class="btn" type="button" data-rc="'+i+'">📋 Copiar para enviar</button></div>';
+  return det("re"+R.mes+p.piso,'<span style="float:right;margin-left:8px">'+(p.forma==="propia"||p.a_pagar==null?'<span class="m">entra</span> <b>'+eur(p.total)+"</b>":'<span class="m">a pagar</span> <b>'+eur(p.a_pagar)+"</b>")+"</span><b>"+esc(p.piso)+"</b>",b)}
+function rendTxt(R,p){
+  var L=["RENDIMIENTO "+String(p.piso).toUpperCase()+" · "+fmes(R.mes),""],de=p.detalle||[];
+  de.forEach(function(x){L.push(rendCab(x)+": "+rendLin(p,x).join(" · "))});if(!de.length)L.push("Sin reservas este mes.");
+  L.push("");L.push("Reservas: "+(+p.reservas||0)+" · Noches: "+(+p.noches||0));L.push("Lo que pagan los clientes: "+eur(p.total));L.push("Comisión de los canales: "+menos(p.comision));
+  if(p.forma==="antes")L.push("Limpieza: "+menos(p.limpieza));
+  if(p.forma==="iva")L.push("IVA: "+menos(p.iva));
+  if(p.loto!=null)L.push("Parte de Loto: "+eur(p.loto));
+  if(p.propietario!=null)L.push("Parte del propietario: "+eur(p.propietario));
+  if(p.internet>0)L.push("Internet: "+menos(p.internet));
+  if(p.estancias_prop>0)L.push("Estancias del propietario ("+p.estancias_prop+"): "+menos(p.estancias_prop_eur));
+  if(p.forma==="propia"||p.a_pagar==null)L.push("Formato propio: aquí solo sale lo que entra.");
+  else{L.push("");L.push("A PAGAR: "+eur(p.a_pagar));if(p.partes)L.push("Entre "+p.partes+" propietarios: "+rendCada(p)+" cada uno")}
+  if(p.pendiente>0)L.push("Queda a deber: "+eur(p.pendiente));
+  return L.join("\n")}
+function vRend(){
+  var R=RE.dat,pide=RE.pide,mal=vac(RE.fallo?"No se ha podido cargar. Toca ↻.":"Cargando…");
+  if(!R){if(puede(RE))cargaRe(pide);return card("Rendimientos de propietarios",mal)}
+  var ms=(R.meses||[]).slice(),sel=pide||R.mes;if(ms.indexOf(R.mes)<0)ms.unshift(R.mes);
+  var h=card("Rendimientos · elige el mes",'<select class="fi" id="rems">'+ms.map(function(m){return '<option value="'+esc(m)+'"'+(m===sel?" selected":"")+">"+esc(fmes(m))+"</option>"}).join("")+"</select>");
+  if(pide&&pide!==R.mes){if(puede(RE))cargaRe(pide);return h+card("",mal)}
+  var ps=R.pisos||[],t=0;ps.forEach(function(p){if(p.forma!=="propia")t+=+p.a_pagar||0});
+  h+=card("Borrador para revisar antes de enviar",kv("A pagar a los propietarios · "+esc(fmes(R.mes)),"<b>"+eur(Math.round(t*100)/100)+"</b>")+(R.mes===R.mes_actual?'<div class="m">Este mes no ha terminado: todavía puede cambiar.</div>':""),"ama");
+  h+=card(pl(ps.length,"piso","pisos"),ps.map(function(p,i){return rendPiso(R,p,i)}).join("")||vac("Sin pisos este mes."));
+  return h+'<div class="m" style="padding:0 4px">Cada reserva cuenta en el mes en que SALE el cliente. Es un borrador: repásalo antes de enviarlo.</div>'}
 
-var VISTAS={hoy:vHoy,cl:vCl,dias:vDias,rec:vRec,mant:vMant,res:vRes,adm:vAdm,fac:vFac,hac:vHac,eq:vEq,pagos:vPagos,mail:vMail,ag:vAg};
+var VISTAS={hoy:vHoy,cl:vCl,dias:vDias,rec:vRec,mant:vMant,res:vRes,adm:vAdm,gas:vGas,eq:vEq,pagos:vPagos,mail:vMail,ag:vAg};
 function pintaNav(){var p=puntos();$("nav").innerHTML=TABS.map(function(t){return '<button type="button" data-t="'+t[0]+'"'+(TAB===t[0]?' class="on"':"")+">"+t[1]+(p[t[0]]?"<i></i>":"")+"</button>"}).join("");
   var on=$("nav").querySelector(".on");if(on&&on.scrollIntoView)try{on.scrollIntoView({block:"nearest",inline:"center"})}catch(e){}}
 function pinta(){
   if(FALLO&&!D){$("main").innerHTML='<div class="centro">'+FALLO+"</div>";$("nav").innerHTML="";return}
   if(!D)return;
   var d=dt(D.fecha);$("hola").textContent="Hola, Chio";$("sub").textContent=DS[d.getDay()]+" "+d.getDate()+" de "+MS[d.getMonth()];$("rf").textContent="↻ "+D.ahora;
-  pintaNav();$("main").innerHTML=VISTAS[TAB]();}
-function ir(t){TAB=t;try{sessionStorage.setItem("panel_tab",t)}catch(e){}if(t==="eq"&&EQ.dat&&Date.now()-EQ.ts>60000)cargaEq();if(t==="cl"&&CH.dat)cargaCh();if(t==="fac"&&FA.dat&&Date.now()-FA.ts>60000)cargaFa();if(t==="hac"&&HA.dat&&Date.now()-HA.ts>60000)cargaHa(true);pinta();window.scrollTo(0,0)}
+  var sx=calSx();pintaNav();$("main").innerHTML=VISTAS[TAB]();calPon(sx)}
+function ir(t){TAB=t;try{sessionStorage.setItem("panel_tab",t)}catch(e){}if(t==="eq"&&EQ.dat&&Date.now()-EQ.ts>60000)cargaEq();if(t==="cl"&&CH.dat)cargaCh();if(t==="gas"&&GA.dat&&Date.now()-GA.ts>60000)cargaGa();if(t==="rec"&&CAL.dat&&Date.now()-CAL.ts>60000)cargaCal(CAL.desde);pinta();window.scrollTo(0,0)}
 function escribiendo(){var a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
 
 async function carga(silencio){
-  try{var j=await rpc("chio_panel",{});D=j;FALLO=null;ULT=Date.now();if(!(silencio&&escribiendo()))pinta();cargaCh();if(!HA.dat||Date.now()-HA.ts>600000)cargaHa(true)}
+  try{var j=await rpc("chio_panel",{});D=j;FALLO=null;ULT=Date.now();if(!(silencio&&escribiendo()))pinta();cargaCh();if(TAB==="rec"&&CAL.dat&&Date.now()-CAL.ts>55000)cargaCal(CAL.desde)}
   catch(e){var c=e.codigo||"";
     FALLO=c==="solo_chio"?"Este panel es solo de Chio.":c==="enlace_no_valido"?'Este móvil todavía no está emparejado.<br><br>Abre <a href="../recepcion/">Recepción</a> con tu enlace de siempre y toca «👑 Mi panel», arriba.':c==="sin_conexion"?"Sin conexión. Toca ↻ para probar otra vez.":"No se ha podido cargar. Toca ↻.";
     if(!D)pinta();else if(!silencio)toast(c==="sin_conexion"?"Sin conexión":"No se ha podido actualizar")}}
@@ -424,53 +575,112 @@ async function cargaAdm(p){
 async function cargaEq(){
   EQ.carga=true;try{EQ.dat=await rpc("chio_equipo",{});EQ.ts=Date.now();EQ.fallo=0}catch(e){EQ.fallo=Date.now();toast("No se ha podido cargar")}
   EQ.carga=false;if(TAB==="eq"&&!escribiendo())pinta()}
-async function cargaFa(){
-  if(FA.carga)return;FA.carga=true;try{FA.dat=await rpc("chio_facturas",{});FA.ts=Date.now();FA.fallo=0}catch(e){FA.fallo=Date.now();toast("No se ha podido cargar")}
-  FA.carga=false;if(TAB==="fac"&&!escribiendo())pinta()}
-async function cargaHa(sil){
-  if(HA.carga)return;HA.carga=true;try{HA.dat=await rpc("chio_hacienda",{});HA.ts=Date.now();HA.fallo=0}catch(e){HA.fallo=Date.now();if(!sil)toast("No se ha podido cargar")}
-  HA.carga=false;if(D&&!escribiendo()){if(TAB==="hac"||TAB==="hoy")pinta();else pintaNav()}}
+async function cargaGa(){
+  if(GA.carga)return;GA.carga=true;
+  try{var j=await rpc("chio_gastos",{});GA.dat=j;GA.ts=Date.now();GA.fallo=0;
+    if(!GA.ini){GA.ini=true;var ms=j.meses||[],a=ms.filter(function(m){return m.mes===j.mes_actual})[0]||ms[0];if(a)OPEN["gm"+a.mes]=1}}
+  catch(e){GA.fallo=Date.now();toast("No se ha podido cargar")}
+  GA.carga=false;if(TAB==="gas"&&!escribiendo())pinta()}
+async function cargaRe(mes){
+  if(RE.carga)return;RE.carga=true;var otra=false;
+  try{var j=await rpc("chio_rendimiento",mes?{p_mes:mes}:{});RE.fallo=0;if(RE.pide&&RE.pide!==mes)otra=true;else{RE.dat=j;RE.pide=j.mes}}
+  catch(e){RE.fallo=Date.now();toast("No se ha podido cargar")}
+  RE.carga=false;if(otra){cargaRe(RE.pide);return}if(TAB==="adm"&&ADM.piso==="r:"&&!escribiendo())pinta()}
+/* El calendario solo se pide con Recepción a la vista */
+async function cargaCal(desde){
+  if(CAL.carga)return;CAL.carga=true;
+  try{var j=await rpc("chio_calendario",{p_desde:desde||null,p_dias:14});CAL.dat=j;CAL.desde=desde||null;CAL.ts=Date.now();CAL.fallo=0}
+  catch(e){CAL.fallo=Date.now();if(CAL.dat)toast(e.codigo==="sin_conexion"?"Sin conexión":"No se ha podido cargar el calendario")}
+  CAL.carga=false;if(TAB==="rec"&&D){if(escribiendo())pintaCal();else pinta()}CAL.cero=false}
 async function otroHacer(fn,args,okTxt,btn,recarga){
-  if(BUSY)return false;BUSY=true;if(btn)btn.disabled=true;var ok=false;
+  if(BUSY)return false;BUSY=true;ocupa(btn);var ok=false;
   try{var r=await rpc(fn,args);ok=!!(r&&r.ok);toast(ok?okTxt:"No se ha podido guardar")}
   catch(e){toast(e.codigo==="sin_conexion"?"Sin conexión: no se ha guardado":"No se ha podido guardar")}
-  BUSY=false;if(btn)btn.disabled=false;if(ok){await recarga();pinta()}return ok}
+  BUSY=false;if(ok){await recarga();pinta()}libre(btn);return ok}
 async function cargaCh(){
   if(CH.carga)return;CH.carga=true;
   try{var j=await rpc("chio_chat",{});CH.dat=j;CH.ts=Date.now();CH.fallo=0;
     if(TAB==="cl"&&j.sin_leer&&!document.hidden){try{await rpc("chio_hacer",{p_que:"chat_leido",p:{}});j.sin_leer=0}catch(e){}}}
   catch(e){CH.fallo=Date.now()}
   CH.carga=false;alarmas();if(D&&!escribiendo()){if(TAB==="cl"||TAB==="hoy")pinta();else pintaNav()}}
-async function eqHacer(fn,args,okTxt,btn){
-  if(BUSY)return false;BUSY=true;if(btn)btn.disabled=true;var ok=false,r=null;
-  try{r=await rpc(fn,args);ok=!!(r&&r.ok);toast(ok?(typeof okTxt==="function"?okTxt(r):okTxt):r&&r.motivo==="nada"?"No queda nada por pagar":r&&r.motivo==="datos"?"Ese día no vale":"No se ha podido guardar")}
+async function eqHacer(fn,args,okTxt,btn,malDatos){
+  if(BUSY)return false;BUSY=true;ocupa(btn);var ok=false,r=null;
+  try{r=await rpc(fn,args);ok=!!(r&&r.ok);toast(ok?(typeof okTxt==="function"?okTxt(r):okTxt):r&&r.motivo==="nada"?"No queda nada por pagar":r&&r.motivo==="datos"?(malDatos||"Ese día no vale"):"No se ha podido guardar")}
   catch(e){toast(e.codigo==="sin_conexion"?"Sin conexión: no se ha guardado":"No se ha podido guardar")}
-  BUSY=false;if(btn)btn.disabled=false;if(ok){await cargaEq();pinta()}return ok}
+  BUSY=false;if(ok){await cargaEq();pinta()}libre(btn);return ok}
 function numEs(v){v=String(v||"").replace(/[\s€]/g,"");if(v.indexOf(",")>=0)v=v.replace(/\./g,"").replace(",",".");return v===""?null:(/^\d+(\.\d+)?$/.test(v)?+v:NaN)}
 async function nomina(id,mes,btn){
   var k="nm"+mes+id,n=numEs(DRAFT[k]!=null?DRAFT[k]:"x"),tenia=false;((EQ.dat&&EQ.dat.meses)||[]).forEach(function(m){if(m.mes===mes)m.personas.forEach(function(p){if(p.id===id&&p.nomina!=null)tenia=true})});
   if(DRAFT[k]==null){toast(tenia?"Ya está guardada":"Escribe el importe");return}
   if(n!==null&&isNaN(n)){toast("Escribe solo el número, por ejemplo 1200,50");return}
   if(n===null&&!tenia){toast("Escribe el importe");return}
-  if(BUSY)return;BUSY=true;btn.disabled=true;var ok=false;
+  if(BUSY)return;BUSY=true;ocupa(btn);var ok=false;
   try{var r=await rpc("chio_nomina",{p_persona:id,p_mes:mes,p_importe:n});ok=!!(r&&r.ok);toast(ok?(n===null?"Nómina quitada":"Nómina guardada"):"No se ha podido guardar")}
   catch(e){toast(e.codigo==="sin_conexion"?"Sin conexión: no se ha guardado":"No se ha podido guardar")}
-  BUSY=false;btn.disabled=false;if(ok){delete DRAFT[k];await cargaEq();pinta()}}
+  BUSY=false;if(ok){delete DRAFT[k];await cargaEq();pinta()}libre(btn)}
 async function hacer(que,p,okTxt,btn){
-  if(BUSY)return false;BUSY=true;if(btn)btn.disabled=true;var ok=false;
+  if(BUSY)return false;BUSY=true;ocupa(btn);var ok=false;
   try{var r=await rpc("chio_hacer",{p_que:que,p:p||{}});ok=!!(r&&r.ok);if(ok){if(okTxt)toast(okTxt)}else toast(r&&r.motivo==="vacio"?"Escribe algo primero":"No se ha podido guardar")}
   catch(e){toast(e.codigo==="sin_conexion"?"Sin conexión: no se ha guardado":"No se ha podido guardar")}
-  BUSY=false;if(btn)btn.disabled=false;if(ok)await carga();return ok}
+  BUSY=false;if(ok)await carga();libre(btn);return ok}
+/* Copiar un texto para enviarlo: el menú de compartir del móvil si lo hay; si no, al portapapeles */
+async function copia(tx){
+  if(navigator.share){try{await navigator.share({text:tx});return}catch(e){if(e&&e.name==="AbortError")return}}
+  try{await navigator.clipboard.writeText(tx);toast("Copiado");return}catch(e){}
+  try{var ta=document.createElement("textarea");ta.value=tx;ta.setAttribute("readonly","");ta.style.cssText="position:fixed;left:-9999px;top:0";document.body.appendChild(ta);ta.select();var ok=document.execCommand("copy");ta.remove();toast(ok?"Copiado":"No se ha podido copiar")}
+  catch(e){toast("No se ha podido copiar")}}
+async function buscar(){
+  var de=dv("bde"),ha=dv("bha"),pe=dv("bpe").trim()===""?2:+dv("bpe");
+  if(!de||!ha){toast("Elige la entrada y la salida");return}
+  if(ha<=de){toast("La salida tiene que ser después de la entrada");return}
+  if(!(pe>=1)||pe%1){toast("Di cuántas personas son");return}
+  if(BUS.carga)return;BUS.carga=true;BUS.ok="";BUS.err="";BUS.res=null;BUS.q=null;pinta();
+  try{var j=await rpc("rec_disponibles",{p_desde:de,p_hasta:ha,p_personas:pe});BUS.res=Array.isArray(j)?j:[];BUS.q={desde:de,hasta:ha,personas:pe}}
+  catch(e){toast(e.codigo==="fechas_no_validas"?"Esas fechas no valen":e.codigo==="sin_conexion"?"Sin conexión":"No se ha podido buscar")}
+  BUS.carga=false;if(TAB==="rec")pinta()}
+async function reservar(b){
+  var v=BUS.rv;if(!v||BUSY)return;
+  var ad=dv("rvad").trim()===""?NaN:+dv("rvad"),ni=dv("rvni").trim()===""?0:+dv("rvni"),pr=numEs(dv("rvpr"));
+  if(!(ad>=1)||ad%1||!(ni>=0)||ni%1){toast("Revisa cuántos adultos y niños son");return}
+  if(pr===null){toast("Escribe el precio total");return}
+  if(isNaN(pr)){toast("Escribe el precio solo con números, por ejemplo 350,50");return}
+  if(!seguro(b))return;
+  BUSY=true;ocupa(b);var err="",r=null;
+  try{r=await rpc("rec_reserva",{p:{apartamento:v.apartamento,llegada:v.desde,salida:v.hasta,adultos:ad,ninos:ni,nombre:dv("rvno").trim(),apellidos:dv("rvap").trim(),email:dv("rvem").trim(),telefono:dv("rvte").trim(),idioma:dv("rvid")||"es",precio_total:pr,notas:dv("rvnt").trim()}});
+    if(r&&typeof r==="object"&&r.ok===false)err=RVE[r.motivo||r.error]||String(r.motivo||r.error||"No se ha podido guardar la reserva.")}
+  catch(e){err=RVE[e.codigo]||"No se ha podido guardar la reserva."}
+  BUSY=false;libre(b);
+  if(err){BUS.err=err;toast(err,5000);if(TAB==="rec")pinta();return}
+  borra(["rvad","rvni","rvno","rvap","rvem","rvte","rvid","rvpr","rvnt","bde","bha","bpe"]);
+  BUS.rv=null;BUS.res=null;BUS.q=null;BUS.err="";BUS.ok="Reserva guardada. El piso queda bloqueado y se crea sola en ICNEA en un par de minutos.";
+  toast("Reserva guardada");cargaCal(CAL.desde);if(TAB==="rec")pinta()}
+/* Cerrar o abrir noches en ICNEA: puede tardar más de un minuto. Va con su propia señal (no bloquea el resto) y nada la corta. */
+async function noches(b,abrir){
+  var ap=dv("ncp"),de=dv("ncd"),ha=dv("nch");
+  if(NOC.carga)return;
+  if(!ap){toast("Elige el piso");return}
+  if(!de||!ha){toast("Elige desde qué noche y hasta cuál");return}
+  if(ha<de){toast("«Hasta» no puede ser antes que «Desde»");return}
+  if(!seguro(b))return;
+  NOC.carga=true;NOC.cls="";NOC.msg=(abrir?"Abriendo":"Cerrando")+" en ICNEA… puede tardar un minuto.";pintaNoc();
+  var r=null,tx="";
+  try{r=await rpc("chio_noches",{p_apartamento:ap,p_desde:de,p_hasta:ha,p_abrir:abrir})}
+  catch(e){tx=e.codigo==="sin_conexion"?"Sin conexión. Puede que sí se haya hecho: míralo en el calendario dentro de unos minutos.":"No se ha podido "+(abrir?"abrir":"cerrar")+" ("+(e.codigo||"error")+").";}
+  NOC.carga=false;
+  if(r&&r.ok){NOC.cls="ok";NOC.msg=ap+": "+(abrir?"noches abiertas":"noches cerradas")+" del "+fdm(de)+" al "+fdm(ha)+". El calendario lo refleja en unos 5 minutos.";toast(abrir?"Noches abiertas":"Noches cerradas");borra(["ncp","ncd","nch"])}
+  else{NOC.cls="mal";NOC.msg=tx||String((r&&(r.motivo||r.error))||"No se ha podido "+(abrir?"abrir":"cerrar")+".")}
+  if(TAB==="rec"){if(escribiendo())pintaNoc();else pinta()}}
 
 document.addEventListener("toggle",function(e){var d=e.target;if(d&&d.dataset&&d.dataset.k!=null){if(d.open)OPEN[d.dataset.k]=1;else delete OPEN[d.dataset.k]}},true);
 document.addEventListener("input",function(e){var k=e.target&&e.target.dataset&&e.target.dataset.d;if(k)DRAFT[k]=e.target.value});
-document.addEventListener("change",function(e){if(e.target&&e.target.id==="admp"){ADM.piso=e.target.value;ADM.dat=null;ADM.grp=null;ADM.fallo=0;e.target.blur();cargaAdm(ADM.piso);pinta()}});
+document.addEventListener("change",function(e){var x=e.target;if(!x)return;
+  if(x.id==="admp"){ADM.piso=x.value;ADM.dat=null;ADM.grp=null;ADM.fallo=0;RE.fallo=0;x.blur();if(ADM.piso==="r:"){if(!RE.dat)cargaRe(RE.pide)}else cargaAdm(ADM.piso);pinta();return}
+  if(x.id==="rems"){RE.pide=x.value;RE.fallo=0;x.blur();cargaRe(RE.pide);pinta();return}
+  var k=x.dataset&&x.dataset.d;if(k){DRAFT[k]=x.value;if(x.tagName==="SELECT")x.blur()}});
 document.addEventListener("click",async function(e){
   var t=e.target,b=t.closest&&t.closest("button,[data-ir],[data-cl]");if(!b)return;var ds=b.dataset;if(b.tagName==="A")e.preventDefault();
   if(ds.cl!=null){b.classList.toggle("ab");return}
   if(ds.alx){alCalla();return}
-  if(ds.hc){otroHacer("chio_hac",{p_id:+ds.hc,p_que:ds.q},{presentado:"Apuntado: presentado",no_toca:"Apuntado: no os toca",confirmar:"Vale: te avisaré 3 días antes",pendiente:"Deshecho"}[ds.q]||"Guardado",b,cargaHa);return}
-  if(ds.fa){otroHacer("chio_factura_asesor",{p_empresa:ds.fa,p_mes:ds.mes,p_si:ds.si==="1"},ds.si==="1"?"Apuntado: entregado al asesor":"Deshecho",b,cargaFa);return}
   if(ds.alv!=null){var it=AL.cola[+ds.alv];alCalla();if(it&&it.tab)ir(it.tab);return}
   if(ds.alh){var ida=+ds.alh;AL.cola=AL.cola.filter(function(x){return x.ag!==ida});if(AL.cola.length)pintaAl();else alCalla();hacer("agenda_hecha",{id:ida,si:true},"Hecho");return}
   if(b.id==="bell"){AL.mudo=!AL.mudo;try{localStorage.setItem("panel_mudo",AL.mudo?"1":"0")}catch(e){}pintaBell();
@@ -479,15 +689,29 @@ document.addEventListener("click",async function(e){
     return}
   if(ds.ir){ir(ds.ir);return}
   if(ds.t){ir(ds.t);return}
-  if(b.id==="rf"){b.textContent="↻ …";ADM.fallo=EQ.fallo=CH.fallo=FA.fallo=HA.fallo=0;HA.ts=0;await carga();if(TAB==="adm"){await cargaAdm("");cargaAdm(ADM.piso)}if(TAB==="eq")cargaEq();if(TAB==="fac")cargaFa();return}
-  if(ds.pe){var k="pe"+ds.pe,tx=dv(k);if(await hacer("pendiente",{id:+ds.pe,accion:ds.ac,texto:tx},"Guardado",b))delete DRAFT[k];return}
+  if(b.id==="rf"){b.textContent="↻ …";ADM.fallo=EQ.fallo=CH.fallo=GA.fallo=RE.fallo=CAL.fallo=0;await carga();if(TAB==="adm"){await cargaAdm("");if(ADM.piso==="r:")cargaRe(RE.pide);else cargaAdm(ADM.piso)}if(TAB==="eq")cargaEq();if(TAB==="gas")cargaGa();if(TAB==="rec")cargaCal(CAL.desde);return}
+  if(ds.pe){if(ds.c2&&!seguro(b))return;var k="pe"+ds.pe,tx=dv(k);if(await hacer("pendiente",{id:+ds.pe,accion:ds.ac,texto:tx},"Guardado",b))delete DRAFT[k];return}
   if(ds.nt){var k2="nt"+ds.nt;if(await hacer("nota_hecha",{id:+ds.nt,texto:dv(k2)},"Hecho",b))delete DRAFT[k2];return}
   if(ds.nm){nomina(ds.nm,ds.mes,b);return}
   if(ds.pg){eqHacer("chio_pagado",{p_persona:ds.pg,p_mes:ds.mes,p_si:ds.si==="1"},ds.si==="1"?function(r){return "Pagado: "+eur(r.importe)}:"Deshecho",b);return}
   if(ds.dq){eqHacer("chio_dia",{p_persona:ds.dq,p_fecha:ds.f,p_si:false},"Día quitado",b);return}
   if(ds.da){var kd="dn"+ds.mes+ds.da;if(!dv(kd)){toast("Elige el día");return}if(await eqHacer("chio_dia",{p_persona:ds.da,p_fecha:dv(kd),p_si:true},"Día añadido",b)){delete DRAFT[kd];pinta()}return}
-  if(ds.mv){hacer("email_visto",{id:+ds.mv},"Marcado como visto",b);return}
-  if(ds.mc){hacer("email_claude",{id:+ds.mc},"Se lo he pasado a Claude",b);return}
+  if(ds.pa){hacer("pendiente_abrir",{id:idv(ds.pa)},"Deshecho",b);return}
+  if(ds.gi){var kg="gi"+ds.gi,ng=numEs(dv(kg));if(ng===null){toast("Escribe el importe");return}if(isNaN(ng)){toast("Escribe solo el número, por ejemplo 1200,50");return}
+    if(await otroHacer("chio_gasto",{p_huella:ds.gi,p_importe:ng},"Importe guardado",b,cargaGa)){delete DRAFT[kg];pinta()}return}
+  if(ds.gn){if(!seguro(b))return;if(await otroHacer("chio_gasto",{p_huella:ds.gn,p_no_cuenta:true},"Quitada de los gastos",b,cargaGa)){delete DRAFT["gi"+ds.gn];pinta()}return}
+  if(ds.dsq){eqHacer("chio_descuento",{p_quitar:idv(ds.dsq)},"Descuento quitado",b);return}
+  if(ds.dsa){var kc="dc"+ds.mes+ds.dsa,ki="di"+ds.mes+ds.dsa,co=dv(kc).trim(),im=numEs(dv(ki));
+    if(!co){toast("Escribe el concepto");return}if(im===null||isNaN(im)||im<=0){toast("Escribe el importe, por ejemplo 35,50");return}
+    if(await eqHacer("chio_descuento",{p_persona:ds.dsa,p_mes:ds.mes,p_concepto:co,p_importe:im},"Descuento añadido",b,"Revisa el concepto y el importe")){delete DRAFT[kc];delete DRAFT[ki];pinta()}return}
+  if(ds.rc!=null){var R0=RE.dat,pp=R0&&(R0.pisos||[])[+ds.rc];if(pp)copia(rendTxt(R0,pp));return}
+  if(ds.cal!=null){if(CAL.carga||!CAL.dat)return;CAL.cero=true;cargaCal(ds.cal==="0"?null:masDias(CAL.dat.desde||CAL.dat.hoy||D.fecha,14*(+ds.cal)));pintaCal();return}
+  if(b.id==="busb"){buscar();return}
+  if(ds.rv!=null){var xr=(BUS.res||[])[+ds.rv];if(!xr||!BUS.q)return;BUS.rv={apartamento:xr.apartamento,desde:BUS.q.desde,hasta:BUS.q.hasta,noches:xr.noches,plazas:xr.plazas,precio:xr.precio_total};BUS.ok="";BUS.err="";
+    DRAFT.rvpr=xr.precio_total!=null?String(xr.precio_total).replace(".",","):"";if(!dv("rvad"))DRAFT.rvad=String(BUS.q.personas);pinta();return}
+  if(b.id==="rvx"){BUS.rv=null;BUS.err="";c2Fuera();pinta();return}
+  if(b.id==="rvb"){reservar(b);return}
+  if(ds.nc!=null){noches(b,ds.nc==="0");return}
   if(ds.ag){hacer("agenda_hecha",{id:+ds.ag,si:ds.si==="1"},"",b);return}
   if(b.id==="decb"){if(!dv("dec").trim()){toast("Escribe algo primero");return}if(await hacer("decir",{texto:dv("dec")},"Enviado a Claude",b)){delete DRAFT.dec;pinta()}return}
   if(b.id==="agb"){if(!dv("agt").trim()){toast("Escribe algo primero");return}if(await hacer("agenda_nueva",{texto:dv("agt"),fecha:dv("agf"),hora:dv("agh")},"Apuntado",b)){delete DRAFT.agt;delete DRAFT.agf;delete DRAFT.agh;pinta()}return}
@@ -500,7 +724,7 @@ setInterval(function(){if(!document.hidden)alarmas()},15000);
 pintaBell();
 /* Versión nueva publicada: se recarga sola si no se está escribiendo nada */
 setInterval(async function(){try{var r=await fetch(location.pathname+"?x="+Date.now(),{cache:"no-store"});var m=/var APPV="([^"]+)"/.exec(await r.text());
-  if(m&&m[1]!==APPV&&!escribiendo()&&!Object.keys(DRAFT).some(function(k){return DRAFT[k]}))location.replace(location.pathname+"?v="+encodeURIComponent(m[1]))}catch(e){}},600000);
+  if(m&&m[1]!==APPV&&!BUSY&&!NOC.carga&&!BUS.carga&&!escribiendo()&&!Object.keys(DRAFT).some(function(k){return DRAFT[k]}))location.replace(location.pathname+"?v="+encodeURIComponent(m[1]))}catch(e){}},600000);
 carga();
 </script>
 </body>
