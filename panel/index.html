@@ -87,6 +87,9 @@ textarea.fi{min-height:74px;resize:vertical}
 .bub{max-width:88%;width:fit-content;border-radius:16px;padding:9px 12px;margin:8px 0;background:#fff3c4;white-space:pre-wrap}
 .bub.yo{margin-left:auto;background:var(--lavb)}
 .bub.nv{box-shadow:inset 0 0 0 1.5px #ff9ec4}
+.dre{margin-top:5px;padding:8px 11px;border-radius:13px;background:var(--lavb);white-space:pre-wrap;overflow-wrap:anywhere}
+.dsb{margin:12px 0 2px;font-size:12.5px;font-weight:600;color:var(--mut)}
+.dpi{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}
 .bub .m{display:block;margin-top:3px;font-size:12px}
 .lnk{border:0;background:none;color:var(--mut);text-decoration:underline;padding:6px 2px;cursor:pointer;font-size:13px;min-height:38px}
 .dch{border:0;border-radius:999px;padding:6px 11px;font-size:12.5px;background:var(--greyb);color:var(--fg);cursor:pointer}
@@ -144,7 +147,7 @@ a{color:var(--lav)}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-09-comis";
+var APPV="2026-12-09-decisiones";
 var TABS=[["hoy","Hoy"],["cl","Claude"],["dias","Días"],["rec","Recepción"],["mant","Mant."],["res","Reservas"],["adm","Admin"],["gas","Gastos"],["eq","Equipo"],["pagos","Pagos"],["mail","Emails"],["ag","Agenda"]];
 var D=null,TAB="hoy",OPEN={},DRAFT={},BUSY=false,FALLO=null,ULT=0;
 var ADM={piso:"g:todo",gen:null,dat:null,grp:null,carga:false,fallo:0};
@@ -227,7 +230,7 @@ function alarmas(){
   var v=alV(),nu=[],ya=Date.now(),cam=false;
   function mira(k,x){if(v[k])return;v[k]=ya;cam=true;if(!AL.semilla)nu.push(x)}
   (D.agenda||[]).forEach(function(a){if(!a.hecho&&agYa(a))mira("ag"+a.id,{t:"⏰ "+a.texto,ag:a.id})});
-  (D.pendientes||[]).forEach(function(p){if(p.urgente)mira("pe"+p.id,{t:(p.tipo==="decision"?"Decisión: ":p.tipo==="pago"?"Pago: ":"")+p.titulo,tab:p.tipo==="pago"||p.tipo==="cobro"?"pagos":p.tipo==="email"?"mail":"ag"})});
+  (D.pendientes||[]).forEach(function(p){if(p.urgente)mira("pe"+p.id,{t:(p.tipo==="decision"?"Decisión: ":p.tipo==="pago"?"Pago: ":"")+p.titulo,tab:p.tipo==="pago"||p.tipo==="cobro"?"pagos":p.tipo==="email"?"mail":p.tipo==="decision"?"cl":"ag"})});
   ((CH.dat&&CH.dat.mensajes)||[]).forEach(function(x){if(x.de!=="claude"||!x.nuevo||!x.urgente)return;
     if(x.pend){if(x.pend.abierto)mira("pe"+x.pend.id,{t:"Claude: "+x.texto,tab:"cl"})}
     else mira("ch"+x.id,{t:"Claude: "+x.texto,tab:"cl"})});
@@ -239,7 +242,7 @@ function alarmas(){
 /* Lo importante: lo que está en rojo o espera una decisión suya */
 function importante(){
   var L=[],ah=mins(D.ahora);
-  (D.pendientes||[]).forEach(function(p){if(p.urgente||p.tipo==="decision")L.push({t:(p.tipo==="decision"?"Decisión: ":p.tipo==="pago"?"Pago: ":"")+p.titulo,tab:p.tipo==="pago"||p.tipo==="cobro"?"pagos":p.tipo==="email"?"mail":"ag"})});
+  (D.pendientes||[]).forEach(function(p){if(p.urgente||p.tipo==="decision")L.push({t:(p.tipo==="decision"?"Decisión: ":p.tipo==="pago"?"Pago: ":"")+p.titulo,tab:p.tipo==="pago"||p.tipo==="cobro"?"pagos":p.tipo==="email"?"mail":p.tipo==="decision"?"cl":"ag"})});
   (D.notas_chio||[]).forEach(function(n){L.push({t:n.de+" te pregunta",tab:"ag"})});
   if(CH.dat&&CH.dat.sin_leer)L.push({t:"Claude te ha escrito",tab:"cl"});
   (D.agenda||[]).forEach(function(a){if(!a.hecho&&agYa(a))L.push({t:"⏰ "+a.texto,tab:"ag"})});
@@ -252,7 +255,7 @@ function importante(){
   return L}
 function motivo(d){var m=[];if(d.estado&&d.estado!=="bien")m.push(d.estado);if(d.sin_asignar)m.push(pl(d.sin_asignar,"piso sin nadie","pisos sin nadie"));if(d.no_llegan)m.push(pl(d.no_llegan,"piso no llega","pisos no llegan"));
   if(tarde(d.acaba)&&!m.length)m.push("acaba ≈"+d.acaba);if(d.decisiones)m.push("decisión tuya");return m.join(" · ")||"revisar"}
-function puntos(){var p={};if(!D)return p;p.cl=!!(CH.dat&&CH.dat.sin_leer);
+function puntos(){var p={};if(!D)return p;p.cl=!!(CH.dat&&CH.dat.sin_leer)||(D.pendientes||[]).some(function(x){return x.tipo==="decision"});
   p.dias=(D.dias||[]).slice(0,7).some(function(d){return d.rojo});p.mant=(D.mant.urgentes||[]).length>0;p.rec=(D.recepcion.avisos||[]).length>0;
   p.pagos=(D.pendientes||[]).some(function(x){return x.tipo==="pago"||x.tipo==="cobro"});p.mail=(D.pendientes||[]).some(function(x){return x.tipo==="email"});
   p.ag=(D.pendientes||[]).some(function(x){return x.tipo==="decision"||x.tipo==="aviso"||x.tipo==="info"})||(D.notas_chio||[]).length>0;return p}
@@ -443,12 +446,15 @@ function vEq(){
     '<div class="m" style="padding:0 4px">Limpieza y mantenimiento: horas del reloj × precio por hora. Recepción: días × precio por día. Queda por pagar = ganado − nómina − descuentos − lo ya pagado.</div>'}
 
 function enl(p){return p.enlace&&/^https?:\/\//i.test(p.enlace)?'<a class="btn s" href="'+esc(p.enlace)+'" target="_blank" rel="noopener">📧 Abrir el correo</a>':""}
+/* Una pregunta de Claude: sus opciones (o Sí / No) y, si quiere, la respuesta escrita */
+function decBt(id,ops){
+  var b=ops&&ops.length?ops.map(function(o){return '<button class="btn ok" data-pe="'+id+'" data-ac="resp" data-op="'+esc(o)+'">'+esc(o)+"</button>"}).join(""):'<button class="btn ok" data-pe="'+id+'" data-ac="si">Sí</button><button class="btn no" data-pe="'+id+'" data-ac="no">No</button>';
+  return '<input class="fi" style="margin-top:8px" data-d="pe'+id+'" placeholder="O escribe tu respuesta…" value="'+esc(dv("pe"+id))+'"><div class="acc">'+b+'<button class="btn s" data-pe="'+id+'" data-ac="resp">Enviar</button></div>'}
 function pend(p){
   var lab=({pago:"Pagado",cobro:"Cobrado",email:"Visto"})[p.tipo]||"Visto",at=' data-pe="'+p.id+'" data-ac="'+(p.tipo==="info"||p.tipo==="aviso"?"visto":"hecho")+'"';
-  var bt=p.tipo==="decision"?'<button class="btn ok" data-pe="'+p.id+'" data-ac="si">Sí</button><button class="btn no" data-pe="'+p.id+'" data-ac="no">No</button>':
-    p.tipo==="pago"||p.tipo==="cobro"?b2("pe"+p.id,lab,"ok",at):'<button class="btn ok"'+at+">"+lab+"</button>";
+  var dc=p.tipo==="decision",bt=dc?"":p.tipo==="pago"||p.tipo==="cobro"?b2("pe"+p.id,lab,"ok",at):'<button class="btn ok"'+at+">"+lab+"</button>";
   return '<div class="it"><b>'+esc(p.titulo)+"</b>"+(p.importe!=null?' <span class="tag lav">'+eur(p.importe)+"</span>":"")+(p.vence?' <span class="tag'+(p.vence<=D.fecha?" mal":"")+'">'+(p.tipo==="pago"?"vence ":"")+fd(p.vence)+"</span>":"")+(p.piso?' <span class="m">'+esc(p.piso)+"</span>":"")+
-    (p.detalle?'<div class="clamp m" data-cl>'+esc(p.detalle)+"</div>":"")+(p.tipo==="decision"?'<input class="fi" style="margin-top:8px" data-d="pe'+p.id+'" placeholder="Añadir algo (opcional)" value="'+esc(dv("pe"+p.id))+'">':"")+'<div class="acc">'+bt+enl(p)+"</div></div>"}
+    (p.detalle?'<div class="clamp m" data-cl>'+esc(p.detalle)+"</div>":"")+(dc?decBt(p.id,p.opciones):"")+(bt||enl(p)?'<div class="acc">'+bt+enl(p)+"</div>":"")+"</div>"}
 /* Lo ya marcado no desaparece: se queda tachado, con «Deshacer» */
 function hecho(p){
   var v=({pago:"Pagado",cobro:"Cobrado",email:"Visto"})[p.tipo]||"Hecho",f=fdd(p.hecho);
@@ -475,15 +481,26 @@ function vAg(){
     '<div style="margin-top:8px">'+(ag.map(function(a){return '<div class="row" style="justify-content:flex-start"><button class="chk'+(a.hecho?" on":"")+'" data-ag="'+a.id+'" data-si="'+(a.hecho?0:1)+'" aria-label="Hecho"></button><span class="'+(a.hecho?"tach":"")+'">'+esc(a.texto)+(a.fecha?' <span class="m">· '+(a.fecha===D.fecha?"hoy":fd(a.fecha))+(a.hora?" "+esc(a.hora):"")+" ⏰</span>":"")+(!a.hecho&&agYa(a)?' <span class="tag mal">ya es la hora</span>':"")+"</span></div>"}).join("")||vac("Nada apuntado."))+"</div>");
   return h+'<div class="m" style="padding:0 4px">Para hablar con Claude, la pestaña <a href="#" data-ir="cl">Claude</a>.</div>'}
 
+/* Decisiones: lo que Claude pregunta y lo que ella decide (en el panel o hablando con él), por días */
+function hm(s){var d=new Date(s);return isNaN(d)?"":d.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Madrid"})}
+function decHecha(x,hoy){return '<div class="it"><b>'+esc(x.pregunta)+"</b>"+(x.piso?' <span class="m">'+esc(x.piso)+"</span>":"")+'<div class="dre">'+esc(x.respuesta||"Resuelto")+'</div><div class="dpi"><span class="m">'+hm(x.cuando)+"</span>"+(hoy?'<button class="lnk" type="button" data-pa="'+x.id+'" data-ok="Vuelve a contestarla">Cambiar</button>':"")+"</div></div>"}
+function vDec(C){
+  var L=C.decisiones||[],hoy=C.hoy||D.fecha,ab=[],h1=[],g={},ks=[];
+  L.forEach(function(x){if(x.abierto)ab.push(x);else if(x.dia===hoy)h1.push(x);else{if(!g[x.dia]){g[x.dia]=[];ks.push(x.dia)}g[x.dia].push(x)}});
+  return card("Decisiones"+(ab.length?" · "+pl(ab.length,"espera","esperan"):""),
+    ab.map(function(x){return pend({id:x.id,tipo:"decision",titulo:x.pregunta,detalle:x.detalle,piso:x.piso,opciones:x.opciones})}).join("")+
+    (h1.length?'<div class="dsb">Hoy</div>'+h1.map(function(x){return decHecha(x,true)}).join(""):ab.length?"":vac("Hoy todavía no hay ninguna."))+
+    ks.map(function(k){return det("dec"+k,"<span class='m'>"+fd(k)+" · "+g[k].length+"</span>",g[k].map(function(x){return decHecha(x,false)}).join(""))}).join(""),ab.length?"rojo":"")}
+
 /* Conversación con Claude: lo último, arriba. Se actualiza sola. */
 function vCl(){
   var C=CH.dat;if(!C){if(puede(CH))cargaCh();return card("Claude",vac(CH.fallo?"No se ha podido cargar. Toca ↻.":"Cargando…"))}
   var ms=(C.mensajes||[]).slice().reverse();
-  return card("Escríbele a Claude",'<textarea class="fi" id="dec" data-d="dec" placeholder="Charlie no viene mañana…">'+esc(dv("dec"))+'</textarea><div class="acc"><button class="btn" id="decb" data-gt="Enviando…">Enviar</button></div>')+
+  return card("Escríbele a Claude",'<textarea class="fi" id="dec" data-d="dec" placeholder="Charlie no viene mañana…">'+esc(dv("dec"))+'</textarea><div class="acc"><button class="btn" id="decb" data-gt="Enviando…">Enviar</button></div>')+vDec(C)+
     card("Conversación",ms.map(function(x){
       var yo=x.de==="chio",p=x.pend,bt="";
-      if(p&&p.abierto)bt=(p.tipo==="decision"?'<input class="fi" style="margin-top:8px" data-d="pe'+p.id+'" placeholder="Añadir algo (opcional)" value="'+esc(dv("pe"+p.id))+'">':"")+'<div class="acc">'+(p.tipo==="decision"?'<button class="btn ok" data-pe="'+p.id+'" data-ac="si">Sí</button><button class="btn no" data-pe="'+p.id+'" data-ac="no">No</button>':'<button class="btn ok" data-pe="'+p.id+'" data-ac="visto">Visto</button>')+"</div>";
-      return '<div class="bub'+(yo?" yo":"")+(x.nuevo?" nv":"")+'" data-m="'+x.id+'">'+(x.urgente&&!yo?"🔴 ":"")+esc(x.texto)+bt+'<span class="m">'+(yo?"Tú":"Claude")+" · "+fts(x.ts)+(yo&&x.visto!=null?(x.visto?" · visto":" · esperando"):"")+(p&&p.abierto&&p.tipo==="decision"?" · espera tu decisión":"")+"</span></div>"}).join("")||vac("Todavía no hay mensajes."))+
+      if(p&&p.abierto&&p.tipo!=="decision")bt='<div class="acc"><button class="btn ok" data-pe="'+p.id+'" data-ac="visto">Visto</button></div>';
+      return '<div class="bub'+(yo?" yo":"")+(x.nuevo?" nv":"")+'" data-m="'+x.id+'">'+(x.urgente&&!yo?"🔴 ":"")+esc(x.texto)+bt+'<span class="m">'+(yo?"Tú":"Claude")+" · "+fts(x.ts)+(yo&&x.visto!=null?(x.visto?" · visto":" · esperando"):"")+(p&&p.abierto&&p.tipo==="decision"?" · contesta arriba, en Decisiones":"")+"</span></div>"}).join("")||vac("Todavía no hay mensajes."))+
     '<div class="m" style="padding:0 4px">Lo último, arriba. Claude contesta cuando pasa por sus tareas. Solo te suena lo muy importante, aquí y en el móvil.</div>'}
 
 /* Gastos: lo que suman las facturas guardadas, por mes, empresa, categoría y proveedor. No se listan una a una. */
@@ -690,13 +707,13 @@ document.addEventListener("click",async function(e){
   if(ds.ir){ir(ds.ir);return}
   if(ds.t){ir(ds.t);return}
   if(b.id==="rf"){b.textContent="↻ …";ADM.fallo=EQ.fallo=CH.fallo=GA.fallo=RE.fallo=CAL.fallo=0;await carga();if(TAB==="adm"){await cargaAdm("");if(ADM.piso==="r:")cargaRe(RE.pide);else cargaAdm(ADM.piso)}if(TAB==="eq")cargaEq();if(TAB==="gas")cargaGa();if(TAB==="rec")cargaCal(CAL.desde);return}
-  if(ds.pe){if(ds.c2&&!seguro(b))return;var k="pe"+ds.pe,tx=dv(k);if(await hacer("pendiente",{id:+ds.pe,accion:ds.ac,texto:tx},"Guardado",b))delete DRAFT[k];return}
+  if(ds.pe){if(ds.c2&&!seguro(b))return;var k="pe"+ds.pe,tx=String(dv(k)).trim();if(ds.ac==="resp"){if(ds.op)tx=ds.op+(tx?" · "+tx:"");else if(!tx){toast("Escribe tu respuesta");return}}if(await hacer("pendiente",{id:+ds.pe,accion:ds.ac,texto:tx},"Guardado",b))delete DRAFT[k];return}
   if(ds.nt){var k2="nt"+ds.nt;if(await hacer("nota_hecha",{id:+ds.nt,texto:dv(k2)},"Hecho",b))delete DRAFT[k2];return}
   if(ds.nm){nomina(ds.nm,ds.mes,b);return}
   if(ds.pg){eqHacer("chio_pagado",{p_persona:ds.pg,p_mes:ds.mes,p_si:ds.si==="1"},ds.si==="1"?function(r){return "Pagado: "+eur(r.importe)}:"Deshecho",b);return}
   if(ds.dq){eqHacer("chio_dia",{p_persona:ds.dq,p_fecha:ds.f,p_si:false},"Día quitado",b);return}
   if(ds.da){var kd="dn"+ds.mes+ds.da;if(!dv(kd)){toast("Elige el día");return}if(await eqHacer("chio_dia",{p_persona:ds.da,p_fecha:dv(kd),p_si:true},"Día añadido",b)){delete DRAFT[kd];pinta()}return}
-  if(ds.pa){hacer("pendiente_abrir",{id:idv(ds.pa)},"Deshecho",b);return}
+  if(ds.pa){hacer("pendiente_abrir",{id:idv(ds.pa)},ds.ok||"Deshecho",b);return}
   if(ds.gi){var kg="gi"+ds.gi,ng=numEs(dv(kg));if(ng===null){toast("Escribe el importe");return}if(isNaN(ng)){toast("Escribe solo el número, por ejemplo 1200,50");return}
     if(await otroHacer("chio_gasto",{p_huella:ds.gi,p_importe:ng},"Importe guardado",b,cargaGa)){delete DRAFT[kg];pinta()}return}
   if(ds.gn){if(!seguro(b))return;if(await otroHacer("chio_gasto",{p_huella:ds.gn,p_no_cuenta:true},"Quitada de los gastos",b,cargaGa)){delete DRAFT["gi"+ds.gn];pinta()}return}
