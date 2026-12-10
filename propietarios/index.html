@@ -201,7 +201,7 @@ footer button{border:0;background:none;color:var(--mut);text-decoration:underlin
 <script>
 /* App del propietario (v4, 10/12/2026). Cada móvil tiene su clave propia (localStorage «prop_k»); se entra con el enlace que envía Loto.
    De los huéspedes de Booking/Airbnb solo se ven fechas, canal, personas y dinero; nunca su nombre. */
-var APPV="2026-12-10-v4";
+var APPV="2026-12-10-v5";
 var K=null,D=null,TAB="inicio",PISO=null,BUSY=false,ULT=0,FALLO=null;
 function est0(){return {dat:null,piso:null,ts:0,carga:false,fallo:0}}
 var AN=est0(),CA=est0(),DO=est0(),FA=est0(),AV=est0(),MP=est0();AN.anio=null;CA.desde=null;
@@ -354,11 +354,19 @@ function noche(dia){var C=CA.dat;if(!C)return null;
     if(dia>=x.salida)return {k:"bloq",p:x,pend:x.estado==="pendiente",limpia:true};
     return {k:(x.tipo==="me_alojo"||x.tipo==="reserva"||(x.tipo==="cerrar"&&(x.motivo==="cliente"||x.motivo==="familiar")))?"propio":"bloq",p:x,pend:x.estado==="pendiente"}}}
   return null}
-var HZ0={checkin:"17:00",checkout:"11:00",salida_tarde:"13:00"};
+var HZ0={checkin:"17:00",checkout:"11:00",salida_tarde:"15:00",salida_con_entrada:"12:00",cierre_dias_semana:[0],dias_fuertes:[]};
 function HZ(){return (CA.dat&&CA.dat.horas)||HZ0}
 function finPed(x){return x.cierra_hasta||x.salida}
-function tardeTxt(){var t=dv("tipo"),hs=dv("hs"),s=dv("s"),z=HZ();if((t!=="me_alojo"&&t!=="reserva")||!hs||!s||hs<=z.salida_tarde)return "";
-  return "⚠️ "+(t==="reserva"?"Tu huésped sale":"Sales")+" a las "+esc(hs)+": ese día ya no da tiempo a limpiar. Cerramos también la noche del "+fd(s)+" y el piso queda libre desde el "+fd(mas(s,1))+"."}
+function entraDia(s){var C=CA.dat;if(!C||!s)return false;
+  return (C.estancias||[]).some(function(r){return r.entrada===s})||(C.pedidos||[]).some(function(x){return (x.estado==="pendiente"||x.estado==="hecho")&&x.entrada===s})}
+function limEntra(){return HZ().salida_con_entrada||"12:00"}
+function diaFuerte(s){var z=HZ();return (z.cierre_dias_semana||[0]).indexOf(dt(s).getDay())>=0||(z.dias_fuertes||[]).indexOf(s)>=0}
+function tardeTxt(){var t=dv("tipo"),hs=dv("hs"),s=dv("s"),z=HZ();if((t!=="me_alojo"&&t!=="reserva")||!s)return "";
+  if(entraDia(s))return "🔔 El "+fd(s)+" ya hay una reserva programada que entra en tu piso, y tenemos que preparar el piso para ella. Por eso "+(t==="reserva"?"tu huésped tiene que salir":"tienes que salir")+" como muy tarde a las <b>"+esc(limEntra())+"</b>."+(hs&&hs>limEntra()?" Cambia la hora de salida, por favor.":"");
+  if(noche(s))return "";
+  if(hs&&hs>=z.salida_tarde)return "⚠️ "+(t==="reserva"?"Tu huésped sale":"Sales")+" a las "+esc(hs)+": ese día ya no da tiempo a limpiar (a las "+esc(z.checkin)+" entra gente). Cerramos también la noche del "+fd(s)+" y el piso queda libre desde el "+fd(mas(s,1))+". Si vemos que da tiempo a limpiar ese mismo día, la abrimos de nuevo y te avisamos.";
+  if(diaFuerte(s))return "📅 El "+fd(s)+" es "+(dt(s).getDay()===0?"domingo, el día de más trabajo":"un día de mucho trabajo")+": cerramos también esa noche y la limpieza se hace al día siguiente. Si vemos que da tiempo a limpiar ese mismo día, la abrimos de nuevo y te avisamos.";
+  return ""}
 function antesTxt(){var t=dv("tipo"),ho=dv("hora"),z=HZ();if((t!=="me_alojo"&&t!=="reserva")||!ho||ho>=z.checkin)return "";
   return "⏰ "+(t==="reserva"?"Tu huésped quiere":"Quieres")+" entrar antes de las "+esc(z.checkin)+". Si el piso está libre ese día, sin problema; si sale alguien, primero hay que limpiarlo. El día de la llegada mira la app: te decimos cómo está el piso."}
 function tipoPed(x){return x.tipo==="me_alojo"?"Me alojo yo":x.tipo==="reserva"?"Reserva para "+esc(x.huesped&&x.huesped.nombre||"tu huésped"):x.tipo==="bloquear"?"Bloqueo · "+({obras:"obras",limpieza:"limpieza",otro:"otro motivo"})[x.motivo]:
@@ -410,7 +418,7 @@ function vPedir(C){
     h+='<div class="f2"><label class="fl"><span>Llegada</span><input class="fi" type="date" data-d="e" min="'+C.hoy+'" value="'+esc(dv("e"))+'"></label><label class="fl"><span>Salida</span><input class="fi" type="date" data-d="s" min="'+mas(C.hoy,1)+'" value="'+esc(dv("s"))+'"></label></div>';
     if(t==="me_alojo"||t==="reserva"){var z=HZ();h+='<label class="fl"><span>Personas</span><input class="fi" type="number" inputmode="numeric" min="1" max="20" data-d="pers" value="'+esc(dv("pers"))+'"></label>'+
       '<div class="f2"><label class="fl"><span>Hora de llegada</span><input class="fi" type="time" data-d="hora" value="'+esc(dv("hora"))+'"></label><label class="fl"><span>Hora de salida</span><input class="fi" type="time" data-d="hs" value="'+esc(dv("hs"))+'"></label></div>'+
-      '<div class="hint">🕔 Entrada a partir de las <b>'+esc(z.checkin)+'</b> · salida hasta las <b>'+esc(z.checkout)+'</b>. Si '+(t==="reserva"?"tu huésped sale":"sales")+' después de las '+esc(z.salida_tarde)+', cerramos también esa noche para poder limpiar.</div>';
+      '<div class="hint">🕔 Entrada a partir de las <b>'+esc(z.checkin)+'</b> · salida hasta las <b>'+esc(z.checkout)+'</b>. Si '+(t==="reserva"?"tu huésped sale":"sales")+' a partir de las '+esc(z.salida_tarde)+' o en domingo, cerramos también esa noche para poder limpiar. Si ese día entra otra reserva, la salida es como muy tarde a las '+esc(z.salida_con_entrada||"12:00")+'.</div>';
       var ta=tardeTxt(),at=antesTxt();h+='<div id="antes" class="tarde"'+(at?"":" hidden")+">"+at+'</div><div id="tarde" class="tarde"'+(ta?"":" hidden")+">"+ta+"</div>"}
     if(t==="reserva")h+='<label class="fl"><span>Nombre y apellidos del huésped</span><input class="fi" data-d="hn" autocomplete="off" value="'+esc(dv("hn"))+'"></label>'+
       '<div class="f2"><label class="fl"><span>Teléfono</span><input class="fi" type="tel" inputmode="tel" data-d="ht" value="'+esc(dv("ht"))+'"></label><label class="fl"><span>Email</span><input class="fi" type="email" inputmode="email" data-d="he" value="'+esc(dv("he"))+'"></label></div>';
@@ -720,7 +728,7 @@ var MOT={falta_036:"Falta subir la copia del 036.",formato:"Ese archivo no vale:
   fechas:"Revisa las fechas: la salida tiene que ser después de la llegada, desde hoy y como mucho 90 noches.",ocupado:"Esas fechas ya están ocupadas.",ya_pedido:"Ya hay una petición tuya en esas fechas.",
   falta_motivo:"Elige el motivo.",falta_texto:"Escribe el mensaje.",datos:"Revisa los datos.",falta_nombre:"Escribe tu nombre y apellidos.",falta_doc:"Escribe tu DNI o NIE.",
   falta_personas:"¿Cuántas personas vienen?",falta_huesped:"Escribe el nombre y los apellidos del huésped.",email:"Revisa el email del huésped.",telefono:"Revisa el teléfono del huésped.",muchos:"Has enviado muchos mensajes seguidos: espera un poco.",
-  nif:"Revisa el NIF: no es correcto.",falta_direccion:"Escribe la dirección.",cp:"El código postal tiene 5 números.",falta_municipio:"Escribe el municipio y la provincia.",falta_aceptar:"Marca la casilla «He leído el documento y lo acepto».",ya_firmado:"Este documento ya está firmado.",ya_empezo:"Esa estancia ya ha empezado: escríbenos.",no_se_puede:"No se puede cancelar.",hora:"Revisa la hora.",importe:"Revisa el importe.",falta_archivo:"Elige la factura o el recibo (PDF o foto).",salida_tarde:"Ese día entra otro huésped: tienes que salir antes."};
+  nif:"Revisa el NIF: no es correcto.",falta_direccion:"Escribe la dirección.",cp:"El código postal tiene 5 números.",falta_municipio:"Escribe el municipio y la provincia.",falta_aceptar:"Marca la casilla «He leído el documento y lo acepto».",ya_firmado:"Este documento ya está firmado.",ya_empezo:"Esa estancia ya ha empezado: escríbenos.",no_se_puede:"No se puede cancelar.",hora:"Revisa la hora.",importe:"Revisa el importe.",falta_archivo:"Elige la factura o el recibo (PDF o foto).",salida_tarde:"Ese día entra otro huésped: tienes que salir antes.",entra_ese_dia:"Ese día ya hay una reserva que entra en tu piso: la salida es como muy tarde a las 12:00.",bajo_minimo:"No se puede reservar por menos del mínimo (140 €)."};
 async function hacer(fn,args,okTxt,btn){
   if(BUSY)return null;BUSY=true;if(btn){btn.disabled=true;btn.dataset.t0=btn.textContent;btn.textContent="Enviando…"}var r=null;
   try{r=await rpc(fn,args);if(r&&r.ok){if(okTxt)toast(okTxt)}else toast(MOT[r&&r.motivo]||"No se ha podido guardar",5000)}
@@ -732,15 +740,18 @@ async function enviar(b){
   if(t==="bloquear"&&!mo){toast("Elige el motivo");return}
   var p={piso:PISO,tipo:t,entrada:e,salida:s,personas:dv("pers")||null,hora:dv("hora")||null};
   if(t==="bloquear"){p.motivo=mo;if(mo==="otro")p.texto=dv("txt")}
-  else{if(!dv("hora")||!dv("hs")){toast("Pon la hora de llegada y la de salida");return}p.hora_salida=dv("hs");if(String(dv("txt")).trim())p.texto=String(dv("txt")).trim()}
+  else{if(!dv("hora")||!dv("hs")){toast("Pon la hora de llegada y la de salida");return}
+    if(entraDia(s)&&dv("hs")>limEntra()){toast("El "+fd(s)+" ya hay una reserva que entra en tu piso y tenemos que prepararlo: la salida es como muy tarde a las "+limEntra()+".",7000);return}
+    p.hora_salida=dv("hs");if(String(dv("txt")).trim())p.texto=String(dv("txt")).trim()}
   if(t==="reserva"){if(!dv("pers")){toast(MOT.falta_personas);return}
     var hn=String(dv("hn")).trim(),ht=String(dv("ht")).trim(),he=String(dv("he")).trim();
     if(hn.split(/\s+/).length<2){toast(MOT.falta_huesped);return}if(ht.replace(/\D/g,"").length<9){toast(MOT.telefono);return}if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(he)){toast(MOT.email);return}
     p.huesped={nombre:hn,telefono:ht,email:he}}
   var r=await hacer("prop_pedir",{p:p},"",b);
   if(r&&r.ok){toast((r.cerrado?(t==="reserva"?"Hecho: reserva hecha y fechas cerradas":t==="bloquear"?"Hecho: fechas bloqueadas":"Hecho: fechas cerradas para ti"):"Recibido: recepción lo cierra en un momento.")+
-      (r.cierra_hasta?". Como "+(t==="reserva"?"sale":"sales")+" tarde, también cerramos la noche del "+fd(s)+" para limpiar.":""),r.cierra_hasta?7000:4500);
+      (r.cierra_hasta?(dv("hs")>=HZ().salida_tarde?". Como "+(t==="reserva"?"sale":"sales")+" tarde, también cerramos la noche del "+fd(s)+" para limpiar.":". Como ese día hay mucho trabajo, también cerramos la noche del "+fd(s)+" y se limpia al día siguiente."):""),r.cierra_hasta?7000:4500);
     ["tipo","e","s","pers","hora","hs","motivo","txt","hn","ht","he"].forEach(function(k){delete DRAFT[k]});SEL={e:null,s:null};CA.dat=null;OPEN.pedir=false;cargaX(CA,"prop_calendario",{p_piso:PISO,p_desde:CA.desde});carga(true)}
+  else if(r&&r.motivo==="entra_ese_dia")toast("El "+fd(s)+" ya hay una reserva programada que entra en tu piso y tenemos que preparar el piso para ella: la salida es como muy tarde a las "+(r.limite||limEntra())+".",7500);
   else if(r&&r.motivo==="salida_tarde")toast("Ese día entra otro huésped y hay que limpiar: tienes que salir antes de las "+(r.limite||HZ().salida_tarde)+".",6500);
   else if(r&&r.motivo==="ocupado"&&r.entrada)toast("Esas fechas están ocupadas (del "+fd(r.entrada)+" al "+fd(r.salida)+")",5000)}
 function tocaDia(s){
