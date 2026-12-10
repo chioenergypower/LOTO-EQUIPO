@@ -95,7 +95,7 @@ function pinta(){
   mb.innerHTML=S.ini&&S.tab!=="como"&&S.tab!=="pend"?'<span class="m">Mes</span><select id="mes">'+S.ini.meses.map(function(m){return '<option value="'+m+'"'+(m===S.mes?" selected":"")+">"+fmes(m)+"</option>"}).join("")+"</select>":"";
   var M=document.getElementById("main");
   if(!window.lotoClave()){M.innerHTML=card("Entrar",'<p>Esta app es solo para Chio. Ábrela en el mismo móvil donde tienes tu panel, o con tu enlace personal del panel.</p>');return}
-  if(S.err){M.innerHTML=card("No se ha podido cargar",'<p>'+(S.err==="solo_chio"?"Esta app es solo para Chio.":"Revisa la conexión y toca ↻ Actualizar.")+"</p>","rojo");return}
+  if(S.err){M.innerHTML=card("No se ha podido cargar",'<p>'+(S.err==="solo_chio"||S.err==="enlace_no_valido"?"Esta app es solo para Chio. Ábrela en el móvil donde tienes tu panel.":"Revisa la conexión y toca ↻ Actualizar.")+"</p>","rojo");return}
   if(!S.ini){M.innerHTML=card("",'<div class="vac">Cargando…</div>');return}
   M.innerHTML=({res:vRes,pisos:vPisos,fac:vFac,gas:vGas,pend:vPend,como:vComo}[S.tab])()}
 function vRes(){var J=S.ini,I=J.ingresos,F=J.facturas,G=J.gastos,h="";
