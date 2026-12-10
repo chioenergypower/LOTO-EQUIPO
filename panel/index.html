@@ -148,12 +148,13 @@ a{color:var(--lav)}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-09-compra";
-var TABS=[["hoy","Hoy"],["cl","Claude"],["compra","Compra"],["dias","Días"],["rec","Recepción"],["mant","Mant."],["res","Reservas"],["adm","Admin"],["gas","Gastos"],["eq","Equipo"],["pagos","Pagos"],["mail","Emails"],["ag","Agenda"]];
+var APPV="2026-12-10-propietarios";
+var TABS=[["hoy","Hoy"],["cl","Claude"],["compra","Compra"],["dias","Días"],["rec","Recepción"],["mant","Mant."],["res","Reservas"],["adm","Admin"],["prop","Propietarios"],["gas","Gastos"],["eq","Equipo"],["pagos","Pagos"],["mail","Emails"],["ag","Agenda"]];
 var D=null,TAB="hoy",OPEN={},DRAFT={},BUSY=false,FALLO=null,ULT=0;
 var ADM={piso:"g:todo",gen:null,dat:null,grp:null,carga:false,fallo:0};
 var EQ={dat:null,carga:false,ts:0,fallo:0};
 var CO={dat:null,carga:false,ts:0,fallo:0};
+var PR={dat:null,carga:false,ts:0,fallo:0,enl:{},arch:{},conf:{}};
 var CH={dat:null,carga:false,ts:0,fallo:0};
 var GA={dat:null,carga:false,ts:0,fallo:0,ini:false};
 var RE={dat:null,pide:null,carga:false,fallo:0};
@@ -588,7 +589,50 @@ function vRend(){
   h+=card(pl(ps.length,"piso","pisos"),ps.map(function(p,i){return rendPiso(R,p,i)}).join("")||vac("Sin pisos este mes."));
   return h+'<div class="m" style="padding:0 4px">Cada reserva cuenta en el mes en que SALE el cliente. Es un borrador: repásalo antes de enviarlo.</div>'}
 
-var VISTAS={hoy:vHoy,cl:vCl,compra:vCompra,dias:vDias,rec:vRec,mant:vMant,res:vRes,adm:vAdm,gas:vGas,eq:vEq,pagos:vPagos,mail:vMail,ag:vAg};
+/* Propietarios: enlace de la app de cada uno, documentos (el contrato para firmar, facturas, resúmenes) */
+var PTI=[["contrato","Contrato"],["factura_loto","Factura de Loto"],["resumen","Resumen del mes"],["otro","Otro documento"]];
+var PRM={falta_titulo:"Pon un título",archivo:"Elige el archivo",grande:"El archivo es demasiado grande (máx. 10 MB)",formato:"Solo PDF, JPG o PNG",no_se_puede:"Ya está firmado: no se puede retirar",datos:"Revisa los datos"};
+function prTxt(e){return "Hola, este es el enlace de la app de tu apartamento con Loto: "+e+"\n\nÁbrelo en tu móvil. Para tenerla siempre a mano, añádela a la pantalla de inicio. El enlace caduca en 14 días."}
+function prConf(k,si,no,attrs){return PR.conf[k]?'<button class="btn no" '+attrs+' data-si="1">'+si+'</button><button class="btn s" data-pno="'+k+'">No</button>':'<button class="btn s" '+attrs+'>'+no+"</button>"}
+function vPr1(x){
+  var id=x.id,e=PR.enl[id],k="pu"+id,ar=PR.arch[k],ps=x.pisos||[],b="";
+  var tags=(x.moviles?'<span class="tag ok">📱 '+x.moviles+"/"+x.max+"</span>":'<span class="tag">Sin entrar</span>')+(x.pedidos?' <span class="tag ojo">'+pl(x.pedidos,"petición","peticiones")+"</span>":"")+(x.por_firmar?' <span class="tag mal">por firmar</span>':"")+(x.firmados?' <span class="tag lav">✔ firmado</span>':"");
+  b+='<div class="m">'+esc(ps.join(" · "))+(x.visto?" · entró por última vez el "+fdd(x.visto):"")+"</div>";
+  if(e)b+='<input class="fi" readonly value="'+esc(e.enlace)+'" id="pe'+id+'" style="margin-top:8px"><div class="acc"><button class="btn s" data-pcp="'+id+'">📋 Copiar</button><a class="btn ok" href="https://wa.me/?text='+encodeURIComponent(prTxt(e.enlace))+'" target="_blank" rel="noopener">Enviar por WhatsApp</a></div><div class="m">Caduca el '+fdd(e.caduca)+". Si creas otro, este deja de valer.</div>";
+  b+='<div class="acc"><button class="btn" data-pen="'+id+'">🔗 '+(e||x.enlace_vivo?"Crear enlace nuevo":"Crear enlace")+"</button>"+(x.moviles?prConf("q"+id,"Sí, quitar "+pl(x.moviles,"móvil","móviles"),"Quitar móviles",'data-pq="'+id+'"'):"")+"</div>";
+  var ds=x.docs||[];
+  b+='<div style="margin-top:12px"><b>Documentos</b></div>'+(ds.length?ds.map(function(d){var t=(PTI.filter(function(p){return p[0]===d.tipo})[0]||["",""])[1];
+    return '<div class="it"><div>'+esc(d.titulo)+'</div><div class="m">'+t+(d.piso?" · "+esc(d.piso):"")+(d.mes?" · "+esc(d.mes):"")+" · "+(d.firmado?"✔ firmado el "+fdd(d.firmado):d.para_firmar?"esperando su firma":d.visto?"lo ha visto":"sin abrir")+"</div>"+
+      (d.firmado?"":'<div class="acc">'+prConf("d"+d.id,"Sí, retirar","Retirar",'data-prt="'+d.id+'" data-pid="'+id+'"')+"</div>")+"</div>"}).join(""):vac("Todavía ninguno."));
+  var ti=dv(k+"t")||"contrato";
+  b+='<div style="margin-top:12px"><b>Subir un documento</b></div><div class="f2"><select class="fi" data-d="'+k+'t" aria-label="Tipo">'+PTI.map(function(p){return '<option value="'+p[0]+'"'+(p[0]===ti?" selected":"")+">"+p[1]+"</option>"}).join("")+"</select>"+
+    (ps.length>1?'<select class="fi" data-d="'+k+'p" aria-label="Piso"><option value="">Todos sus pisos</option>'+ps.map(function(q){return '<option'+(dv(k+"p")===q?" selected":"")+">"+esc(q)+"</option>"}).join("")+"</select>":"")+"</div>"+
+    '<input class="fi" style="margin-top:7px" data-d="'+k+'n" placeholder="Título, p. ej. Contrato de intermediación" value="'+esc(dv(k+"n"))+'">'+
+    (ti==="factura_loto"||ti==="resumen"?'<label class="m" style="display:block;margin-top:7px">Mes<input class="fi" type="month" data-d="'+k+'m" value="'+esc(dv(k+"m"))+'"></label>':"")+
+    '<label class="m" style="display:block;margin-top:7px">Archivo (PDF, JPG o PNG)<input class="fi" type="file" accept="application/pdf,image/jpeg,image/png" data-pf="'+k+'"></label>'+(ar?'<div class="m">📎 '+esc(ar.nombre)+" · "+Math.round(ar.b64.length*3/4/1024)+" KB</div>":"")+
+    (ti==="contrato"?'<label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" data-pk="'+k+'s"'+(dv(k+"s")!=="0"?" checked":"")+' style="width:20px;height:20px"> Para que lo firme desde la app</label>':"")+
+    '<div class="acc"><button class="btn" data-psu="'+id+'">⬆️ Subir</button></div>';
+  return '<div class="it">'+det("pr"+id,"<b>"+esc(x.nombre)+"</b> "+tags,b)+"</div>"}
+function vProp(){
+  var P=PR.dat;if(!P){if(puede(PR))cargaPr();return card("Apps de propietarios",vac(PR.fallo?"No se ha podido cargar. Toca ↻.":"Cargando…"))}
+  var L=P.lista||[],den=L.filter(function(x){return x.moviles>0}).length,pf=0,pe=0;L.forEach(function(x){pf+=+x.por_firmar||0;pe+=+x.pedidos||0});
+  return card("Apps de propietarios",'<div>'+den+" de "+L.length+" ya han entrado en su app.</div>"+(pe?'<div class="m">'+pl(pe,"petición espera","peticiones esperan")+" a recepción.</div>":"")+(pf?'<div class="m">'+pl(pf,"documento espera","documentos esperan")+" su firma.</div>":"")+
+    '<div class="m" style="margin-top:6px">Toca un propietario, «Crear enlace» y envíaselo por WhatsApp. Vale 14 días. Ve solo sus pisos, sus fechas y sus cuentas: nunca la limpieza ni datos de huéspedes.</div>')+
+    card("",L.map(vPr1).join("")||vac("No hay propietarios."))}
+async function cargaPr(){
+  if(PR.carga)return;PR.carga=true;
+  try{PR.dat=await rpc("chio_propietarios",{});PR.ts=Date.now();PR.fallo=0}catch(e){PR.fallo=Date.now()}
+  PR.carga=false;if(TAB==="prop"&&D&&!escribiendo())pinta()}
+async function prHacer(que,p,okTxt,btn){
+  if(BUSY)return null;BUSY=true;ocupa(btn);var r=null;
+  try{r=await rpc("chio_prop_hacer",{p_que:que,p:p});if(r&&r.ok)toast(okTxt);else toast(PRM[r&&r.motivo]||"No se ha podido guardar",4000)}
+  catch(e){toast(e.codigo==="sin_conexion"?"Sin conexión: no se ha guardado":"No se ha podido guardar",4000)}
+  BUSY=false;libre(btn);return r}
+function prArchivo(inp){var f=inp.files&&inp.files[0],k=inp.dataset.pf;if(!f)return;
+  if(f.size>10*1024*1024){toast(PRM.grande,4000);inp.value="";return}
+  var fr=new FileReader();fr.onload=function(){var u=String(fr.result),i=u.indexOf(",");PR.arch[k]={nombre:f.name,mime:f.type||"application/pdf",b64:u.slice(i+1)};if(TAB==="prop")pinta()};fr.readAsDataURL(f)}
+
+var VISTAS={hoy:vHoy,cl:vCl,compra:vCompra,dias:vDias,rec:vRec,mant:vMant,res:vRes,adm:vAdm,gas:vGas,eq:vEq,pagos:vPagos,mail:vMail,ag:vAg,prop:vProp};
 function pintaNav(){var p=puntos();$("nav").innerHTML=TABS.map(function(t){return '<button type="button" data-t="'+t[0]+'"'+(TAB===t[0]?' class="on"':"")+">"+t[1]+(p[t[0]]?"<i></i>":"")+"</button>"}).join("");
   var on=$("nav").querySelector(".on");if(on&&on.scrollIntoView)try{on.scrollIntoView({block:"nearest",inline:"center"})}catch(e){}}
 function pinta(){
@@ -596,7 +640,7 @@ function pinta(){
   if(!D)return;
   var d=dt(D.fecha);$("hola").textContent="Hola, Chio";$("sub").textContent=DS[d.getDay()]+" "+d.getDate()+" de "+MS[d.getMonth()];$("rf").textContent="↻ "+D.ahora;
   var sx=calSx();pintaNav();$("main").innerHTML=VISTAS[TAB]();calPon(sx)}
-function ir(t){TAB=t;try{sessionStorage.setItem("panel_tab",t)}catch(e){}if(t==="compra"&&CO.dat)cargaCo();if(t==="eq"&&EQ.dat&&Date.now()-EQ.ts>60000)cargaEq();if(t==="cl"&&CH.dat)cargaCh();if(t==="gas"&&GA.dat&&Date.now()-GA.ts>60000)cargaGa();if(t==="rec"&&CAL.dat&&Date.now()-CAL.ts>60000)cargaCal(CAL.desde);pinta();window.scrollTo(0,0)}
+function ir(t){TAB=t;try{sessionStorage.setItem("panel_tab",t)}catch(e){}if(t==="compra"&&CO.dat)cargaCo();if(t==="prop"&&PR.dat&&Date.now()-PR.ts>30000)cargaPr();if(t==="eq"&&EQ.dat&&Date.now()-EQ.ts>60000)cargaEq();if(t==="cl"&&CH.dat)cargaCh();if(t==="gas"&&GA.dat&&Date.now()-GA.ts>60000)cargaGa();if(t==="rec"&&CAL.dat&&Date.now()-CAL.ts>60000)cargaCal(CAL.desde);pinta();window.scrollTo(0,0)}
 function escribiendo(){var a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
 
 async function carga(silencio){
@@ -720,6 +764,9 @@ document.addEventListener("toggle",function(e){var d=e.target;if(d&&d.dataset&&d
 document.addEventListener("input",function(e){var k=e.target&&e.target.dataset&&e.target.dataset.d;if(k)DRAFT[k]=e.target.value});
 document.addEventListener("change",function(e){var x=e.target;if(!x)return;
   if(x.id==="admp"){ADM.piso=x.value;ADM.dat=null;ADM.grp=null;ADM.fallo=0;RE.fallo=0;x.blur();if(ADM.piso==="r:"){if(!RE.dat)cargaRe(RE.pide)}else cargaAdm(ADM.piso);pinta();return}
+  if(x.dataset&&x.dataset.pf){prArchivo(x);return}
+  if(x.dataset&&x.dataset.pk){DRAFT[x.dataset.pk]=x.checked?"1":"0";return}
+  if(x.dataset&&/^pu.+t$/.test(x.dataset.d||"")){DRAFT[x.dataset.d]=x.value;x.blur();pinta();return}
   if(x.dataset&&x.dataset.cc){x.blur();coHacer("categoria",{id:+x.dataset.cc,categoria:x.value},"Cambiado de sitio");return}
   if(x.id==="rems"){RE.pide=x.value;RE.fallo=0;x.blur();cargaRe(RE.pide);pinta();return}
   var k=x.dataset&&x.dataset.d;if(k){DRAFT[k]=x.value;if(x.tagName==="SELECT")x.blur()}});
@@ -735,10 +782,21 @@ document.addEventListener("click",async function(e){
     return}
   if(ds.ir){ir(ds.ir);return}
   if(ds.t){ir(ds.t);return}
-  if(b.id==="rf"){b.textContent="↻ …";ADM.fallo=EQ.fallo=CH.fallo=GA.fallo=RE.fallo=CAL.fallo=CO.fallo=0;await carga();if(TAB==="compra")cargaCo();if(TAB==="adm"){await cargaAdm("");if(ADM.piso==="r:")cargaRe(RE.pide);else cargaAdm(ADM.piso)}if(TAB==="eq")cargaEq();if(TAB==="gas")cargaGa();if(TAB==="rec")cargaCal(CAL.desde);return}
+  if(b.id==="rf"){b.textContent="↻ …";ADM.fallo=EQ.fallo=CH.fallo=GA.fallo=RE.fallo=CAL.fallo=CO.fallo=PR.fallo=0;await carga();if(TAB==="compra")cargaCo();if(TAB==="prop")cargaPr();if(TAB==="adm"){await cargaAdm("");if(ADM.piso==="r:")cargaRe(RE.pide);else cargaAdm(ADM.piso)}if(TAB==="eq")cargaEq();if(TAB==="gas")cargaGa();if(TAB==="rec")cargaCal(CAL.desde);return}
   if(ds.pe){if(ds.c2&&!seguro(b))return;var k="pe"+ds.pe,tx=String(dv(k)).trim();if(ds.ac==="resp"){if(ds.op)tx=ds.op+(tx?" · "+tx:"");else if(!tx){toast("Escribe tu respuesta");return}}if(await hacer("pendiente",{id:+ds.pe,accion:ds.ac,texto:tx},"Guardado",b))delete DRAFT[k];return}
   if(ds.co){coHacer("comprado",{id:+ds.co,si:true},"Comprado",b);return}
   if(ds.cu){coHacer("comprado",{id:+ds.cu,si:false},"Vuelve a la lista",b);return}
+  if(ds.pno){delete PR.conf[ds.pno];pinta();return}
+  if(ds.pen){var re=await prHacer("enlace",{id:ds.pen},"Enlace creado: envíaselo",b);if(re&&re.ok){PR.enl[ds.pen]=re;OPEN["pr"+ds.pen]=1;cargaPr();pinta()}return}
+  if(ds.pcp){var ie=$("pe"+ds.pcp);if(ie){var cop=false;ie.focus();ie.select();try{ie.setSelectionRange(0,9999)}catch(x){}try{cop=document.execCommand("copy")}catch(x){}ie.blur();
+    if(!cop&&navigator.clipboard)try{navigator.clipboard.writeText(ie.value).then(function(){toast("Copiado")},function(){toast("Mantén el dedo encima del enlace y copia")})}catch(x){}
+    toast(cop?"Copiado":"Mantén el dedo encima del enlace y copia")}return}
+  if(ds.pq){if(!ds.si){PR.conf["q"+ds.pq]=1;pinta();return}delete PR.conf["q"+ds.pq];var rq=await prHacer("quitar_moviles",{id:ds.pq},"Hecho: tendrá que entrar con un enlace nuevo",b);if(rq&&rq.ok){delete PR.enl[ds.pq];cargaPr()}else pinta();return}
+  if(ds.prt){if(!ds.si){PR.conf["d"+ds.prt]=1;pinta();return}delete PR.conf["d"+ds.prt];var rt=await prHacer("retirar_doc",{id:ds.pid,doc:+ds.prt},"Retirado: ya no lo ve",b);if(rt&&rt.ok)cargaPr();else pinta();return}
+  if(ds.psu){var pk="pu"+ds.psu,ar=PR.arch[pk],ti=dv(pk+"t")||"contrato",tt=dv(pk+"n").trim();
+    if(!ar){toast(PRM.archivo);return}if(tt.length<3){toast(PRM.falta_titulo);return}if((ti==="factura_loto"||ti==="resumen")&&!dv(pk+"m")){toast("Elige el mes");return}
+    var rs=await prHacer("subir",{id:ds.psu,tipo:ti,titulo:tt,piso:dv(pk+"p")||null,mes:ti==="factura_loto"||ti==="resumen"?dv(pk+"m"):null,para_firmar:ti==="contrato"&&dv(pk+"s")!=="0",nombre:ar.nombre,mime:ar.mime,b64:ar.b64},"Subido: ya lo ve en su app",b);
+    if(rs&&rs.ok){delete PR.arch[pk];["t","n","m","p","s"].forEach(function(z){delete DRAFT[pk+z]});cargaPr()}return}
   if(b.id==="cob"){var tc=String(dv("cot")).trim();if(!tc){toast("Escribe qué falta");return}if(await coHacer("nueva",{texto:tc,categoria:dv("coc")||null},"Apuntado",b)){delete DRAFT.cot;delete DRAFT.coc}return}
   if(ds.nt){var k2="nt"+ds.nt;if(await hacer("nota_hecha",{id:+ds.nt,texto:dv(k2)},"Hecho",b))delete DRAFT[k2];return}
   if(ds.nm){nomina(ds.nm,ds.mes,b);return}
