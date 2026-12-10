@@ -176,9 +176,9 @@ details.dd.nuevo>summary .ic{background:var(--mielb)}
 #guia[hidden]{display:none}
 #guia .velo{position:fixed;inset:0}
 #guia .anillo{position:fixed;border-radius:16px;box-shadow:0 0 0 4px #e0b84a,0 0 0 9999px rgba(25,35,25,.62);pointer-events:none;transition:all .35s ease}
-#guia .bur{position:fixed;left:14px;right:14px;max-width:440px;margin:0 auto;background:#fff;border-radius:20px;padding:16px;box-shadow:0 14px 34px rgba(0,0,0,.25);transition:top .35s ease}
-#guia .bur b{display:block;font:600 19px/1.25 var(--ser);color:var(--verdeo);margin-bottom:4px}
-#guia .bur .pas{font-size:12px;color:var(--mut);letter-spacing:.08em}
+#guia .bur{position:fixed;left:14px;right:14px;max-width:440px;margin:0 auto;max-height:78vh;overflow:auto;background:#fff;border-radius:20px;padding:16px;box-shadow:0 14px 34px rgba(0,0,0,.25);transition:top .35s ease}
+#guia .bur>b{display:block;font:600 19px/1.25 var(--ser);color:var(--verdeo);margin-bottom:4px}
+#guia .bur .pasos{margin:6px 0 4px;padding-left:20px}#guia .bur .pasos li{margin:3px 0}#guia .bur .acc{flex-wrap:wrap}#guia .bur .pas{font-size:12px;color:var(--mut);letter-spacing:.08em}
 #toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(140%);background:#2f4a36;color:#fff;border-radius:14px;padding:11px 16px;font-size:14px;max-width:calc(100% - 28px);transition:transform .25s,opacity .25s;z-index:70;text-align:center;opacity:0;pointer-events:none}
 #toast.on{transform:translateX(-50%) translateY(0);opacity:1}
 footer{text-align:center;color:var(--mut);font-size:12.5px;padding:18px 6px 4px}
@@ -202,7 +202,7 @@ footer button{border:0;background:none;color:var(--mut);text-decoration:underlin
 <script>
 /* App del propietario (v4, 10/12/2026). Cada móvil tiene su clave propia (localStorage «prop_k»); se entra con el enlace que envía Loto.
    De los huéspedes de Booking/Airbnb solo se ven fechas, canal, personas y dinero; nunca su nombre. */
-var APPV="2026-12-10-v6b";
+var APPV="2026-12-10-v6d";
 var K=null,D=null,TAB="inicio",PISO=null,BUSY=false,ULT=0,FALLO=null;
 function est0(){return {dat:null,piso:null,ts:0,carga:false,fallo:0}}
 var AN=est0(),CA=est0(),DO=est0(),FA=est0(),AV=est0(),MP=est0();AN.anio=null;CA.desde=null;
@@ -268,11 +268,13 @@ async function instalar(){
   if(instalada()){toast("Ya la tienes instalada en tu móvil ✓");return}
   if(BIP){var e=BIP;BIP=null;try{e.prompt();var r=await e.userChoice;if(r&&r.outcome==="accepted"){toast("¡Listo! Ya la tienes en tu móvil",4500);return}}catch(x){}}
   if(esIOS()&&K){try{history.replaceState(null,"",location.pathname+location.search+"#k="+K)}catch(x){}}
-  var an=/android/i.test(navigator.userAgent||""),t;
+  var t=pasosInst();
+  HOJA.modo="inst";$("hoja").hidden=false;$("hoja").innerHTML='<div class="pan"><button class="x" id="hx" aria-label="Cerrar">✕</button><h2>📲 Instalar en el móvil</h2><div class="m" style="margin-bottom:6px">Así la tienes siempre a mano, como cualquier otra app. Son tres toques:</div>'+t+'<div class="acc"><button class="btn" id="hx2">Entendido</button></div></div>'}
+function pasosInst(){var an=/android/i.test(navigator.userAgent||""),t;
   if(esIOS())t='<ol class="pasos"><li>Abajo, en Safari, toca el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba).</li><li>Baja y toca <b>«Añadir a pantalla de inicio»</b>.</li><li>Toca <b>«Añadir»</b>. ¡Listo! Ya tienes el icono de Loto en tu móvil.</li></ol><div class="m" style="margin-top:8px">Hazlo desde Safari. Si la abriste desde WhatsApp, toca primero «Abrir en Safari».</div>';
   else if(an)t='<ol class="pasos"><li>Toca el menú <b>⋮</b> de arriba a la derecha.</li><li>Toca <b>«Instalar aplicación»</b> o <b>«Añadir a pantalla de inicio»</b>.</li><li>Confirma. ¡Listo! Ya tienes el icono de Loto en tu móvil.</li></ol><div class="m" style="margin-top:8px">Si la abriste desde WhatsApp, toca primero «Abrir en Chrome».</div>';
   else t='<div>En el ordenador: en Chrome o Edge, toca el icono de instalar de la barra de direcciones (o el menú ⋮ › «Instalar»).</div><div class="m" style="margin-top:8px">Lo mejor es tenerla en el móvil: abre allí el enlace que te envió Loto y toca «📲 Instalar».</div>';
-  HOJA.modo="inst";$("hoja").hidden=false;$("hoja").innerHTML='<div class="pan"><button class="x" id="hx" aria-label="Cerrar">✕</button><h2>📲 Instalar en el móvil</h2><div class="m" style="margin-bottom:6px">Así la tienes siempre a mano, como cualquier otra app. Son tres toques:</div>'+t+'<div class="acc"><button class="btn" id="hx2">Entendido</button></div></div>'}
+  return t}
 /* Versión nueva publicada: se recarga sola si no se está escribiendo nada */
 setInterval(async function(){if(window.PROP_RPC||document.hidden||BUSY||escribiendo()||GI>=0||!$("hoja").hidden||!$("visor").hidden)return;
   try{var r=await fetch(location.pathname+"?x="+Date.now(),{cache:"no-store"});var m=/var APPV="([^"]+)"/.exec(await r.text());
@@ -753,17 +755,17 @@ var GUIA=[{h:"Bienvenido a tu app",p:"Te enseño cómo funciona en un minuto. Ve
   {t:"docs",h:"Documentos",p:"Contrato, liquidaciones y papeles, ordenados por año y por mes."},
   {t:"piso",sel:"[data-k=avisos]",abre:1,h:"Mi piso",p:"Cómo está tu piso aunque no estés: avisos, mantenimiento y lo que se descuenta. Toca ✓ para tachar un aviso: no se borra."},
   {el:"fab",h:"Escríbenos",p:"Desde ahora, todo por aquí: ni WhatsApp ni llamadas. Paquetes, dudas, tu llegada, averías… Queda todo guardado y te contestamos aquí mismo."},
-  {el:"inst",inst:1,h:"Tenla siempre contigo",p:"Último paso: ponla como una app en tu teléfono. Toca «📲 Instalar en el móvil» y listo."}];
+  {el:"inst",inst:1,h:"📲 Ponla en tu teléfono",p:"Último paso: pon el acceso directo de Loto en la pantalla de tu móvil, como cualquier otra app. Así:"}];
 var GI=-1;
 function guiaEl(g){var el=g.el?$(g.el):g.sel?document.querySelector(g.sel):null;if(el&&el.hidden)el=null;if(!el&&g.t)el=document.querySelector('#nav [data-t="'+g.t+'"]');return el}
 function guiaPon(i){if(GI!==i)return;var g=GUIA[i],el=guiaEl(g),an=$("gan"),bu=$("gbu");if(!an||!bu)return;
-  if(!el||!g.t&&!g.el){an.style.cssText="left:50%;top:40%;width:0;height:0";bu.style.top="30%";return}
+  if(!el||!g.t&&!g.el){an.style.cssText="left:50%;top:40%;width:0;height:0";bu.style.top="30%";setTimeout(encuadra,0);return}
   var r=el.getBoundingClientRect(),hh=Math.min(r.height,innerHeight*.45);
   an.style.cssText="left:"+(r.left-6)+"px;top:"+(r.top-6)+"px;width:"+(r.width+12)+"px;height:"+(hh+12)+"px";
-  var bh=bu.offsetHeight||170,top=r.top+hh+16;if(top+bh>innerHeight-10)top=Math.max(10,r.top-bh-16);bu.style.top=top+"px"}
+  var bh=bu.offsetHeight||170,top=r.top+hh+16;if(top+bh>innerHeight-10)top=Math.max(10,r.top-bh-16);bu.style.top=top+"px";if(estirada()&&!enVista(bu)){try{el.scrollIntoView({block:"center"})}catch(e){}setTimeout(encuadra,350)}}
 function guia(i){if(i<0)i=0;GI=i;var g=GUIA[i];if(!g){finGuia();return}
   if(g.t&&TAB!==g.t)ir(g.t);var G=$("guia");G.hidden=false;
-  G.innerHTML='<div class="velo"></div><div class="anillo" id="gan"></div><div class="bur" id="gbu"><div class="pas">PASO '+(i+1)+" DE "+GUIA.length+"</div><b>"+g.h+"</b><div>"+(g.inst&&instalada()?"Ya la tienes instalada en tu móvil ✓":g.p)+'</div><div class="acc">'+(g.inst&&!instalada()?'<button class="btn" id="ginst">📲 Instalar en el móvil</button>':"")+'<button class="btn'+(g.inst&&!instalada()?" gris":"")+'" id="gsig">'+(i===GUIA.length-1?"¡Entendido!":"Siguiente")+'</button>'+(i>0?'<button class="btn gris" id="gant">Atrás</button>':"")+'<button class="btn gris" id="gfin">Saltar</button></div></div>';
+  G.innerHTML='<div class="velo"></div><div class="anillo" id="gan"></div><div class="bur" id="gbu"><div class="pas">PASO '+(i+1)+" DE "+GUIA.length+"</div><b>"+g.h+"</b><div>"+(g.inst&&instalada()?"Ya la tienes instalada en tu móvil ✓":g.p+(g.inst?pasosInst():""))+'</div><div class="acc">'+(g.inst&&!instalada()?'<button class="btn" id="ginst">📲 Instalar en el móvil</button>':"")+'<button class="btn'+(g.inst&&!instalada()?" gris":"")+'" id="gsig">'+(i===GUIA.length-1?"¡Entendido!":"Siguiente")+'</button>'+(i>0?'<button class="btn gris" id="gant">Atrás</button>':"")+'<button class="btn gris" id="gfin">Saltar</button></div></div>';
   var n=0;(function coloca(){if(GI!==i)return;var el=g.el?$(g.el):g.sel?document.querySelector(g.sel):null;if(el&&el.hidden)el=null;
     if(g.sel&&!el&&n++<12){setTimeout(coloca,250);return}
     if(el&&g.abre&&el.tagName==="DETAILS"&&!el.open){el.open=true;OPEN[el.dataset.k]=true}
@@ -771,6 +773,25 @@ function guia(i){if(i<0)i=0;GI=i;var g=GUIA[i];if(!g){finGuia();return}
     if(g.sel&&el){var r0=el.getBoundingClientRect();if(r0.top<70||r0.top>innerHeight*.45)window.scrollBy(0,r0.top-90)}
     setTimeout(function(){guiaPon(i)},g.sel?260:60)})()}
 function finGuia(){GI=-1;$("guia").hidden=true;$("guia").innerHTML="";lsS("prop_guia","1")}
+/* Si otra página muestra la app estirada a toda su altura (p. ej. la vista de Claude en el móvil), lo que flota
+   (guía, ventanas, fotos, avisos y «Escríbenos») se coloca en la parte que se está viendo. En el móvil normal no cambia nada. */
+var VISTA=null;
+function estirada(){try{if(window.top===window)return false}catch(e){}return innerHeight>(screen.height||innerHeight)*1.05}
+function enVista(el){if(!VISTA||!el)return true;var r=el.getBoundingClientRect();return r.top>=VISTA.top-4&&r.bottom<=VISTA.bottom+4}
+function encuadra(){if(!VISTA||!estirada())return;var h=VISTA.bottom-VISTA.top,f;
+  [["hoja"],["visor"]].forEach(function(k){f=$(k[0]);if(f&&!f.hidden){f.style.top=VISTA.top+"px";f.style.bottom="auto";f.style.height=h+"px"}});
+  var bu=$("gbu");if(!$("guia").hidden&&bu&&!enVista(bu))bu.style.top=Math.max(VISTA.top+10,VISTA.bottom-bu.offsetHeight-90)+"px";
+  f=$("fab");if(f){f.style.top=(VISTA.bottom-f.offsetHeight-16)+"px";f.style.bottom="auto"}
+  f=$("toast");if(f){f.style.top=(VISTA.bottom-f.offsetHeight-84)+"px";f.style.bottom="auto"}}
+(function(){if(!("IntersectionObserver" in window))return;
+  /* franjas de 40 px de alto en toda la app: las que se ven dicen qué parte de la app está a la vista */
+  var cont=document.createElement("div"),io=null,vistas={};cont.setAttribute("aria-hidden","true");cont.style.cssText="position:fixed;inset:0;pointer-events:none;opacity:0;z-index:-1;overflow:hidden";document.body.appendChild(cont);
+  function calc(){var t=1e9,b=-1;Object.keys(vistas).forEach(function(k){var r=vistas[k];if(r.top<t)t=r.top;if(r.bottom>b)b=r.bottom});VISTA=b>t?{top:t,bottom:b}:null;encuadra()}
+  function monta(){if(io)io.disconnect();cont.innerHTML="";vistas={};if(!estirada()){VISTA=null;return}
+    io=new IntersectionObserver(function(es){es.forEach(function(e){var k=e.target.dataset.i;if(e.isIntersecting&&e.intersectionRect.height>0)vistas[k]={top:e.intersectionRect.top,bottom:e.intersectionRect.bottom};else delete vistas[k]});calc()},{threshold:[0,.25,.5,.75,1]});
+    for(var y=0,n=0;y<innerHeight;y+=40,n++){var d=document.createElement("div");d.dataset.i=n;d.style.cssText="position:absolute;left:0;width:1px;top:"+y+"px;height:40px";cont.appendChild(d);io.observe(d)}}
+  monta();var rt;addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(monta,250)});
+  var mo=new MutationObserver(function(){setTimeout(encuadra,0)});["hoja","visor","guia","toast"].forEach(function(id){var e=$(id);if(e)mo.observe(e,{attributes:true,childList:true})})})();
 
 /* ── Acciones ── */
 var MOT={sin_cambios:"No has cambiado nada.",mas_dias:"Aquí solo se puede adelantar la salida. Para quedaros más días, pide fechas nuevas en el calendario.",no_se_puede:"Esta petición ya no se puede cambiar.",falta_036:"Falta subir la copia del 036.",formato:"Ese archivo no vale: sube un PDF o una foto.",grande:"El archivo es muy grande.",vacio:"El archivo está vacío.",fecha:"Esa fecha no vale. Revísala.",ya_comprobada:"Tu alta ya está comprobada.",
@@ -835,6 +856,7 @@ document.addEventListener("change",function(e){var x=e.target;if(!x)return;
   if(x.dataset&&x.dataset.ck){DRAFT[x.dataset.ck]=x.checked;return}
   var k=x.dataset&&x.dataset.d;if(k){DRAFT[k]=x.value;if(k==="e"||k==="s")SEL={e:DRAFT.e||null,s:DRAFT.s||null};if(k==="hs"||k==="s"||k==="hora")ponTarde();if(x.tagName==="SELECT"){x.blur();pinta()}}});
 document.addEventListener("click",async function(e){
+  if(e.target&&e.target.classList&&e.target.classList.contains("velo")){var gb=$("gbu");if(gb){try{gb.scrollIntoView({block:"center"})}catch(x){}setTimeout(encuadra,300)}return}
   if(e.target&&e.target.id==="hoja"){$("hoja").hidden=true;return}
   if(e.target&&e.target.id==="visor"){cierraVisor();return}
   var b=e.target.closest&&e.target.closest("button,a[data-ir]");if(!b)return;var ds=b.dataset;if(b.tagName==="A")e.preventDefault();
