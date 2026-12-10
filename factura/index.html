@@ -12,6 +12,7 @@ body{margin:0;background:#f3f4f8;color:#22263a;font:14.5px/1.45 system-ui,-apple
 .hoja{max-width:760px;margin:18px auto;background:#fff;border-radius:14px;padding:28px 26px;box-shadow:0 2px 14px rgba(40,50,90,.08)}
 h1{font-size:22px;margin:0;letter-spacing:-.01em}
 h2.t{font-size:18px;margin:0 0 6px}
+.g2.mes{display:grid;grid-template-columns:1fr auto;gap:3px 14px;margin:10px 0}.g2.mes .pt{font-weight:700;border-top:1px solid #ccd;padding-top:3px}
 .en{color:#6b7090;font-weight:400}
 .cab{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;border-bottom:2px solid #22263a;padding-bottom:14px}
 .num{text-align:right}
@@ -67,9 +68,11 @@ function fl(s){var p=String(s).slice(0,10).split("-");return (+p[2])+" de "+MS[+
 function fin(h){document.getElementById("out").innerHTML=h}
 function rpc(fn,a){if(window.FAC_RPC)return window.FAC_RPC(fn,a);
   return fetch(window.LOTO.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"Content-Type":"application/json",apikey:window.LOTO.anon},body:JSON.stringify(a)}).then(function(r){return r.json()})}
-var m=/[#&]t=([a-f0-9]{64})/.exec(location.hash||"");
-if(!m){fin('<div class="centro"><b>Enlace incompleto</b><br>Incomplete link</div>');return}
-var T=m[1],J=null,EDIT=false;
+var m=/[#&]t=([a-f0-9]{64})/.exec(location.hash||""),mm=/[#&]mes=(\d{4}-\d{2})/.exec(location.hash||""),MES=mm&&mm[1],K=null;
+if(MES){try{K=localStorage.getItem("prop_k")}catch(e){}
+  if(!K){fin('<div class="centro"><b>Abre este enlace desde la app del propietario, en el mismo móvil.</b></div>');return}}
+else if(!m){fin('<div class="centro"><b>Enlace incompleto</b><br>Incomplete link</div>');return}
+var T=m&&m[1],J=null,EDIT=false;
 
 function qrUrl(f,vf){var e=f.emisor||{},p=String(f.fecha).slice(0,10).split("-");
   return vf.qr+"?nif="+encodeURIComponent(e.nif)+"&numserie="+encodeURIComponent(f.codigo)+"&fecha="+p[2]+"-"+p[1]+"-"+p[0]+"&importe="+(+f.total).toFixed(2)}
@@ -129,14 +132,31 @@ function pinta(){
       h+="</div>";
       fin(h);enganchar();return}
   }
-  if(!fs.length){fin('<div class="centro"><b>Tu factura estará aquí muy pronto.</b><br>Your invoice will be here very soon.</div>');return}
-  if(fs.length>1)h+='<div class="hoja noimp"><b>'+fs.length+' facturas de tu estancia</b> <span class="m">· '+fs.length+' invoices for your stay</span>'+
+  if(J.modo==="mes"){
+    if(!fs.length){fin('<div class="centro"><b>No hay facturas de '+fmesL(MES)+'.</b></div>');return}
+    var cu=fs.filter(function(f){return f.estado==="emitida"}),sb=0,si=0,st=0;cu.forEach(function(f){sb+=+f.base;si+=+f.iva;st+=+f.total});
+    h+='<div class="hoja noimp"><h2 class="t">Facturas de '+fmesL(MES)+'</h2><div class="m">'+esc(J.piso)+' · '+fs.length+(fs.length===1?' factura':' facturas')+' (por fecha de la factura)</div>'+
+      '<div class="g2 mes"><span>Base imponible</span><span>'+eur(sb)+'</span><span>IVA</span><span>'+eur(si)+'</span><span class="pt">Total</span><span class="pt">'+eur(st)+'</span></div>'+
+      '<div class="m">Para tu gestoría: «Guardar en PDF» descarga todas las facturas del mes; la lista lleva una fila por factura (fecha, número, cliente, base, IVA y total) y se abre con Excel.</div>'+
+      '<div class="acc"><button class="btn" type="button" id="imp2">📄 Guardar todas en PDF</button> <button class="btn gris" type="button" id="csv">📊 Descargar la lista (Excel)</button></div></div>';
+  }
+  else if(!fs.length){fin('<div class="centro"><b>Tu factura estará aquí muy pronto.</b><br>Your invoice will be here very soon.</div>');return}
+  if(fs.length>1&&J.modo!=="mes")h+='<div class="hoja noimp"><b>'+fs.length+' facturas de tu estancia</b> <span class="m">· '+fs.length+' invoices for your stay</span>'+
     (fs.some(function(f){return (+f.pct||100)<100})?'<div class="m">El apartamento tiene varios propietarios: cada uno factura su parte. · The apartment has several owners: each one invoices their share.</div>':"")+"</div>";
   h+=fs.map(function(f){return hoja(f,vf)}).join("");
   h+='<div class="acc"><button class="btn" type="button" id="imp">🖨️ Imprimir o guardar en PDF · Print / Save as PDF</button></div>';
-  fin(h);document.title=fs.length===1?((fs[0].tipo==="simplificada"?"Factura simplificada ":"Factura ")+fs[0].codigo):"Facturas · Invoices";
+  fin(h);if(J.modo==="mes"){document.title="Facturas "+MES+" "+(J.piso||"");document.getElementById("imp2").onclick=function(){window.print()};document.getElementById("csv").onclick=function(){csv(fs)}}
+  else document.title=fs.length===1?((fs[0].tipo==="simplificada"?"Factura simplificada ":"Factura ")+fs[0].codigo):"Facturas · Invoices";
   document.getElementById("imp").onclick=function(){window.print()}}
 
+var MSL=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+function fmesL(x){var p=x.split("-");return MSL[+p[1]-1]+" de "+p[0]}
+function csv(fs){var n=function(x){return (Math.round((+x||0)*100)/100).toFixed(2).replace(".",",")},q=function(x){x=String(x==null?"":x);return /[;"\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
+  var L=[["Fecha","Número","Tipo","Rectifica a","Estado","Emisor","NIF emisor","Cliente","NIF/documento cliente","País cliente","Piso","Entrada","Salida","Base imponible","IVA %","IVA","Total"].join(";")];
+  fs.forEach(function(f){var e=f.emisor||{},d=f.destinatario||{};
+    L.push([fd(f.fecha),f.codigo,(f.rectifica?"rectificativa ":"")+(f.tipo||""),f.rectifica?f.rectifica.codigo:"",f.estado,e.nombre,e.nif,d.nombre||(f.tipo==="simplificada"?"(factura simplificada)":""),d.nif||"",d.pais||"",f.piso,fd(f.entrada),fd(f.salida),n(f.base),f.iva_pct,n(f.iva),n(f.total)].map(q).join(";"))});
+  var b=new Blob(["\ufeff"+L.join("\r\n")],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(b);a.download="facturas-"+MES+"-"+String(J.piso||"").toLowerCase().replace(/[^a-z0-9]+/g,"-")+".csv";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000)}
 function enganchar(){
   var c=document.getElementById("fcam");if(c)c.onclick=function(){EDIT=true;pinta()};
   var f=document.getElementById("fdat");if(!f)return;
@@ -149,7 +169,8 @@ function enganchar(){
       b.disabled=false;b.textContent="Enviar mis datos · Send my details";
     }).catch(function(){er.textContent="Sin conexión. Inténtalo otra vez. · No connection, please try again.";b.disabled=false;b.textContent="Enviar mis datos · Send my details"})}}
 
-function carga(){return rpc("factura_estancia",{p_t:T}).then(function(j){J=j;pinta()}).catch(function(){fin('<div class="centro"><b>Sin conexión</b><br>No connection. Please try again.</div>')})}
+function carga(){if(MES)return rpc("prop_facturas_mes",{p_k:K,p_mes:MES}).then(function(j){if(j&&j.code){fin('<div class="centro"><b>Este móvil ya no tiene acceso.</b><br>Pide a Loto un enlace nuevo.</div>');return}J=j;pinta()}).catch(function(){fin('<div class="centro"><b>Sin conexión</b></div>')});
+  return rpc("factura_estancia",{p_t:T}).then(function(j){J=j;pinta()}).catch(function(){fin('<div class="centro"><b>Sin conexión</b><br>No connection. Please try again.</div>')})}
 window.__carga=carga;
 carga();
 })();
