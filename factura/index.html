@@ -132,6 +132,20 @@ function pinta(){
       else h+=fForm(J.datos);
       h+="</div>";
       fin(h);enganchar();return}
+    var hd=J.holded||[];
+    if(hd.length){  /* sql/107: pisos de Loto Nevada, factura hecha en Holded */
+      h+=hd.map(function(x){return '<div class="hoja"><h2 class="t">'+(x.tipo==="simplificada"?"Factura simplificada":"Factura")+' · Invoice</h2>'+
+        '<div><b>N.º '+esc(x.numero)+'</b> · '+fd(x.fecha)+'</div><div class="m">'+esc(J.emisor||"Loto Nevada S.L.")+' · «'+esc(J.piso)+'» · '+fd(J.entrada)+" – "+fd(J.salida)+'</div>'+
+        '<div class="g2 mes"><span>Base imponible</span><span>'+eur(x.base)+'</span><span>IVA '+(+x.iva_pct)+' %</span><span>'+eur(x.iva)+'</span><span class="pt">Total</span><span class="pt">'+eur(x.total)+'</span></div>'+
+        (x.pdf?'<div class="acc"><button class="btn" type="button" data-hpdf="'+esc(x.numero)+'">📄 Descargar la factura (PDF) · Download invoice</button></div>'
+              :'<p class="m">El PDF estará aquí en unos minutos. · The PDF will be here in a few minutes.</p>')+"</div>"}).join("");
+      fin(h);document.title="Factura "+hd[0].numero;
+      document.querySelectorAll("[data-hpdf]").forEach(function(bt){bt.onclick=function(){var n=bt.getAttribute("data-hpdf");bt.disabled=true;
+        rpc("factura_holded_pdf",{p_t:T,p_numero:n}).then(function(r){bt.disabled=false;if(!r||!r.b64){alert("No se ha podido descargar. Inténtalo de nuevo. · Could not download, please try again.");return}
+          var bin=atob(r.b64),u8=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+          var url=URL.createObjectURL(new Blob([u8],{type:"application/pdf"})),a=document.createElement("a");a.href=url;a.download=r.nombre||("Factura "+n+".pdf");document.body.appendChild(a);a.click();
+          setTimeout(function(){URL.revokeObjectURL(url);a.remove()},4000)}).catch(function(){bt.disabled=false;alert("Sin conexión. · No connection.")})}});
+      return}
   }
   if(J.modo==="mes"){
     if(!fs.length){fin('<div class="centro"><b>No hay facturas de '+fmesL(MES)+'.</b></div>');return}
