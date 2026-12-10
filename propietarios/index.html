@@ -113,7 +113,7 @@ footer button{border:0;background:none;color:var(--mut);text-decoration:underlin
 <script>
 /* App del propietario. Cada móvil tiene su clave propia (localStorage «prop_k»); se entra con el enlace que envía Loto.
    Solo fechas, noches y canal de las reservas: nunca datos de huéspedes ni la limpieza. */
-var APPV="2026-12-10-facturas4";
+var APPV="2026-12-10-liquidacion";
 var K=null,D=null,TAB="inicio",PISO=null,BUSY=false,ULT=0,FALLO=null;
 var ME={dat:null,mes:null,piso:null,ts:0,carga:false},AN={dat:null,anio:null,piso:null,ts:0,carga:false},CA={dat:null,desde:null,piso:null,ts:0,carga:false},DO={dat:null,ts:0,carga:false},FA={dat:null,ts:0,carga:false};
 var DRAFT={},SEL={e:null,s:null},CONF={};
@@ -282,7 +282,8 @@ function vMes(){
   if(+x.pendiente)t+='<div class="m" style="margin-top:6px">Quedan '+eur(x.pendiente)+" pendientes, que se descuentan el mes que viene.</div>";
   if(x.partes>1)t+='<div class="m" style="margin-top:6px">A repartir entre '+x.partes+" propietarios.</div>";
   if(iva)t+='<div class="m" style="margin-top:8px">De este importe, <b>'+eur(iva)+"</b> son IVA del 10 % que tienes que declarar en tu modelo 303 (díselo a tu asesor).</div>";
-  t+='<div class="m" style="margin-top:8px">La factura de Loto y el resumen en PDF de cada mes están en <a href="#" data-ir="docs">Documentos</a>.</div>';
+  t+='<div class="acc"><a class="btn s" href="../factura/#liq='+x.mes+'&piso='+encodeURIComponent(PISO)+'" target="_blank" rel="noopener">📄 Liquidación en PDF</a></div>';
+  t+='<div class="m" style="margin-top:8px">La liquidación del mes es el resumen de lo cobrado en tu nombre y de lo que se te ingresa. La factura del servicio de Loto está en <a href="#" data-ir="docs">Documentos</a>.</div>';
   h+=card("Resumen de "+fmes(x.mes),t);
   return h}
 

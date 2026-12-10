@@ -68,8 +68,8 @@ function fl(s){var p=String(s).slice(0,10).split("-");return (+p[2])+" de "+MS[+
 function fin(h){document.getElementById("out").innerHTML=h}
 function rpc(fn,a){if(window.FAC_RPC)return window.FAC_RPC(fn,a);
   return fetch(window.LOTO.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"Content-Type":"application/json",apikey:window.LOTO.anon},body:JSON.stringify(a)}).then(function(r){return r.json()})}
-var m=/[#&]t=([a-f0-9]{64})/.exec(location.hash||""),mm=/[#&]mes=(\d{4}-\d{2})/.exec(location.hash||""),MES=mm&&mm[1],K=null,pp=/[#&]piso=([^&]+)/.exec(location.hash||""),MPISO=pp?decodeURIComponent(pp[1]):null;
-if(MES){try{K=localStorage.getItem("prop_k")}catch(e){}
+var m=/[#&]t=([a-f0-9]{64})/.exec(location.hash||""),mm=/[#&]mes=(\d{4}-\d{2})/.exec(location.hash||""),MES=mm&&mm[1],K=null,pp=/[#&]piso=([^&]+)/.exec(location.hash||""),MPISO=pp?decodeURIComponent(pp[1]):null,ll=/[#&]liq=(\d{4}-\d{2})/.exec(location.hash||""),LIQ=ll&&ll[1];
+if(MES||LIQ){try{K=localStorage.getItem("prop_k")}catch(e){}
   if(!K){fin('<div class="centro"><b>Abre este enlace desde la app del propietario, en el mismo móvil.</b></div>');return}}
 else if(!m){fin('<div class="centro"><b>Enlace incompleto</b><br>Incomplete link</div>');return}
 var T=m&&m[1],J=null,EDIT=false;
@@ -170,7 +170,31 @@ function enganchar(){
       b.disabled=false;b.textContent="Enviar mis datos · Send my details";
     }).catch(function(){er.textContent="Sin conexión. Inténtalo otra vez. · No connection, please try again.";b.disabled=false;b.textContent="Enviar mis datos · Send my details"})}}
 
-function carga(){if(MES)return rpc("prop_facturas_mes",{p_k:K,p_mes:MES,p_piso:MPISO}).then(function(j){if(j&&j.code){fin('<div class="centro"><b>Este móvil ya no tiene acceso.</b><br>Pide a Loto un enlace nuevo.</div>');return}J=j;pinta()}).catch(function(){fin('<div class="centro"><b>Sin conexión</b></div>')});
+function pintaLiq(x){
+  if(x&&x.error){fin('<div class="centro"><b>Ese mes no está disponible.</b></div>');return}
+  if(!x||x.vacio){fin('<div class="centro"><b>'+esc(x&&x.piso||"")+': en '+fmesL(LIQ)+' no ha salido ninguna reserva.</b></div>');return}
+  var pro=x.forma==="propia",iva=+x.iva||0,ts=x.titulares||[],fl0=(x.facturas_loto||[]).filter(function(f){return f.numero}),det=x.detalle||[];
+  var r=function(a,b,c){return '<tr'+(c?' class="'+c+'"':"")+'><td>'+a+'</td><td class="n">'+b+"</td></tr>"};
+  var h='<div class="hoja"><div class="cab"><div><h1>Liquidación</h1><div class="m">'+fmesL(LIQ)+'</div></div>'+
+    '<div class="num"><div><b>Apartamento</b> '+esc(x.piso)+'</div>'+(x.en_curso?'<div><b>Provisional</b> · el mes no ha terminado</div>':"")+"</div></div>"+
+    '<div class="blq"><div><h2>'+(ts.length>1?"Propietarios":"Propietario")+"</h2>"+ts.map(function(t){return "<div><b>"+esc(t.nombre)+"</b> · NIF "+esc(t.nif)+(ts.length>1?" · "+pctTxt(t.pct)+" %":"")+"</div>"}).join("")+
+    '</div><div><h2>Intermediaria</h2><div><b>'+esc(x.intermediaria||"Loto Nevada S.L.")+'</b></div><div class="m">Cobra las reservas en tu nombre y te las liquida.</div></div></div>'+
+    '<table><thead><tr><th>Estancia</th><th class="n">Para ti</th></tr></thead><tbody>'+
+    det.map(function(d){return "<tr><td>"+fd(d.entrada).slice(0,5)+" – "+fd(d.salida).slice(0,5)+" · "+(+d.noches||0)+" noches"+'<br><span class="en">'+esc(d.canal||"")+" · pagado "+eur(d.total)+" · Loto "+eur(d.loto)+(+d.iva?"":" · sin IVA")+'</span></td><td class="n">'+eur(d.propietario)+"</td></tr>"}).join("")+
+    "</tbody></table><table><tbody>"+
+    r("Cobrado a los huéspedes en tu nombre",eur(x.total))+(iva?r('<span class="en">de ello, IVA del 10 % (lo declaras tú)</span>',eur(iva)):"")+
+    r("Comisiones de los canales","−"+eur(x.comision))+
+    r(pro?"Loto (limpieza y llave)":"Servicio de Loto: "+eur(x.loto_base)+" + IVA 21 % "+eur(x.loto_iva)+'<br><span class="en">'+(fl0.length?"Factura n.º "+fl0.map(function(f){return esc(f.numero)}).join(", "):"Factura de Loto: se emite al cerrar el mes")+"</span>","−"+eur(x.loto))+
+    (x.propias||[]).map(function(p){return r("Tu estancia del "+fd(p.entrada)+" al "+fd(p.salida),"−"+eur(p.importe))}).join("")+
+    (+x.internet?r("Internet del mes","−"+eur(x.internet)):"")+
+    r("A ingresarte",eur(x.a_pagar),"tot")+"</tbody></table>"+
+    (+x.pendiente?'<div class="m">Quedan '+eur(x.pendiente)+" pendientes, que se descuentan el mes que viene.</div>":"")+
+    '<div class="pie">Este documento es la liquidación de lo que Loto ha cobrado en tu nombre; no es una factura. Las facturas a los huéspedes, a tu nombre, están en tu app (pestaña Facturas)'+(pro?"":"; el servicio de Loto se factura aparte, con IVA del 21 %, que puedes deducir")+".</div></div>"+
+    '<div class="acc"><button class="btn" type="button" id="imp">🖨️ Imprimir o guardar en PDF</button></div>';
+  fin(h);document.title="Liquidación "+LIQ+" "+(x.piso||"");document.getElementById("imp").onclick=function(){window.print()}}
+
+function carga(){if(LIQ)return rpc("prop_liquidacion",{p_k:K,p_piso:MPISO,p_mes:LIQ}).then(function(j){if(j&&j.code){fin('<div class="centro"><b>Este móvil ya no tiene acceso.</b><br>Pide a Loto un enlace nuevo.</div>');return}pintaLiq(j)}).catch(function(){fin('<div class="centro"><b>Sin conexión</b></div>')});
+  if(MES)return rpc("prop_facturas_mes",{p_k:K,p_mes:MES,p_piso:MPISO}).then(function(j){if(j&&j.code){fin('<div class="centro"><b>Este móvil ya no tiene acceso.</b><br>Pide a Loto un enlace nuevo.</div>');return}J=j;pinta()}).catch(function(){fin('<div class="centro"><b>Sin conexión</b></div>')});
   return rpc("factura_estancia",{p_t:T}).then(function(j){J=j;pinta()}).catch(function(){fin('<div class="centro"><b>Sin conexión</b><br>No connection. Please try again.</div>')})}
 window.__carga=carga;
 carga();
