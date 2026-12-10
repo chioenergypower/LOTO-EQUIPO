@@ -89,6 +89,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 textarea.fi{min-height:84px;resize:vertical}
 .fi::placeholder{color:#a9ab9b;opacity:1}
 .hint{margin-top:8px;font-size:13px;color:var(--mut)}
+.sal{font-size:17px;margin:7px 0 2px}
 .tarde{margin-top:9px;padding:10px 12px;border-radius:12px;background:var(--mielb);border:1px solid #f0dd9c;font-size:14px}
 .fl{display:block;margin-top:10px}
 .fl>span{display:block;font-size:13px;color:var(--mut);margin-bottom:3px}
@@ -201,7 +202,7 @@ footer button{border:0;background:none;color:var(--mut);text-decoration:underlin
 <script>
 /* App del propietario (v4, 10/12/2026). Cada móvil tiene su clave propia (localStorage «prop_k»); se entra con el enlace que envía Loto.
    De los huéspedes de Booking/Airbnb solo se ven fechas, canal, personas y dinero; nunca su nombre. */
-var APPV="2026-12-10-v5";
+var APPV="2026-12-10-v6";
 var K=null,D=null,TAB="inicio",PISO=null,BUSY=false,ULT=0,FALLO=null;
 function est0(){return {dat:null,piso:null,ts:0,carga:false,fallo:0}}
 var AN=est0(),CA=est0(),DO=est0(),FA=est0(),AV=est0(),MP=est0();AN.anio=null;CA.desde=null;
@@ -330,6 +331,7 @@ function vInicio(){
   (D.llegadas||[]).forEach(function(l){var hoyL=l.entrada===D.hoy,quien=l.tipo==="reserva"?"La llegada de tu huésped":"Tu llegada";
     var st=!hoyL?"Mañana te decimos aquí cómo está el piso.":l.estado==="listo"?"✅ El piso está listo"+(l.listo_a?" (desde las "+esc(l.listo_a)+")":"")+".":l.estado==="limpiando"?"🧹 Lo están limpiando ahora mismo. En cuanto esté listo lo verás aquí.":"⏳ Todavía falta limpiarlo. En cuanto esté listo lo verás aquí.";
     h+=card("🧳 "+quien+" "+(hoyL?"de hoy":"de mañana")+" · "+esc(l.piso),"<div>"+st+"</div>"+(l.hora?'<div class="m">Llegada a las '+esc(l.hora)+"</div>":""),hoyL&&l.estado!=="listo"?"aviso":"")});
+  (D.mis_estancias||[]).forEach(function(x){h+=vEst(x,D.hoy)});
   if(nv)h+=card("🔔 "+pl(nv,"aviso nuevo","avisos nuevos"),'<div class="acc"><button class="btn s" data-ir="piso" data-abre="avisos">Verlos ›</button></div>',"aviso");
   (D.pisos||[]).forEach(function(p){
     var ah=p.ahora||{},ma=p.mes_actual,mn=p.mes_anterior;
@@ -346,6 +348,51 @@ function vInicio(){
   if(!(D.meses||[]).length)h+=card("",'<div class="m">Las cuentas de cada mes aparecen aquí desde diciembre de 2026.</div>');
   if(!instalada())h+=card("",'<div class="row n"><span><b>📲 Tenla siempre contigo</b><div class="m">Ponla como una app en tu teléfono.</div></span><button class="btn s" data-inst="1">Instalar</button></div>');
   return h}
+
+/* ── Tu estancia: recordar la salida, «Nos vamos antes», «No venimos» (sql/119) ── */
+var CAMB={};
+function esEst(x){return x&&(x.tipo==="me_alojo"||x.tipo==="reserva"||(x.tipo==="cerrar"&&(x.motivo==="cliente"||x.motivo==="familiar")))}
+function estDe(id){var l=(D&&D.mis_estancias||[]).concat(CA.dat&&CA.dat.pedidos||[]);for(var i=0;i<l.length;i++)if(+l[i].id===+id)return l[i];return null}
+function vCambio(x,hoy){var c=CAMB[x.id],mn=mas(x.entrada,1),tu=x.tipo!=="reserva";if(mn<hoy)mn=hoy;
+  return '<div class="f2"><label class="fl"><span>Nuevo día de salida</span><input class="fi" type="date" data-cs="'+x.id+'" min="'+mn+'" max="'+esc(x.salida)+'" value="'+esc(c.s)+'"></label>'+
+    '<label class="fl"><span>Hora de salida</span><input class="fi" type="time" data-ch="'+x.id+'" value="'+esc(c.hs)+'"></label></div>'+
+    '<div class="hint">Las noches que '+(tu?"dejáis":"deja")+' libres se abren al momento en Booking y Airbnb, y la limpieza se pasa sola a ese día. Si '+(tu?"sales":"sale")+' a partir de las '+esc(HZ().salida_tarde)+' o en domingo, cerramos también esa noche para limpiar.</div>'+
+    '<div class="acc"><button class="btn s" data-cg="'+x.id+'">Guardar el cambio</button><button class="btn s gris" data-cx="'+x.id+'">Cancelar</button></div>'}
+function vEst(x,hoy){
+  var tu=x.tipo!=="reserva",hs=x.hora_salida||HZ().checkout,man=mas(hoy,1),cerca=x.salida===hoy||x.salida===man;
+  var cuando=x.salida===hoy?"Hoy":x.salida===man?"Mañana":"El "+fd(x.salida);
+  var h='<div class="m">Llegada: <b>'+fd(x.entrada)+"</b>"+(x.hora?" a las "+esc(x.hora):"")+(x.huesped?" · "+esc(x.huesped):"")+"</div>"+
+    '<div class="sal">🚪 '+cuando+" "+(tu?"sales":"sale")+(cerca?" ("+fd(x.salida)+")":"")+" a las <b>"+esc(hs)+"</b></div>"+
+    (x.cierra_hasta?'<div class="m">🧹 La noche del '+fd(x.salida)+" queda cerrada para limpiar.</div>":"")+
+    (x.estado==="pendiente"?'<div class="m">⏳ Recepción lo está cerrando en un momento.</div>':"");
+  if(CAMB[x.id])h+=vCambio(x,hoy);
+  else h+='<div class="acc"><button class="btn s" data-rec="'+x.id+'">⏰ Recordar mi salida</button><button class="btn s gris" data-camb="'+x.id+'">✏️ '+(tu?"Nos vamos antes":"Se va antes")+"</button>"+
+    (x.entrada>hoy?(CONF["pc"+x.id]?'<button class="btn s rojo" data-pc="'+x.id+'" data-si="1">Sí, '+(tu?"no venimos":"no viene")+'</button><button class="btn s gris" data-pcn="'+x.id+'">No</button>':'<button class="btn s gris" data-pc="'+x.id+'">🚫 '+(tu?"No venimos":"No viene")+"</button>"):"")+"</div>";
+  return card((tu?"🛏️ Tu estancia":"🧳 Reserva de tu huésped")+" · "+esc(x.piso),h,cerca?"aviso":"")}
+function recordar(x){var hm=x.hora_salida||HZ().checkout,d=String(x.salida).replace(/-/g,""),tu=x.tipo!=="reserva";
+  var st=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
+  var tit=(tu?"Salida de ":"Salida de tu huésped de ")+x.piso+" a las "+hm;
+  var ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Loto//Propietarios//ES","CALSCALE:GREGORIAN","METHOD:PUBLISH","BEGIN:VEVENT",
+    "UID:salida-"+x.id+"-"+d+"@loto","DTSTAMP:"+st,"DTSTART;TZID=Europe/Madrid:"+d+"T"+hm.replace(":","")+"00","DURATION:PT30M","SUMMARY:"+tit,
+    "DESCRIPTION:Si cambia algo\\, cámbialo desde la app de Loto.",
+    "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Mañana: "+tit,"TRIGGER:-PT15H","END:VALARM",
+    "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+tit,"TRIGGER:-PT1H","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+  var bl=new Blob([ics],{type:"text/calendar;charset=utf-8"}),u=URL.createObjectURL(bl),a=document.createElement("a");
+  a.href=u;a.download="salida-"+slug(x.piso)+".ics";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},5000);
+  toast("Ábrelo y pulsa «Añadir»: el móvil te avisará la tarde antes y una hora antes de salir ("+fd(x.salida)+", "+hm+").",7000)}
+async function guardarCambio(id,b){var c=CAMB[id],x=estDe(id);if(!c||!x)return;
+  var es=document.querySelector('[data-cs="'+id+'"]'),eh=document.querySelector('[data-ch="'+id+'"]');if(es)c.s=es.value;if(eh)c.hs=eh.value;
+  if(!c.s){toast("Elige el nuevo día de salida");return}
+  if(c.s===x.salida&&(c.hs||"")===(x.hora_salida||"")){toast(MOT.sin_cambios);return}
+  if(c.s>x.salida){toast(MOT.mas_dias,6500);return}
+  var r=await hacer("prop_pedido_cambiar",{p_id:+id,p:{salida:c.s,hora_salida:c.hs||null}},"",b);
+  if(r&&r.ok){delete CAMB[id];
+    toast("Hecho: ahora "+(x.tipo==="reserva"?"sale":"salís")+" el "+fd(r.salida)+(r.hora_salida?" a las "+r.hora_salida:"")+". Las noches libres ya están abiertas y el equipo de limpieza lo tiene."+
+      (r.cierra_hasta?" La noche del "+fd(r.salida)+" queda cerrada para limpiar.":""),7500);
+    CA.dat=null;if(PISO)cargaX(CA,"prop_calendario",{p_piso:PISO,p_desde:CA.desde});carga(true)}
+  else if(r&&r.motivo==="entra_ese_dia")toast("El "+fd(c.s)+" ya hay una reserva programada que entra en tu piso y tenemos que preparar el piso para ella: la salida es como muy tarde a las "+(r.limite||limEntra())+".",7500);
+  else if(r&&r.motivo==="salida_tarde")toast("Ese día entra otro huésped y hay que limpiar: la salida tiene que ser antes de las "+(r.limite||HZ().salida_tarde)+".",6500);
+  else if(r&&r.motivo==="fechas")toast(MOT.mas_dias,6500)}
 
 /* ── Calendario ── */
 function noche(dia){var C=CA.dat;if(!C)return null;
@@ -410,6 +457,7 @@ function vPed(x,C,solo){
     (x.cierra_hasta?'<div class="m">🧹 La noche del '+fd(x.salida)+" queda cerrada para poder limpiar.</div>":"")+
     (hu?'<div class="m">'+esc(hu.nombre)+" · "+esc(hu.telefono)+" · "+esc(hu.email)+"</div>":"")+(x.texto?'<div class="m">📝 «'+esc(x.texto)+"»</div>":"")+
     '<div class="acc">'+est+"</div>"+(x.respuesta?'<div class="m" style="margin-top:5px">'+esc(x.respuesta)+"</div>":"")+
+    (esEst(x)&&(x.estado==="pendiente"||x.estado==="hecho")&&x.salida>C.hoy?(CAMB[x.id]?vCambio(x,C.hoy):'<div class="acc"><button class="btn s gris" data-camb="'+x.id+'">✏️ '+(x.tipo==="reserva"?"Se va antes":"Nos vamos antes")+"</button></div>"):"")+
     (puede?'<div class="acc">'+(CONF["pc"+x.id]?'<button class="btn s rojo" data-pc="'+x.id+'" data-si="1">'+(x.estado==="hecho"?"Sí, abrirlas":"Sí, cancelar")+'</button><button class="btn s gris" data-pcn="'+x.id+'">No</button>':'<button class="btn s gris" data-pc="'+x.id+'">'+(x.estado==="hecho"?"Abrir de nuevo estas fechas":"Cancelar")+"</button>")+"</div>":"")+"</div>"}
 function vPedir(C){
   var t=dv("tipo"),mo=dv("motivo"),co=C.coste||{};
@@ -427,7 +475,8 @@ function vPedir(C){
     else h+='<label class="fl"><span>Observaciones</span><textarea class="fi" data-d="txt" maxlength="500" placeholder="'+(t==="reserva"?"Ej.: necesitan una cuna, una almohada más, el cliente me ha pedido…":"Ej.: necesitamos una almohada más, una cuna, leña…")+'">'+esc(dv("txt"))+"</textarea></label>";
     var c=t==="me_alojo"?co.me_alojo:t==="reserva"?(co.reserva!=null?co.reserva:140):0;
     h+='<div class="m" style="margin-top:9px">'+(t==="reserva"?"🧹 Limpieza y servicio: <b>"+eur(c)+"</b>. El alquiler no se cobra. Se descuenta de tu liquidación.":t==="me_alojo"?"🧹 Limpieza: <b>"+eur(c)+"</b>, se descuenta de tu liquidación.":"Sin coste.")+"</div>";
-    h+='<div class="acc"><button class="btn" id="enviar">'+(t==="reserva"?"Hacer la reserva":t==="bloquear"?"Bloquear fechas":"Reservar para mí")+'</button></div><div class="m" style="margin-top:6px">Se cierra al momento en Booking y Airbnb. Puedes abrirlo de nuevo antes de la llegada.</div>'}
+    h+='<div class="acc"><button class="btn" id="enviar">'+(t==="reserva"?"Hacer la reserva":t==="bloquear"?"Bloquear fechas":"Reservar para mí")+'</button></div><div class="m" style="margin-top:6px">'+(t==="bloquear"?"Se cierra al momento en Booking y Airbnb. Puedes abrirlo de nuevo cuando quieras.":
+      "Se cierra al momento en Booking y Airbnb. <b>Si al final "+(t==="reserva"?"tu huésped no viene o se va antes":"no venís o os vais antes")+"</b>, cámbialo tú en <b>Inicio</b>, en la tarjeta de "+(t==="reserva"?"la reserva":"tu estancia")+": «🚫 "+(t==="reserva"?"No viene":"No venimos")+"» o «✏️ "+(t==="reserva"?"Se va antes":"Nos vamos antes")+"». Las noches se abren solas y avisamos al equipo.")+'</div>'}
   return dd("pedir","➕","Pedir fechas",t?"":"Alojarte, reservar para alguien o bloquear","",h,!!(t||SEL.e))}
 
 /* ── Arreglos: mano de obra, material y fotos ── */
@@ -724,7 +773,7 @@ function guia(i){if(i<0)i=0;GI=i;var g=GUIA[i];if(!g){finGuia();return}
 function finGuia(){GI=-1;$("guia").hidden=true;$("guia").innerHTML="";lsS("prop_guia","1")}
 
 /* ── Acciones ── */
-var MOT={falta_036:"Falta subir la copia del 036.",formato:"Ese archivo no vale: sube un PDF o una foto.",grande:"El archivo es muy grande.",vacio:"El archivo está vacío.",fecha:"Esa fecha no vale. Revísala.",ya_comprobada:"Tu alta ya está comprobada.",
+var MOT={sin_cambios:"No has cambiado nada.",mas_dias:"Aquí solo se puede adelantar la salida. Para quedaros más días, pide fechas nuevas en el calendario.",no_se_puede:"Esta petición ya no se puede cambiar.",falta_036:"Falta subir la copia del 036.",formato:"Ese archivo no vale: sube un PDF o una foto.",grande:"El archivo es muy grande.",vacio:"El archivo está vacío.",fecha:"Esa fecha no vale. Revísala.",ya_comprobada:"Tu alta ya está comprobada.",
   fechas:"Revisa las fechas: la salida tiene que ser después de la llegada, desde hoy y como mucho 90 noches.",ocupado:"Esas fechas ya están ocupadas.",ya_pedido:"Ya hay una petición tuya en esas fechas.",
   falta_motivo:"Elige el motivo.",falta_texto:"Escribe el mensaje.",datos:"Revisa los datos.",falta_nombre:"Escribe tu nombre y apellidos.",falta_doc:"Escribe tu DNI o NIE.",
   falta_personas:"¿Cuántas personas vienen?",falta_huesped:"Escribe el nombre y los apellidos del huésped.",email:"Revisa el email del huésped.",telefono:"Revisa el teléfono del huésped.",muchos:"Has enviado muchos mensajes seguidos: espera un poco.",
@@ -749,7 +798,8 @@ async function enviar(b){
     p.huesped={nombre:hn,telefono:ht,email:he}}
   var r=await hacer("prop_pedir",{p:p},"",b);
   if(r&&r.ok){toast((r.cerrado?(t==="reserva"?"Hecho: reserva hecha y fechas cerradas":t==="bloquear"?"Hecho: fechas bloqueadas":"Hecho: fechas cerradas para ti"):"Recibido: recepción lo cierra en un momento.")+
-      (r.cierra_hasta?(dv("hs")>=HZ().salida_tarde?". Como "+(t==="reserva"?"sale":"sales")+" tarde, también cerramos la noche del "+fd(s)+" para limpiar.":". Como ese día hay mucho trabajo, también cerramos la noche del "+fd(s)+" y se limpia al día siguiente."):""),r.cierra_hasta?7000:4500);
+      (t!=="bloquear"?". Si cambia algo, lo cambias tú desde Inicio":"")+
+      (r.cierra_hasta?(dv("hs")>=HZ().salida_tarde?". Como "+(t==="reserva"?"sale":"sales")+" tarde, también cerramos la noche del "+fd(s)+" para limpiar.":". Como ese día hay mucho trabajo, también cerramos la noche del "+fd(s)+" y se limpia al día siguiente."):""),r.cierra_hasta||t!=="bloquear"?7500:4500);
     ["tipo","e","s","pers","hora","hs","motivo","txt","hn","ht","he"].forEach(function(k){delete DRAFT[k]});SEL={e:null,s:null};CA.dat=null;OPEN.pedir=false;cargaX(CA,"prop_calendario",{p_piso:PISO,p_desde:CA.desde});carga(true)}
   else if(r&&r.motivo==="entra_ese_dia")toast("El "+fd(s)+" ya hay una reserva programada que entra en tu piso y tenemos que preparar el piso para ella: la salida es como muy tarde a las "+(r.limite||limEntra())+".",7500);
   else if(r&&r.motivo==="salida_tarde")toast("Ese día entra otro huésped y hay que limpiar: tienes que salir antes de las "+(r.limite||HZ().salida_tarde)+".",6500);
@@ -777,7 +827,8 @@ document.addEventListener("change",function(ev){var t=ev.target;if(!t||!/^(ivarc
   leeArchivo(t.files[0]).then(function(ar){if(id==="rtarch")FRT=ar;else if(id==="ivarch")F036=ar;else if(id==="garch")GAR=ar;else{HOJA.foto=ar;pintaHoja();return}pinta()})
   .catch(function(e){t.value="";toast(e==="grande"?"El archivo es muy grande (máx. 6 MB). Haz una foto en su lugar.":"Ese archivo no vale: sube un PDF o una foto.",5000)})});
 document.addEventListener("toggle",function(e){var d=e.target;if(d&&d.tagName==="DETAILS"&&d.dataset.k){OPEN[d.dataset.k]=d.open;if(d.dataset.k==="hqque"&&!d.open)OPEN.hqvisto=true}},true);
-document.addEventListener("input",function(e){var x=e.target;if(x&&x.id==="htx"){DRAFT.htx=x.value;return}var k=x&&x.dataset&&x.dataset.d;if(k){DRAFT[k]=x.value;if(k==="e"||k==="s"){SEL={e:DRAFT.e||null,s:DRAFT.s||null}}if(k==="hs"||k==="s"||k==="hora")ponTarde()}});
+document.addEventListener("input",function(e){var x=e.target;if(x&&x.id==="htx"){DRAFT.htx=x.value;return}
+  if(x&&x.dataset&&x.dataset.cs&&CAMB[x.dataset.cs]){CAMB[x.dataset.cs].s=x.value;return}if(x&&x.dataset&&x.dataset.ch&&CAMB[x.dataset.ch]){CAMB[x.dataset.ch].hs=x.value;return}var k=x&&x.dataset&&x.dataset.d;if(k){DRAFT[k]=x.value;if(k==="e"||k==="s"){SEL={e:DRAFT.e||null,s:DRAFT.s||null}}if(k==="hs"||k==="s"||k==="hora")ponTarde()}});
 function ponTarde(){var el=$("tarde");if(el){var t=tardeTxt();el.innerHTML=t;el.hidden=!t}var a=$("antes");if(a){var x=antesTxt();a.innerHTML=x;a.hidden=!x}}
 document.addEventListener("change",function(e){var x=e.target;if(!x)return;
   if(x.id==="ansel"){AN.anio=+x.value;AN.dat=null;x.blur();pinta();return}
@@ -813,6 +864,10 @@ document.addEventListener("click",async function(e){
   if(ds.tipo){DRAFT.tipo=DRAFT.tipo===ds.tipo?"":ds.tipo;if(DRAFT.tipo==="me_alojo"||DRAFT.tipo==="reserva"){if(!DRAFT.hora)DRAFT.hora=HZ().checkin;if(!DRAFT.hs)DRAFT.hs=HZ().checkout}OPEN.pedir=true;pinta();return}
   if(b.id==="enviar"){enviar(b);return}
   if(ds.pcn){delete CONF["pc"+ds.pcn];pinta();return}
+  if(ds.rec){var xr=estDe(ds.rec);if(xr)recordar(xr);return}
+  if(ds.camb){var xc=estDe(ds.camb);if(xc)CAMB[xc.id]={s:xc.salida,hs:xc.hora_salida||HZ().checkout};pinta();return}
+  if(ds.cx){delete CAMB[ds.cx];pinta();return}
+  if(ds.cg){guardarCambio(ds.cg,b);return}
   if(ds.pc){if(!ds.si){CONF["pc"+ds.pc]=1;pinta();return}delete CONF["pc"+ds.pc];var r=await hacer("prop_pedido_cancelar",{p_id:+ds.pc},"Hecho: las fechas vuelven a estar abiertas",b);if(r&&r.ok){VER=null;CA.dat=null;cargaX(CA,"prop_calendario",{p_piso:PISO,p_desde:CA.desde});carga(true)}else pinta();return}
   if(ds.ab){abrir(+ds.ab,b);return}
   if(ds.tachar){var it=(AV.dat&&AV.dat.avisos||[]).filter(function(x){return x.id===+ds.tachar})[0];if(!it)return;it.tachado=!it.tachado;it.nuevo=false;pinta();
