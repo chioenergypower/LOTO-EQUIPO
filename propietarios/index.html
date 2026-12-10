@@ -113,7 +113,7 @@ footer button{border:0;background:none;color:var(--mut);text-decoration:underlin
 <script>
 /* App del propietario. Cada móvil tiene su clave propia (localStorage «prop_k»); se entra con el enlace que envía Loto.
    Solo fechas, noches y canal de las reservas: nunca datos de huéspedes ni la limpieza. */
-var APPV="2026-12-10-cerrarabrir";
+var APPV="2026-12-10-registro";
 var K=null,D=null,TAB="inicio",PISO=null,BUSY=false,ULT=0,FALLO=null;
 var ME={dat:null,mes:null,piso:null,ts:0,carga:false},AN={dat:null,anio:null,piso:null,ts:0,carga:false},CA={dat:null,desde:null,piso:null,ts:0,carga:false},DO={dat:null,ts:0,carga:false},FA={dat:null,ts:0,carga:false};
 var DRAFT={},SEL={e:null,s:null},CONF={};
@@ -341,9 +341,9 @@ function vIva(a){
     '<label class="fl" style="margin-top:10px"><span>Fecha del alta (o de la modificación)</span><input class="fi" type="date" data-d="ivf" max="'+new Date(Date.now()+864e5*60).toISOString().slice(0,10)+'" value="'+esc(dv("ivf"))+'"></label>'+
     '<label class="fl"><span>Copia del modelo 036 (PDF o foto)</span><input class="fi" type="file" id="ivarch" accept="application/pdf,image/*"></label>'+(F036?'<div class="m">✓ Elegido: <b>'+esc(F036.nombre)+"</b></div>":"")+
     '<div class="acc"><button class="btn" id="ivs">Subir y enviar a Loto</button></div><div class="m">Lo revisa Loto y te avisamos aquí.</div>',"aviso")}
-var F036=null;
-document.addEventListener("change",function(ev){var t=ev.target;if(!t||t.id!=="ivarch"||!t.files||!t.files[0])return;
-  leeArchivo(t.files[0]).then(function(ar){F036=ar;pinta()}).catch(function(e){F036=null;t.value="";toast(e==="grande"?"El archivo es muy grande (máx. 6 MB). Haz una foto en su lugar.":"Ese archivo no vale: sube un PDF o una foto.",5000)})});
+var F036=null,FRT=null;
+document.addEventListener("change",function(ev){var t=ev.target;if(!t||(t.id!=="ivarch"&&t.id!=="rtarch")||!t.files||!t.files[0])return;var rt=t.id==="rtarch";
+  leeArchivo(t.files[0]).then(function(ar){if(rt)FRT=ar;else F036=ar;pinta()}).catch(function(e){if(rt)FRT=null;else F036=null;t.value="";toast(e==="grande"?"El archivo es muy grande (máx. 6 MB). Haz una foto en su lugar.":"Ese archivo no vale: sube un PDF o una foto.",5000)})});
 function leeArchivo(f){return new Promise(function(ok,mal){
   if(f.type==="application/pdf"){if(f.size>6e6){mal("grande");return}var r=new FileReader();r.onload=function(){ok({mime:"application/pdf",b64:String(r.result).split(",")[1],nombre:f.name})};r.onerror=function(){mal("leer")};r.readAsDataURL(f);return}
   if(!/^image\//.test(f.type)){mal("formato");return}
@@ -368,6 +368,9 @@ function vDocs(){
   TIPOS.forEach(function(t){var l=ds.filter(function(d){return d.tipo===t[0]&&!(d.para_firmar&&!d.firmado)});if(!l.length)return;
     h+=card(t[1],l.map(function(d){return '<div class="row"><span><b>'+esc(d.titulo)+"</b>"+(d.nuevo?' <span class="tag az">Nuevo</span>':"")+'<div class="m">'+(d.mes?fmes(d.mes)+" · ":"")+(d.piso?esc(d.piso)+" · ":"")+(d.firmado?"✔ Firmado el "+fdl(d.firmado):"Subido el "+fdl(d.creado))+'</div></span><button class="btn s gris" data-ab="'+d.id+'">Abrir</button></div>'}).join(""))});
   if(!ds.length)h+=card("Documentos",vac("Aquí aparecerán tu contrato, las facturas de Loto y el resumen de cada mes."));
+  h+=card("Registro de Turismo · "+esc(PISO),'<div class="m">Sube el documento de inscripción de tu apartamento en el Registro de Turismo de Andalucía (la resolución o el certificado). Loto comprueba que el código es el correcto y se queda guardado aquí.</div>'+
+    '<label class="fl"><span>Documento (PDF o foto)</span><input class="fi" type="file" id="rtarch" accept="application/pdf,image/*"></label>'+(FRT?'<div class="m">✓ Elegido: <b>'+esc(FRT.nombre)+"</b></div>":"")+
+    '<div class="acc"><button class="btn" id="rts">Subir a Loto</button></div>');
   return h}
 async function abrir(id,b){
   var w=null;b.disabled=true;var t0=b.textContent;b.textContent="Abriendo…";
@@ -428,6 +431,8 @@ document.addEventListener("click",async function(e){
   if(ds.pc){if(!ds.si){CONF["pc"+ds.pc]=1;pinta();return}delete CONF["pc"+ds.pc];var r=await hacer("prop_pedido_cancelar",{p_id:+ds.pc},"Hecho: las fechas vuelven a estar abiertas",b);if(r&&r.ok){cargaCal(CA.desde);carga(true)}else pinta();return}
   if(ds.ab){abrir(+ds.ab,b);return}
   if(b.id==="fxc"){CONF.fx=1;pinta();return}
+  if(b.id==="rts"){var at=FRT;if(!at){toast("Elige el documento (PDF o foto).");return}
+    var rr=await hacer("prop_subir_doc",{p_tipo:"registro_turismo",p_nombre:at.nombre,p_mime:at.mime,p_b64:at.b64,p_piso:PISO},"Subido. Loto comprueba el código",b);if(rr&&rr.ok){FRT=null;DO.dat=null;cargaDocs();pinta()}return}
   if(b.id==="ivs"){var fv=String(dv("ivf")).trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(fv)){toast("Pon la fecha del alta en el IVA.");return}
     var ar=F036;if(!ar){toast("Elige la copia del 036 (PDF o foto).");return}
     var rs=await hacer("prop_subir_doc",{p_tipo:"iva_036",p_nombre:ar.nombre,p_mime:ar.mime,p_b64:ar.b64},"Documento subido",b);if(!rs||!rs.ok)return;
