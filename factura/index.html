@@ -201,6 +201,7 @@ function pintaLiq(x){
     r(pro?"Loto (limpieza y llave)":"Servicio de Loto: "+eur(x.loto_base)+" + IVA 21 % "+eur(x.loto_iva)+'<br><span class="en">'+(fl0.length?"Factura n.º "+fl0.map(function(f){return esc(f.numero)}).join(", "):"Factura de Loto: se emite al cerrar el mes")+"</span>","−"+eur(x.loto))+
     (x.propias||[]).map(function(p){return r("Tu estancia del "+fd(p.entrada)+" al "+fd(p.salida),"−"+eur(p.importe))}).join("")+
     (+x.internet?r("Internet del mes","−"+eur(x.internet)):"")+
+    (x.cargos||[]).map(function(c){return r(esc(c.concepto||"Otro cargo"),"−"+eur(c.importe))}).join("")+
     r("A ingresarte",eur(x.a_pagar),"tot")+"</tbody></table>"+
     (+x.pendiente?'<div class="m">Quedan '+eur(x.pendiente)+" pendientes, que se descuentan el mes que viene.</div>":"")+
     '<div class="pie">Este documento es la liquidación de lo que Loto ha cobrado en tu nombre; no es una factura. Las facturas a los huéspedes, a tu nombre, están en tu app (pestaña Facturas)'+(pro?"":"; el servicio de Loto se factura aparte, con IVA del 21 %, que puedes deducir")+".</div></div>"+
