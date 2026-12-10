@@ -113,7 +113,7 @@ footer button{border:0;background:none;color:var(--mut);text-decoration:underlin
 <script>
 /* App del propietario. Cada móvil tiene su clave propia (localStorage «prop_k»); se entra con el enlace que envía Loto.
    Solo fechas, noches y canal de las reservas: nunca datos de huéspedes ni la limpieza. */
-var APPV="2026-12-10-subir036";
+var APPV="2026-12-10-cerrarabrir";
 var K=null,D=null,TAB="inicio",PISO=null,BUSY=false,ULT=0,FALLO=null;
 var ME={dat:null,mes:null,piso:null,ts:0,carga:false},AN={dat:null,anio:null,piso:null,ts:0,carga:false},CA={dat:null,desde:null,piso:null,ts:0,carga:false},DO={dat:null,ts:0,carga:false},FA={dat:null,ts:0,carga:false};
 var DRAFT={},SEL={e:null,s:null},CONF={};
@@ -236,12 +236,12 @@ function vCal(){
   h+=vPedir(C);
   var pd=C.pedidos||[];
   h+=card("Mis peticiones",pd.length?pd.map(function(x){
-    var est={pendiente:'<span class="tag ojo">Esperando a recepción</span>',hecho:'<span class="tag ok">Hecho</span>',no:'<span class="tag mal">No se ha podido</span>',cancelado:'<span class="tag">Cancelada</span>'}[x.estado]||"";
+    var est={pendiente:'<span class="tag ojo">Esperando a recepción</span>',hecho:'<span class="tag ok">'+(x.tipo==="me_alojo"?"Reservado para ti":"Fechas cerradas")+'</span>',no:'<span class="tag mal">No se ha podido</span>',cancelado:'<span class="tag">Cancelada</span>'}[x.estado]||"";
     var tit=x.tipo==="me_alojo"?"Me alojo yo":"Cerrar el piso · "+({cliente:"cliente mío",familiar:"familiar o amigo",obras:"obras",otro:"otro motivo"})[x.motivo];
     var puede=(x.estado==="pendiente"||(x.estado==="hecho"&&x.entrada>C.hoy));
     return '<div class="it"><div><b>'+tit+"</b></div><div class=\"m\">Del "+fd(x.entrada)+" al "+fd(x.salida)+" · "+pl(noches(x.entrada,x.salida),"noche","noches")+(x.coste!=null?" · coste "+eur(x.coste):"")+"</div>"+
       '<div class="acc">'+est+"</div>"+(x.respuesta?'<div class="m" style="margin-top:5px">Recepción: '+esc(x.respuesta)+"</div>":"")+
-      (puede?'<div class="acc">'+(CONF["pc"+x.id]?'<button class="btn s rojo" data-pc="'+x.id+'" data-si="1">Sí, cancelar</button><button class="btn s gris" data-pcn="'+x.id+'">No</button>':'<button class="btn s gris" data-pc="'+x.id+'">Cancelar</button>')+"</div>":"")+"</div>"}).join(""):vac("Todavía no has pedido nada."));
+      (puede?'<div class="acc">'+(CONF["pc"+x.id]?'<button class="btn s rojo" data-pc="'+x.id+'" data-si="1">'+(x.estado==="hecho"?"Sí, abrirlas":"Sí, cancelar")+'</button><button class="btn s gris" data-pcn="'+x.id+'">No</button>':'<button class="btn s gris" data-pc="'+x.id+'">'+(x.estado==="hecho"?"Abrir de nuevo estas fechas":"Cancelar")+'</button>')+"</div>":"")+"</div>"}).join(""):vac("Todavía no has pedido nada."));
   return h}
 function vPedir(C){
   var t=dv("tipo"),mo=dv("motivo"),co=C.coste||{},h='<div class="dos"><button type="button" class="btn'+(t==="me_alojo"?" on":"")+'" data-tipo="me_alojo">🛏️ Me alojo yo</button><button type="button" class="btn'+(t==="cerrar"?" on":"")+'" data-tipo="cerrar">🔒 Cerrar el piso</button></div>';
@@ -254,7 +254,7 @@ function vPedir(C){
       if(mo==="otro")h+='<label class="fl"><span>Cuéntanos el motivo</span><textarea class="fi" data-d="txt" maxlength="500">'+esc(dv("txt"))+"</textarea></label>"}
     var c=t==="me_alojo"?co.me_alojo:mo&&mo!=="otro"?co[mo]:null;
     if(t==="me_alojo"||mo)h+='<div class="m" style="margin-top:9px">'+(c!=null?(c>0?"Coste de limpieza y servicio: <b>"+eur(c)+"</b>, se descuenta de tu liquidación.":"Sin coste."):"Recepción te dirá si tiene coste.")+"</div>";
-    h+='<div class="acc"><button class="btn" id="enviar">Enviar petición</button></div><div class="m" style="margin-top:6px">Le llega a recepción, que lo deja hecho en el sistema y te contesta aquí.</div>'}
+    h+='<div class="acc"><button class="btn" id="enviar">Enviar petición</button></div><div class="m" style="margin-top:6px">Las fechas se cierran al momento en el calendario de reservas (Booking, Airbnb…). Si cambias de idea, aquí mismo puedes abrirlas de nuevo antes de que empiecen. Recepción te contacta si hace falta algo más.</div>'}
   return card("Pedir fechas",h)}
 
 /* Mes */
@@ -393,7 +393,7 @@ async function enviar(b){
   if(t==="cerrar"&&!mo){toast("Elige el motivo");return}
   var p={piso:PISO,tipo:t,entrada:e,salida:s,personas:dv("pers")||null,hora:dv("hora")||null};
   if(t==="cerrar"){p.motivo=mo;if(mo==="cliente")p.importe=dv("imp")||null;if(mo==="otro")p.texto=dv("txt")}
-  var r=await hacer("prop_pedir",{p:p},"Petición enviada a recepción",b);
+  var r=await hacer("prop_pedir",{p:p},"Hecho: fechas cerradas",b);if(r&&r.ok&&!r.cerrado)toast("Recibido: recepción lo cierra en un momento.",4000);
   if(r&&r.ok){["tipo","e","s","pers","hora","motivo","imp","txt"].forEach(function(k){delete DRAFT[k]});SEL={e:null,s:null};CA.dat=null;cargaCal(CA.desde);carga(true)}
   else if(r&&r.motivo==="ocupado"&&r.entrada)toast("Esas fechas están ocupadas (del "+fd(r.entrada)+" al "+fd(r.salida)+")",5000)}
 function tocaDia(s){
@@ -425,7 +425,7 @@ document.addEventListener("click",async function(e){
   if(ds.tipo){DRAFT.tipo=DRAFT.tipo===ds.tipo?"":ds.tipo;pinta();return}
   if(b.id==="enviar"){enviar(b);return}
   if(ds.pcn){delete CONF["pc"+ds.pcn];pinta();return}
-  if(ds.pc){if(!ds.si){CONF["pc"+ds.pc]=1;pinta();return}delete CONF["pc"+ds.pc];var r=await hacer("prop_pedido_cancelar",{p_id:+ds.pc},"Petición cancelada",b);if(r&&r.ok){cargaCal(CA.desde);carga(true)}else pinta();return}
+  if(ds.pc){if(!ds.si){CONF["pc"+ds.pc]=1;pinta();return}delete CONF["pc"+ds.pc];var r=await hacer("prop_pedido_cancelar",{p_id:+ds.pc},"Hecho: las fechas vuelven a estar abiertas",b);if(r&&r.ok){cargaCal(CA.desde);carga(true)}else pinta();return}
   if(ds.ab){abrir(+ds.ab,b);return}
   if(b.id==="fxc"){CONF.fx=1;pinta();return}
   if(b.id==="ivs"){var fv=String(dv("ivf")).trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(fv)){toast("Pon la fecha del alta en el IVA.");return}
