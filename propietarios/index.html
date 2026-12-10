@@ -202,7 +202,7 @@ footer button{border:0;background:none;color:var(--mut);text-decoration:underlin
 <script>
 /* App del propietario (v4, 10/12/2026). Cada móvil tiene su clave propia (localStorage «prop_k»); se entra con el enlace que envía Loto.
    De los huéspedes de Booking/Airbnb solo se ven fechas, canal, personas y dinero; nunca su nombre. */
-var APPV="2026-12-10-v6f";
+var APPV="2026-12-10-v6g";
 var K=null,D=null,TAB="inicio",PISO=null,BUSY=false,ULT=0,FALLO=null;
 function est0(){return {dat:null,piso:null,ts:0,carga:false,fallo:0}}
 var AN=est0(),CA=est0(),DO=est0(),FA=est0(),AV=est0(),MP=est0();AN.anio=null;CA.desde=null;
@@ -242,7 +242,8 @@ function csv(nombre,filas){descarga(new Blob(["﻿"+filas.map(function(f){return
 function slug(s){return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"-").toLowerCase()}
 
 async function rpc(fn,args){
-  var body=Object.assign({p_k:K},args||{});
+  /* prop_unirse(p_inv, p_secreto) no lleva p_k: si se manda, la base no encuentra la función y el enlace no entra */
+  var body=fn==="prop_unirse"?Object.assign({},args):Object.assign({p_k:K},args||{});
   if(window.PROP_RPC)return window.PROP_RPC(fn,body);
   var r;
   try{r=await fetch(window.LOTO.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"Content-Type":"application/json",apikey:window.LOTO.anon},body:JSON.stringify(body)})}
@@ -291,8 +292,8 @@ async function arranca(){
     try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
     if(!K){K=azar()}
     pantalla("Entrando…","");
-    var r;try{r=await rpc("prop_unirse",{p_inv:m[1],p_secreto:K})}catch(e){pantalla("Sin conexión","Vuelve a abrir el enlace cuando tengas internet.");return}
-    if(r&&r.ok){lsS("prop_k",K)}
+    var r;try{r=await rpc("prop_unirse",{p_inv:m[1],p_secreto:K})}catch(e){if(e&&e.codigo==="sin_conexion")pantalla("Sin conexión","Vuelve a abrir el enlace cuando tengas internet.");else pantalla("No se ha podido entrar","Vuelve a abrir el enlace. Si sigue igual, pide a Loto un enlace nuevo.");return}
+    if(r&&r.ok){lsS("prop_k",K);lsS("prop_guia",null)}
     else{var er=r&&r.error;if(!lsG("prop_k"))K=null;
       if(!K){pantalla(er==="caducado"?"Este enlace ha caducado":er==="lleno"?"Este enlace ya se ha usado en todos los móviles":"Este enlace no vale","Pide a Loto un enlace nuevo y ábrelo en este móvil.");return}}
   }
@@ -934,6 +935,8 @@ document.addEventListener("click",async function(e){
 setInterval(function(){if(document.hidden||!K||!D||GI>=0||!$("hoja").hidden||!$("visor").hidden)return;if(Date.now()-ULT>120000)carga(true)},30000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&K&&D&&Date.now()-ULT>60000&&GI<0)carga(true)});
 window.__carga=carga;
+/* Si el enlace se abre en una pestaña donde la app ya estaba abierta, el navegador solo cambia el «#» y no recarga: se recarga aquí para que entre */
+addEventListener("hashchange",function(){if(/[#&](i|k)=[a-f0-9]{32,}/.test(location.hash||""))location.reload()});
 arranca();
 </script>
 </body>
