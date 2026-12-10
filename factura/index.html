@@ -78,8 +78,9 @@ function hoja(f,vf){
   var e=f.emisor||{},d=f.destinatario,simp=f.tipo==="simplificada",rec=!!f.rectifica,pct=+f.pct||100;
   var tit=rec?(simp?"Factura rectificativa simplificada":"Factura rectificativa"):(simp?"Factura simplificada":"Factura"),
       ten=rec?"Corrective invoice":(simp?"Simplified invoice":"Invoice");
-  var concepto='Alojamiento turístico «'+esc(f.piso)+'», Sierra Nevada (Granada)'+(pct<100?" · "+pctTxt(pct)+" % como cotitular":"")+
-    '<br><span class="en">Tourist accommodation · '+fd(f.entrada)+" – "+fd(f.salida)+" · "+f.noches+" "+(f.noches===1?"noche · night":"noches · nights")+(pct<100?" · "+pctTxt(pct)+" % co-owner share":"")+"</span>";
+  var al=f.alojamiento||{},at=al.tipo==="AT",vut=al.tipo==="VUT",reg=al.codigo?" · N.º de registro "+esc(al.codigo):"";
+  var concepto=(at?"Apartamento turístico (AT)":vut?"Vivienda de uso turístico (VUT)":"Alojamiento turístico")+' «'+esc(f.piso)+'», Sierra Nevada (Granada)'+reg+(pct<100?" · "+pctTxt(pct)+" % como cotitular":"")+
+    '<br><span class="en">'+(at?"Tourist apartment":vut?"Holiday rental home":"Tourist accommodation")+' · '+fd(f.entrada)+" – "+fd(f.salida)+" · "+f.noches+" "+(f.noches===1?"noche · night":"noches · nights")+(pct<100?" · "+pctTxt(pct)+" % co-owner share":"")+"</span>";
   var h='<div class="hoja">'+(f.estado==="anulada"?'<div class="aviso anul">FACTURA ANULADA · CANCELLED INVOICE</div>':"")+
     (rec?'<div class="aviso rect">Rectifica la factura '+esc(f.rectifica.codigo)+" del "+fd(f.rectifica.fecha)+(f.motivo?". Motivo: "+esc(f.motivo):"")+'.<br><span class="en">Corrects invoice '+esc(f.rectifica.codigo)+".</span></div>":"")+
     '<div class="cab"><div><h1>'+tit+'</h1><div class="en">'+ten+'</div></div>'+
