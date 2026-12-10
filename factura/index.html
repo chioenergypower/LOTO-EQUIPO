@@ -93,8 +93,9 @@ function hoja(f,vf){
     '<table><thead><tr><th>Concepto · Description</th><th class="n">Importe · Amount</th></tr></thead><tbody>'+
     "<tr><td>"+concepto+'</td><td class="n">'+eur(f.base)+"</td></tr>"+
     '<tr><td>Base imponible · Tax base</td><td class="n">'+eur(f.base)+"</td></tr>"+
-    '<tr><td>IVA '+(+f.iva_pct)+' % · VAT</td><td class="n">'+eur(f.iva)+"</td></tr>"+
-    '<tr class="tot"><td>Total'+(simp?" (IVA incluido · VAT included)":"")+'</td><td class="n">'+eur(f.total)+"</td></tr></tbody></table>"+
+    (+f.iva_pct===0?'<tr><td>IVA · VAT: exenta · exempt<br><span class="en">Art. 20.Uno.23.º e´) Ley 37/1992: estancia de más de 30 noches · Stay of more than 30 nights</span></td><td class="n">'+eur(0)+"</td></tr>":
+    '<tr><td>IVA '+(+f.iva_pct)+' % · VAT</td><td class="n">'+eur(f.iva)+"</td></tr>")+
+    '<tr class="tot"><td>Total'+(simp&&+f.iva_pct!==0?" (IVA incluido · VAT included)":"")+'</td><td class="n">'+eur(f.total)+"</td></tr></tbody></table>"+
     '<div class="pie">Fecha de la operación: del '+fl(f.entrada)+" al "+fl(f.salida)+". · Service period: "+fd(f.entrada)+" – "+fd(f.salida)+".<br>"+
     "Código de control: "+esc(f.huella)+"</div>";
   if(vf&&vf.modo==="verifactu"&&window.LOTOQR&&f.estado==="emitida"){
