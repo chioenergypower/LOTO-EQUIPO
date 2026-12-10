@@ -120,11 +120,11 @@ function pinta(){
     if(J.estado==="abierta"){
       h+='<div class="hoja"><h2 class="t">Tu factura · Your invoice</h2>'+
         '<div><b>«'+esc(J.piso)+'»</b> · '+fd(J.entrada)+" – "+fd(J.salida)+" · "+eur(J.total)+"</div>"+
-        '<p>Por la normativa española, <b>cada reserva lleva su factura</b>. Déjanos tus datos y la tendrás en este mismo enlace desde el día de tu llegada. Solo se usan para tu factura.</p>'+
-        '<p class="en">Under Spanish law <b>every booking must be invoiced</b>. Please leave your details and your invoice will be ready at this same link from your arrival day. They are only used for your invoice.</p>'+
+        '<p>Por la normativa española, <b>cada reserva lleva su factura</b>, y la recibirás en este mismo enlace. Si ya te has registrado en la app de tu reserva, usamos esos datos: no tienes que repetirlos. Solo se usan para tu factura.</p>'+
+        '<p class="en">Under Spanish law <b>every booking must be invoiced</b>, and you will receive your invoice at this same link. If you have already checked in on your booking app, we use those details: no need to repeat them. They are only used for your invoice.</p>'+
         (J.obligatorio?'<p class="m">Para estancias de más de 400 € la factura debe llevar nombre, documento y dirección. · For stays over 400 € the invoice must include name, ID and address.</p>'
                       :'<p class="m">Si prefieres no dejarlos, recibirás una factura simplificada sin tus datos. · If you prefer not to, you will get a simplified invoice without your details.</p>');
-      if(J.datos&&!EDIT)h+='<div class="aviso ok">✓ Datos recibidos. ¡Gracias! · Details received. Thank you!</div><div><b>'+esc(J.datos.nombre)+'</b> · '+esc(J.datos.nif)+'</div><div class="m">'+esc(J.datos.direccion)+", "+esc(J.datos.cp)+" "+esc(J.datos.municipio)+" ("+esc(J.datos.pais)+')</div><div style="text-align:center;margin-top:12px" class="noimp"><button class="btn gris" id="fcam" type="button">Cambiar · Edit</button></div>';
+      if(J.datos&&!EDIT)h+=(J.datos_de==="registro"?'<div class="aviso ok">✓ Datos tomados de tu registro de llegada. · Details taken from your check-in.</div><p class="m">La factura se hará con estos datos al día siguiente de tu llegada. ¿La quieres a nombre de tu empresa o con otros datos? Pulsa «Cambiar». · Your invoice will be issued with these details the day after you arrive. Want it in your company\'s name or with other details? Tap «Edit».</p>':'<div class="aviso ok">✓ Datos recibidos. ¡Gracias! · Details received. Thank you!</div>')+'<div><b>'+esc(J.datos.nombre)+'</b> · '+esc(J.datos.nif)+'</div><div class="m">'+esc(J.datos.direccion)+", "+esc(J.datos.cp)+" "+esc(J.datos.municipio)+" ("+esc(J.datos.pais)+')</div><div style="text-align:center;margin-top:12px" class="noimp"><button class="btn gris" id="fcam" type="button">Cambiar · Edit</button></div>';
       else h+=fForm(J.datos);
       h+="</div>";
       fin(h);enganchar();return}
