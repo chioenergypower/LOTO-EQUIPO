@@ -12,7 +12,8 @@
 --  · ajustes.propietarios_app.liq_fuera: pisos que NO llevan factura de Loto en Holded (Suite Avalanch; Blossom hasta la comunidad de bienes).
 -- Nada se borra.
 
-update ajustes set valor = valor || '{"liq_fuera": ["Suite Avalanch", "Blossom"]}'::jsonb where clave = 'propietarios_app';
+update ajustes set valor = valor || '{"liq_fuera": ["Suite Avalanch", "Blossom"], "liq_regla_66": ["Bellevue"]}'::jsonb where clave = 'propietarios_app';
+-- liq_regla_66 (manual 6.6): en esos pisos, las reservas fuera de Booking/Airbnb de menos de 200 € son del propietario y NO se facturan en Holded.
 
 create table if not exists privado.liq_loto_facturas (
   id bigserial primary key,
@@ -63,14 +64,18 @@ grant execute on function public.prop_liquidacion(text, text, text) to anon, aut
 
 create or replace function privado.liq_mes_holded(p_mes text) returns jsonb
 language plpgsql stable security definer set search_path to 'public', 'privado' as $f$
-declare fuera jsonb; r jsonb := '[]'::jsonb; pr record; v_piso text; j jsonb; lt numeric; nt int; i int; acum numeric; parte numeric; t record;
+declare fuera jsonb; r66 jsonb; r jsonb := '[]'::jsonb; pr record; v_piso text; j jsonb; lt numeric; nt int; i int; acum numeric; parte numeric; t record;
 begin
-  select coalesce(valor->'liq_fuera', '[]'::jsonb) into fuera from ajustes where clave = 'propietarios_app';
+  select coalesce(valor->'liq_fuera', '[]'::jsonb), coalesce(valor->'liq_regla_66', '[]'::jsonb) into fuera, r66 from ajustes where clave = 'propietarios_app';
   for pr in select * from privado.prop_propietarios order by id loop
     foreach v_piso in array pr.pisos loop
       if fuera ? v_piso then continue; end if;
       j := privado.prop_mes_json(v_piso, p_mes);
       lt := coalesce((j->>'loto')::numeric, 0);
+      if r66 ? v_piso then
+        select coalesce(sum((d->>'loto')::numeric), 0) into lt from jsonb_array_elements(coalesce(j->'detalle', '[]'::jsonb)) d
+         where not (coalesce(d->>'canal', '') !~* '(booking|airbnb)' and coalesce((d->>'total')::numeric, 0) < 200);
+      end if;
       if j is null or lt <= 0 then continue; end if;
       select count(*) into nt from privado.fac_titulares where propietario = pr.id and activo;
       i := 0; acum := 0;
@@ -81,7 +86,7 @@ begin
           'total', parte, 'precio_holded', privado.liq_base21(parte),
           'ya', (select jsonb_build_object('holded_id', l.holded_id, 'numero', l.numero, 'estado', l.estado) from privado.liq_loto_facturas l
                   where l.piso = v_piso and l.mes = p_mes and l.titular_id = t.id and l.estado <> 'anulada'),
-          'reservas', (select coalesce(jsonb_agg(jsonb_build_object('entrada', d->'entrada', 'salida', d->'salida', 'noches', d->'noches', 'total', d->'total', 'loto', d->'loto')), '[]'::jsonb)
+          'reservas', (select coalesce(jsonb_agg(jsonb_build_object('entrada', d->'entrada', 'salida', d->'salida', 'noches', d->'noches', 'canal', d->'canal', 'total', d->'total', 'loto', d->'loto')), '[]'::jsonb)
                         from jsonb_array_elements(coalesce(j->'detalle', '[]'::jsonb)) d));
       end loop;
     end loop;

@@ -113,7 +113,7 @@ footer button{border:0;background:none;color:var(--mut);text-decoration:underlin
 <script>
 /* App del propietario. Cada móvil tiene su clave propia (localStorage «prop_k»); se entra con el enlace que envía Loto.
    Solo fechas, noches y canal de las reservas: nunca datos de huéspedes ni la limpieza. */
-var APPV="2026-12-10-liquidacion";
+var APPV="2026-12-10-altaiva";
 var K=null,D=null,TAB="inicio",PISO=null,BUSY=false,ULT=0,FALLO=null;
 var ME={dat:null,mes:null,piso:null,ts:0,carga:false},AN={dat:null,anio:null,piso:null,ts:0,carga:false},CA={dat:null,desde:null,piso:null,ts:0,carga:false},DO={dat:null,ts:0,carga:false},FA={dat:null,ts:0,carga:false};
 var DRAFT={},SEL={e:null,s:null},CONF={};
@@ -316,6 +316,7 @@ function vFac(){
   if(J.fuera)return card("Facturas",'<div class="m">Las facturas de las estancias de tu piso las prepara Loto aparte. Si tienes dudas, pregunta a recepción.</div>');
   var h="",fs=J.facturas||[],f=J.fiscal,ts=J.titulares||[],varios=(D&&D.pisos||[]).length>1;
   if(varios)fs=fs.filter(function(x){return x.piso===PISO});
+  h+=vIva(J.iva_alta||{});
   if(J.editable===false)h+=card("Titulares de las facturas",'<div class="m">Este piso tiene '+ts.length+' titulares: cada estancia lleva una factura por titular, con su parte.</div>'+ts.map(function(t){return row("<b>"+esc(t.nombre)+"</b>",String(+t.pct).replace(".",",")+" %")}).join("")+'<div class="m" style="margin-top:6px">Para cambiar algún dato, díselo a Loto.</div>');
   else if(!J.fiscal_ok||CONF.fx)h+=card("Mis datos para las facturas",'<div class="m">Cada estancia lleva su factura a tu nombre, con IVA del 10 %. Loto la prepara y se la da al huésped por ti. Para eso necesitamos tus datos fiscales.</div>'+fForm(f),J.fiscal_ok?"":"aviso");
   else h+=card("Mis datos para las facturas",'<div><b>'+esc(f.nombre)+'</b></div><div class="m">NIF '+esc(f.nif)+" · "+esc(f.direccion)+", "+esc(f.cp)+" "+esc(f.municipio)+" ("+esc(f.provincia)+')</div><div class="acc"><button class="btn s gris" id="fxc">Cambiar</button></div>');
@@ -327,8 +328,17 @@ function vFac(){
       return '<div class="it"><div><b>'+fd(x.entrada)+" → "+fd(x.salida)+'</b> <span class="m">· '+esc(x.piso)+(x.estado==="emitida"?" · "+(x.tipo==="completa"?"factura completa":"factura simplificada"):"")+'</span></div>'+(x.codigo?'<div class="m">N.º '+esc(x.codigo)+"</div>":"")+'<div class="g2"><span>Base</span><span>'+eur(x.base)+"</span><span>IVA 10 %</span><span>"+eur(x.iva)+'</span><span class="pt">Total</span><span class="pt">'+eur(x.total)+'</span></div><div class="acc">'+est+(x.t?'<a class="btn s gris" href="../factura/#t='+x.t+'" target="_blank" rel="noopener">Ver la factura</a>':"")+"</div></div>"}).join("")+
       (ne?row("IVA de las facturas hechas",'<b>'+eur(iv)+"</b>","tot")+'<div class="m">Total facturado: '+eur(to)+". El IVA lo declaras tú en tu modelo 303.</div>":"")+
       (l.some(function(x){return x.estado==="emitida"})?'<div class="acc"><a class="btn s" href="../factura/#mes='+m+(varios?"&piso="+encodeURIComponent(PISO):"")+'" target="_blank" rel="noopener">📄 Descargar las del mes</a></div><div class="m">Todas las facturas de '+fmes(m)+' en PDF y en lista para Excel, para tu gestoría.</div>':""))});
-  if(!fs.length)h+=card("Facturas",vac("Aquí saldrá la factura de cada estancia, desde diciembre de 2026, el día que llega el huésped."));
+  if(!fs.length)h+=card("Facturas",vac("Aquí saldrá la factura de cada estancia en cuanto Loto compruebe tu alta en el IVA."));
   return h}
+
+/* Alta en el IVA (sql/104): sin ella no se factura en nombre del propietario */
+function vIva(a){
+  if(a.ok)return card("Alta en el IVA",'<div><span class="tag ok">✓ Comprobada</span>'+(a.fecha?' <span class="m">desde el '+fd(a.fecha)+"</span>":"")+'</div><div class="m" style="margin-top:6px">'+(a.parado?"Loto empezará a hacer las facturas de tus huéspedes a tu nombre en cuanto active el sistema.":"Loto ya hace las facturas de tus huéspedes a tu nombre.")+"</div>");
+  var ex='<div class="m">Desde el 1 de diciembre de 2026 las estancias turísticas llevan IVA del 10 %. Para que Loto pueda hacer las facturas de tus huéspedes <b>a tu nombre</b>, antes tienes que estar <b>dado de alta en el IVA</b> en Hacienda. Hasta entonces no sale ninguna factura; los datos de tus huéspedes se van guardando.</div>'+
+    '<div class="m" style="margin-top:8px">• <b>Si no estás dado de alta en Hacienda:</b> tu asesor presenta el modelo 036 de alta de la actividad de alquiler turístico (epígrafe 685), con IVA.<br>• <b>Si ya estás dado de alta por otra actividad:</b> basta con una modificación del 036 para <b>añadir</b> esta actividad.<br>• Después, cada trimestre, declaras el IVA en el modelo 303.</div>';
+  if(a.marcada)return card("Alta en el IVA",'<div><span class="tag az">Recibido</span> <span class="m">Dices que estás de alta desde el '+fd(a.fecha)+'.</span></div><div class="m" style="margin-top:6px">Envíanos una copia del modelo 036 (por email o WhatsApp). Loto la comprueba y desde ese día hacemos las facturas a tu nombre.</div><div class="acc"><button class="btn s gris" id="ivq">Me he equivocado</button></div>');
+  return card("Alta en el IVA · imprescindible",ex+'<label class="fl" style="margin-top:10px"><span>Fecha del alta (o de la modificación)</span><input class="fi" type="date" data-d="ivf" max="'+new Date(Date.now()+864e5*60).toISOString().slice(0,10)+'" value="'+esc(dv("ivf"))+'"></label>'+
+    '<div class="acc"><button class="btn" id="ivs">Ya estoy dado de alta</button></div><div class="m">Después envíanos una copia del 036 por email o WhatsApp.</div>',"aviso")}
 
 /* Documentos */
 function cargaDocs(pin){if(DO.carga)return;DO.carga=true;
@@ -358,7 +368,7 @@ async function abrir(id,b){
   b.disabled=false;b.textContent=t0}
 
 /* ── Acciones ── */
-var MOT={fechas:"Revisa las fechas: la salida tiene que ser después de la llegada, desde hoy y como mucho 90 noches.",ocupado:"Esas fechas ya están ocupadas.",ya_pedido:"Ya hay una petición tuya en esas fechas.",
+var MOT={fecha:"Esa fecha no vale. Revísala.",ya_comprobada:"Tu alta ya está comprobada.",fechas:"Revisa las fechas: la salida tiene que ser después de la llegada, desde hoy y como mucho 90 noches.",ocupado:"Esas fechas ya están ocupadas.",ya_pedido:"Ya hay una petición tuya en esas fechas.",
   falta_motivo:"Elige el motivo.",falta_texto:"Cuéntanos el motivo.",datos:"Revisa los datos.",falta_nombre:"Escribe tu nombre y apellidos.",falta_doc:"Escribe tu DNI o NIE.",
   nif:"Revisa el NIF: no es correcto.",falta_direccion:"Escribe la dirección.",cp:"El código postal tiene 5 números.",falta_municipio:"Escribe el municipio y la provincia.",falta_aceptar:"Marca la casilla «He leído el documento y lo acepto».",ya_firmado:"Este documento ya está firmado.",ya_empezo:"Esa estancia ya ha empezado: llama a recepción.",no_se_puede:"No se puede cancelar."};
 async function hacer(fn,args,okTxt,btn){
@@ -407,6 +417,9 @@ document.addEventListener("click",async function(e){
   if(ds.pc){if(!ds.si){CONF["pc"+ds.pc]=1;pinta();return}delete CONF["pc"+ds.pc];var r=await hacer("prop_pedido_cancelar",{p_id:+ds.pc},"Petición cancelada",b);if(r&&r.ok){cargaCal(CA.desde);carga(true)}else pinta();return}
   if(ds.ab){abrir(+ds.ab,b);return}
   if(b.id==="fxc"){CONF.fx=1;pinta();return}
+  if(b.id==="ivs"){var fv=String(dv("ivf")).trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(fv)){toast("Pon la fecha del alta en el IVA.");return}
+    var ri=await hacer("prop_iva_alta",{p_fecha:fv},"Recibido. Envíanos la copia del 036",b);if(ri&&ri.ok){delete DRAFT.ivf;FA.dat=null;cargaFac();pinta()}return}
+  if(b.id==="ivq"){var rq=await hacer("prop_iva_alta",{p_fecha:null},"Quitado",b);if(rq&&rq.ok){FA.dat=null;cargaFac();pinta()}return}
   if(b.id==="fxg"){var fp={},f0=FA.dat&&FA.dat.fiscal||{};FCAMPOS.forEach(function(c){var k="fx"+c[0];fp[c[0]]=String(DRAFT[k]!=null?DRAFT[k]:(f0[c[0]]||"")).trim()});
     var rf=await hacer("prop_fiscal_guardar",{p:fp},"Datos guardados",b);if(rf&&rf.ok){FCAMPOS.forEach(function(c){delete DRAFT["fx"+c[0]]});delete CONF.fx;FA.dat=null;cargaFac();pinta()}return}
   if(ds.fi){var id=+ds.fi,n=String(dv("fn"+id)).trim(),dn=String(dv("fd"+id)).trim();
