@@ -148,7 +148,7 @@ a{color:var(--lav)}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-10-facturas2";
+var APPV="2026-12-10-mensajes";
 var TABS=[["hoy","Hoy"],["cl","Claude"],["compra","Compra"],["dias","Días"],["rec","Recepción"],["mant","Mant."],["res","Reservas"],["adm","Admin"],["prop","Propietarios"],["gas","Gastos"],["eq","Equipo"],["pagos","Pagos"],["mail","Emails"],["ag","Agenda"]];
 var D=null,TAB="hoy",OPEN={},DRAFT={},BUSY=false,FALLO=null,ULT=0;
 var ADM={piso:"g:todo",gen:null,dat:null,grp:null,carga:false,fallo:0};
@@ -630,11 +630,18 @@ function vPr1(x){
     (ti==="contrato"?'<label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" data-pk="'+k+'s"'+(dv(k+"s")!=="0"?" checked":"")+' style="width:20px;height:20px"> Para que lo firme desde la app</label>':"")+
     '<div class="acc"><button class="btn" data-psu="'+id+'">⬆️ Subir</button></div>';
   return '<div class="it">'+det("pr"+id,"<b>"+esc(x.nombre)+"</b> "+tags,b)+"</div>"}
+var PMT={sugerencia:"💡 Sugerencia",paquete:"📦 Paquete",reponer:"🧺 Reponer",mantenimiento:"🔧 Avería",foto:"📷 Foto",pregunta:"❓ Pregunta",llegada:"🕔 Su llegada",otro:"✉️ Mensaje"};
+function vPrMsg(l){
+  var sin=l.filter(function(m){return !m.respondido}).length;
+  var it=l.map(function(m){return '<div class="it"><div><b>'+esc(m.nombre)+"</b> · "+esc(m.piso||"")+" · "+fdd(m.creado)+" "+(m.respondido?'<span class="tag lav">Contestado</span>':'<span class="tag mal">Sin contestar</span>')+'</div><div class="m">'+(PMT[m.tipo]||"✉️ Mensaje")+(m.foto?" · con foto":"")+"</div><div>«"+esc(m.texto)+"»</div>"+(m.respuesta?'<div class="m">↳ Loto: '+esc(m.respuesta)+"</div>":"")+"</div>"}).join("");
+  return card("📨 Mensajes de propietarios",(sin?'<div class="m"><b>'+pl(sin,"mensaje sin contestar","mensajes sin contestar")+"</b>. Claude recepción contesta y organiza; lo que necesite de ti te lo pone en «Decisiones».</div>":'<div class="m">Todo contestado. Claude recepción contesta y organiza; lo que necesite de ti te lo pone en «Decisiones».</div>')+
+    det("prmsg",'<span class="m">Ver los '+l.length+" mensajes de los últimos 60 días</span>",it),sin?"aviso":"")}
 function vProp(){
   var P=PR.dat;if(!P){if(puede(PR))cargaPr();return card("Apps de propietarios",vac(PR.fallo?"No se ha podido cargar. Toca ↻.":"Cargando…"))}
   var L=P.lista||[],den=L.filter(function(x){return x.moviles>0}).length,pf=0,pe=0;L.forEach(function(x){pf+=+x.por_firmar||0;pe+=+x.pedidos||0});
   return card("Apps de propietarios",'<div>'+den+" de "+L.length+" ya han entrado en su app.</div>"+(pe?'<div class="m">'+pl(pe,"petición espera","peticiones esperan")+" a recepción.</div>":"")+(pf?'<div class="m">'+pl(pf,"documento espera","documentos esperan")+" su firma.</div>":"")+
     '<div class="m" style="margin-top:6px">Toca un propietario, «Crear enlace» y envíaselo por WhatsApp. Vale 14 días. Ve solo sus pisos, sus fechas y sus cuentas: nunca la limpieza ni datos de huéspedes.</div>')+
+    ((P.mensajes||[]).length?vPrMsg(P.mensajes):"")+
     card("",L.map(vPr1).join("")||vac("No hay propietarios."))}
 async function cargaPr(){
   if(PR.carga)return;PR.carga=true;

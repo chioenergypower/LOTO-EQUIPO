@@ -149,7 +149,22 @@ details.dd.nuevo>summary .ic{background:var(--mielb)}
 .av .re{background:var(--verdeb);border-radius:10px;padding:6px 9px;margin-top:5px;font-size:13.5px}
 .mt{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
 .mt:first-child{border-top:0}
-.mt.hecho>div{text-decoration:line-through;color:#a3a796}
+.mt.hecho>div>div:first-child{text-decoration:line-through;color:#a3a796}
+.hbt{display:flex;flex-direction:column;gap:6px;align-items:flex-end;position:relative;z-index:1;flex:0 0 auto}
+.inst{border:0;background:#fff;color:var(--verdeo);border-radius:999px;padding:8px 12px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;min-height:36px}
+.inst[hidden],.rf[hidden]{display:none}
+.nota{background:var(--mielb);border:1px solid #f0dd9c;border-radius:14px;padding:11px 13px;font-size:14px;margin:0 0 12px}
+.nota b{display:block;margin-bottom:3px}
+.conv{display:flex;flex-direction:column;gap:8px;max-height:38vh;overflow:auto;padding:4px 2px 8px;margin-bottom:6px}
+.bb{max-width:86%;padding:8px 11px;border-radius:14px;font-size:14px}
+.bb.yo{align-self:flex-end;background:var(--verdeo);color:#fff;border-bottom-right-radius:4px}
+.bb.lo{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
+.bb small{display:block;font-size:11.5px;opacity:.75;margin-bottom:2px}
+#visor{position:fixed;inset:0;z-index:80;background:rgba(15,20,15,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;gap:10px}
+#visor[hidden]{display:none}
+#visor img{max-width:100%;max-height:76vh;border-radius:12px;object-fit:contain;background:#fff}
+#visor .acc{justify-content:center;color:#fff}
+.pasos{margin:6px 0 0;padding-left:20px}.pasos li{margin:5px 0}
 #fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;border:0;border-radius:999px;background:var(--verdeo);color:#fff;font-weight:600;padding:13px 18px;box-shadow:0 8px 22px rgba(47,74,54,.35);cursor:pointer;display:flex;align-items:center;gap:7px;min-height:50px}
 #fab[hidden]{display:none}
 #hoja{position:fixed;inset:0;z-index:40;background:rgba(30,40,30,.45);display:flex;align-items:flex-end;justify-content:center}
@@ -171,25 +186,26 @@ footer button{border:0;background:none;color:var(--mut);text-decoration:underlin
 </head>
 <body>
 <div class="wrap">
-<header><div><div class="ojo">Loto · Sierra Nevada</div><h1 id="hola">Mi apartamento</h1><div class="sub" id="sub"></div></div><button class="rf" id="rf" type="button" hidden>↻</button></header>
+<header><div><div class="ojo">Loto · Sierra Nevada</div><h1 id="hola">Mi apartamento</h1><div class="sub" id="sub"></div></div><div class="hbt"><button class="inst" id="inst" type="button" hidden>📲 Instalar</button><button class="rf" id="rf" type="button" hidden>↻ Actualizar</button></div></header>
 <nav id="nav"></nav>
 <div class="pisos" id="pisos"></div>
 <main id="main"><div class="centro">Cargando…</div></main>
-<footer id="pie" hidden>Loto · intermediación y servicios turísticos<br><button type="button" id="verguia">Ver la guía otra vez</button> · <button type="button" id="salir">Salir de este móvil</button></footer>
+<footer id="pie" hidden>Loto · intermediación y servicios turísticos<br><button type="button" id="inst2" hidden>📲 Instalar en el móvil</button> <button type="button" id="verguia">Ver la guía otra vez</button> · <button type="button" id="salir">Salir de este móvil</button></footer>
 </div>
 <button type="button" id="fab" hidden>✉️ Escríbenos</button>
 <div id="hoja" hidden></div>
 <div id="guia" hidden></div>
+<div id="visor" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="../config.js"></script>
 <script>
-/* App del propietario (v2, 10/12/2026). Cada móvil tiene su clave propia (localStorage «prop_k»); se entra con el enlace que envía Loto.
+/* App del propietario (v4, 10/12/2026). Cada móvil tiene su clave propia (localStorage «prop_k»); se entra con el enlace que envía Loto.
    De los huéspedes de Booking/Airbnb solo se ven fechas, canal, personas y dinero; nunca su nombre. */
-var APPV="2026-12-10-v3b";
+var APPV="2026-12-10-v4";
 var K=null,D=null,TAB="inicio",PISO=null,BUSY=false,ULT=0,FALLO=null;
 function est0(){return {dat:null,piso:null,ts:0,carga:false,fallo:0}}
 var AN=est0(),CA=est0(),DO=est0(),FA=est0(),AV=est0(),MP=est0();AN.anio=null;CA.desde=null;
-var OPEN={},DRAFT={},SEL={e:null,s:null},CONF={},VER=null,HOJA={tipo:"",foto:null};
+var OPEN={},DRAFT={},SEL={e:null,s:null},CONF={},VER=null,HOJA={tipo:"",foto:null,modo:""},GAR=null,VIS=null;
 var TABS=[["inicio","Inicio","🏡"],["cal","Calendario","📅"],["cuentas","Cuentas","💶"],["fac","Facturas","🧾"],["hac","Hacienda","🏛️"],["docs","Documentos","📁"],["piso","Mi piso","🛋️"]];
 var MS=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"],DS=["dom","lun","mar","mié","jue","vie","sáb"];
 var COL={airbnb:["Airbnb","var(--airbnb)"],booking:["Booking","var(--booking)"],directa:["Directa de Loto","var(--directa)"],propio:["Tuya","var(--propio)"],bloq:["Bloqueada","var(--bloq)"]};
@@ -235,12 +251,37 @@ async function rpc(fn,args){
   var err=new Error(j.message||"error");err.codigo=j.message||"error";throw err}
 function cargaX(S,fn,args){if(S.carga)return;S.carga=true;var pi=args&&args.p_piso;
   rpc(fn,args||{}).then(function(j){S.dat=j;S.piso=pi;S.ts=Date.now();S.fallo=0;if(S===AN)AN.anio=j.anio;if(S===CA)CA.desde=j.desde})
-  .catch(function(){S.fallo=1}).then(function(){S.carga=false;if(!escribiendo()&&D)pinta()})}
+  .catch(function(){S.fallo=1}).then(function(){S.carga=false;if(!escribiendo()&&D){pinta();if(S===AV&&!$("hoja").hidden&&HOJA.modo==="esc")pintaHoja()}})}
 function espera(S,pi,fn,args,t){if(S.dat&&(pi===undefined||S.piso===pi))return null;if(!S.carga&&!S.fallo)cargaX(S,fn,args);return card(t,vac(S.fallo?"No se ha podido cargar. Toca ↻.":"Cargando…"))}
 
+/* ── Instalar en el móvil ── */
+var BIP=null;
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();BIP=e});
+window.addEventListener("appinstalled",function(){BIP=null;toast("¡Listo! Ya la tienes en tu móvil",4500);if(D)pinta()});
+function instalada(){try{return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}catch(e){return false}}
+function esIOS(){var u=navigator.userAgent||"";return /iphone|ipad|ipod/i.test(u)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)}
+/* En iPhone el icono se guarda con la dirección de la página: sin manifiesto, y con la clave de este móvil en el «#» (no sale del teléfono) */
+if(esIOS()){var MF=document.querySelector('link[rel="manifest"]');if(MF)MF.remove()}
+function pintaInst(){var no=!D||instalada();$("inst").hidden=no;$("inst2").hidden=no}
+async function instalar(){
+  if(instalada()){toast("Ya la tienes instalada en tu móvil ✓");return}
+  if(BIP){var e=BIP;BIP=null;try{e.prompt();var r=await e.userChoice;if(r&&r.outcome==="accepted"){toast("¡Listo! Ya la tienes en tu móvil",4500);return}}catch(x){}}
+  if(esIOS()&&K){try{history.replaceState(null,"",location.pathname+location.search+"#k="+K)}catch(x){}}
+  var an=/android/i.test(navigator.userAgent||""),t;
+  if(esIOS())t='<ol class="pasos"><li>Abajo, en Safari, toca el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba).</li><li>Baja y toca <b>«Añadir a pantalla de inicio»</b>.</li><li>Toca <b>«Añadir»</b>. ¡Listo! Ya tienes el icono de Loto en tu móvil.</li></ol><div class="m" style="margin-top:8px">Hazlo desde Safari. Si la abriste desde WhatsApp, toca primero «Abrir en Safari».</div>';
+  else if(an)t='<ol class="pasos"><li>Toca el menú <b>⋮</b> de arriba a la derecha.</li><li>Toca <b>«Instalar aplicación»</b> o <b>«Añadir a pantalla de inicio»</b>.</li><li>Confirma. ¡Listo! Ya tienes el icono de Loto en tu móvil.</li></ol><div class="m" style="margin-top:8px">Si la abriste desde WhatsApp, toca primero «Abrir en Chrome».</div>';
+  else t='<div>En el ordenador: en Chrome o Edge, toca el icono de instalar de la barra de direcciones (o el menú ⋮ › «Instalar»).</div><div class="m" style="margin-top:8px">Lo mejor es tenerla en el móvil: abre allí el enlace que te envió Loto y toca «📲 Instalar».</div>';
+  HOJA.modo="inst";$("hoja").hidden=false;$("hoja").innerHTML='<div class="pan"><button class="x" id="hx" aria-label="Cerrar">✕</button><h2>📲 Instalar en el móvil</h2><div class="m" style="margin-bottom:6px">Así la tienes siempre a mano, como cualquier otra app. Son tres toques:</div>'+t+'<div class="acc"><button class="btn" id="hx2">Entendido</button></div></div>'}
+/* Versión nueva publicada: se recarga sola si no se está escribiendo nada */
+setInterval(async function(){if(window.PROP_RPC||document.hidden||BUSY||escribiendo()||GI>=0||!$("hoja").hidden||!$("visor").hidden)return;
+  try{var r=await fetch(location.pathname+"?x="+Date.now(),{cache:"no-store"});var m=/var APPV="([^"]+)"/.exec(await r.text());
+    if(m&&m[1]!==APPV&&!Object.keys(DRAFT).some(function(k){return DRAFT[k]}))location.replace(location.pathname+location.search)}catch(e){}},600000);
+
 /* ── Entrar ── */
-function pantalla(t,txt){$("nav").innerHTML="";$("pisos").innerHTML="";$("rf").hidden=true;$("pie").hidden=true;$("fab").hidden=true;$("main").innerHTML='<div class="centro"><b>'+t+"</b>"+txt+"</div>"}
+function pantalla(t,txt){$("inst").hidden=true;$("inst2").hidden=true;$("nav").innerHTML="";$("pisos").innerHTML="";$("rf").hidden=true;$("pie").hidden=true;$("fab").hidden=true;$("main").innerHTML='<div class="centro"><b>'+t+"</b>"+txt+"</div>"}
 async function arranca(){
+  var mk=/[#&]k=([a-f0-9]{48})(?:&|$)/.exec(location.hash||"");
+  if(mk){if(!lsG("prop_k"))lsS("prop_k",mk[1]);if(!/[#&]i=/.test(location.hash)){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}}
   var m=/[#&]i=([a-f0-9]{32,100})/.exec(location.hash||"");
   K=lsG("prop_k");
   if(m){
@@ -274,7 +315,7 @@ function puntos(){var p={};if(D){if(D.por_firmar)p.docs=1;if(nuevosAv())p.piso=1
 function pinta(){
   if(!D)return;
   $("hola").textContent="Hola";$("sub").textContent=(D.pisos||[]).map(function(x){return x.piso}).join(" · ")||"con Loto";
-  var h=new Date();$("rf").hidden=false;$("rf").textContent="↻ "+String(h.getHours()).padStart(2,"0")+":"+String(h.getMinutes()).padStart(2,"0");
+  var h=new Date();$("rf").hidden=false;$("rf").textContent="↻ Actualizar";$("rf").title="Al día a las "+String(h.getHours()).padStart(2,"0")+":"+String(h.getMinutes()).padStart(2,"0");pintaInst();
   $("pie").hidden=false;$("fab").hidden=false;
   var ps=(D.pisos||[]).map(function(x){return x.piso});
   $("pisos").innerHTML=ps.length>1&&TAB!=="inicio"&&TAB!=="docs"?ps.map(function(p){return '<button type="button" data-piso="'+esc(p)+'"'+(p===PISO?' class="on"':"")+">"+esc(p)+"</button>"}).join(""):"";
@@ -286,6 +327,9 @@ function pinta(){
 function vInicio(){
   var h="",nv=nuevosAv();
   if(D.por_firmar)h+=card("Tienes algo para firmar",'<div class="acc"><button class="btn s" data-ir="docs">Ver y firmar ›</button></div>',"aviso");
+  (D.llegadas||[]).forEach(function(l){var hoyL=l.entrada===D.hoy,quien=l.tipo==="reserva"?"La llegada de tu huésped":"Tu llegada";
+    var st=!hoyL?"Mañana te decimos aquí cómo está el piso.":l.estado==="listo"?"✅ El piso está listo"+(l.listo_a?" (desde las "+esc(l.listo_a)+")":"")+".":l.estado==="limpiando"?"🧹 Lo están limpiando ahora mismo. En cuanto esté listo lo verás aquí.":"⏳ Todavía falta limpiarlo. En cuanto esté listo lo verás aquí.";
+    h+=card("🧳 "+quien+" "+(hoyL?"de hoy":"de mañana")+" · "+esc(l.piso),"<div>"+st+"</div>"+(l.hora?'<div class="m">Llegada a las '+esc(l.hora)+"</div>":""),hoyL&&l.estado!=="listo"?"aviso":"")});
   if(nv)h+=card("🔔 "+pl(nv,"aviso nuevo","avisos nuevos"),'<div class="acc"><button class="btn s" data-ir="piso" data-abre="avisos">Verlos ›</button></div>',"aviso");
   (D.pisos||[]).forEach(function(p){
     var ah=p.ahora||{},ma=p.mes_actual,mn=p.mes_anterior;
@@ -298,8 +342,9 @@ function vInicio(){
       return row('<span class="pt" style="background:'+COL[c][1]+'"></span>'+fd(r.entrada)+" → "+fd(r.salida),'<span class="m">'+(r.tipo==="propietario"?"Tuya":canal(r.canal))+" · "+pl(r.noches||noches(r.entrada,r.salida),"noche","noches")+"</span>")}).join(""):vac("No hay reservas próximas."),false);
   });
   if(D.pedidos_pendientes)h+=card("",'<div class="row n"><span>'+pl(D.pedidos_pendientes,"petición tuya espera","peticiones tuyas esperan")+'</span><button class="btn s cl" data-ir="cal">Ver ›</button></div>');
-  h+=card("",'<div class="row n"><span><b>¿Algo que contarnos?</b><div class="m">Un paquete, una sugerencia, una foto…</div></span><button class="btn s" data-hoja="1">✉️ Escríbenos</button></div>');
+  h+=card("",'<div class="row n"><span><b>¿Algo que contarnos?</b><div class="m">Paquetes, dudas, tu llegada, averías… Escríbenos siempre por aquí, no por WhatsApp: queda todo guardado.</div></span><button class="btn s" data-hoja="1">✉️ Escríbenos</button></div>');
   if(!(D.meses||[]).length)h+=card("",'<div class="m">Las cuentas de cada mes aparecen aquí desde diciembre de 2026.</div>');
+  if(!instalada())h+=card("",'<div class="row n"><span><b>📲 Tenla siempre contigo</b><div class="m">Ponla como una app en tu teléfono.</div></span><button class="btn s" data-inst="1">Instalar</button></div>');
   return h}
 
 /* ── Calendario ── */
@@ -314,6 +359,8 @@ function HZ(){return (CA.dat&&CA.dat.horas)||HZ0}
 function finPed(x){return x.cierra_hasta||x.salida}
 function tardeTxt(){var t=dv("tipo"),hs=dv("hs"),s=dv("s"),z=HZ();if((t!=="me_alojo"&&t!=="reserva")||!hs||!s||hs<=z.salida_tarde)return "";
   return "⚠️ "+(t==="reserva"?"Tu huésped sale":"Sales")+" a las "+esc(hs)+": ese día ya no da tiempo a limpiar. Cerramos también la noche del "+fd(s)+" y el piso queda libre desde el "+fd(mas(s,1))+"."}
+function antesTxt(){var t=dv("tipo"),ho=dv("hora"),z=HZ();if((t!=="me_alojo"&&t!=="reserva")||!ho||ho>=z.checkin)return "";
+  return "⏰ "+(t==="reserva"?"Tu huésped quiere":"Quieres")+" entrar antes de las "+esc(z.checkin)+". Si el piso está libre ese día, sin problema; si sale alguien, primero hay que limpiarlo. El día de la llegada mira la app: te decimos cómo está el piso."}
 function tipoPed(x){return x.tipo==="me_alojo"?"Me alojo yo":x.tipo==="reserva"?"Reserva para "+esc(x.huesped&&x.huesped.nombre||"tu huésped"):x.tipo==="bloquear"?"Bloqueo · "+({obras:"obras",limpieza:"limpieza",otro:"otro motivo"})[x.motivo]:
   "Cerrado · "+({cliente:"cliente tuyo",familiar:"familiar o amigo",obras:"obras",otro:"otro motivo"})[x.motivo]}
 function vCal(){
@@ -333,7 +380,8 @@ function vCal(){
   if(VER)h+=vVer(C);
   h+=vPedir(C);
   var pd=C.pedidos||[];
-  h+=dd("mispet","📝","Mis peticiones","",pd.length||"",pd.length?pd.map(function(x){return vPed(x,C)}).join(""):vac("Todavía no has pedido nada."),false);
+  h+=dd("mispet","📝","Mis peticiones","Para abrir de nuevo unas fechas, entra aquí",pd.length||"",(pd.length?pd.map(function(x){return vPed(x,C)}).join(""):vac("Todavía no has pedido nada."))+
+    '<div class="m" style="margin-top:8px">¿Cerraste unas fechas y ya no las necesitas? Toca ese día en el calendario (o búscalo aquí) y pulsa «Abrir de nuevo estas fechas»: vuelven a estar a la venta al momento.</div>',false);
   return h}
 function vVer(C){
   var h="";
@@ -363,7 +411,7 @@ function vPedir(C){
     if(t==="me_alojo"||t==="reserva"){var z=HZ();h+='<label class="fl"><span>Personas</span><input class="fi" type="number" inputmode="numeric" min="1" max="20" data-d="pers" value="'+esc(dv("pers"))+'"></label>'+
       '<div class="f2"><label class="fl"><span>Hora de llegada</span><input class="fi" type="time" data-d="hora" value="'+esc(dv("hora"))+'"></label><label class="fl"><span>Hora de salida</span><input class="fi" type="time" data-d="hs" value="'+esc(dv("hs"))+'"></label></div>'+
       '<div class="hint">🕔 Entrada a partir de las <b>'+esc(z.checkin)+'</b> · salida hasta las <b>'+esc(z.checkout)+'</b>. Si '+(t==="reserva"?"tu huésped sale":"sales")+' después de las '+esc(z.salida_tarde)+', cerramos también esa noche para poder limpiar.</div>';
-      var ta=tardeTxt();h+='<div id="tarde" class="tarde"'+(ta?"":" hidden")+">"+ta+"</div>"}
+      var ta=tardeTxt(),at=antesTxt();h+='<div id="antes" class="tarde"'+(at?"":" hidden")+">"+at+'</div><div id="tarde" class="tarde"'+(ta?"":" hidden")+">"+ta+"</div>"}
     if(t==="reserva")h+='<label class="fl"><span>Nombre y apellidos del huésped</span><input class="fi" data-d="hn" autocomplete="off" value="'+esc(dv("hn"))+'"></label>'+
       '<div class="f2"><label class="fl"><span>Teléfono</span><input class="fi" type="tel" inputmode="tel" data-d="ht" value="'+esc(dv("ht"))+'"></label><label class="fl"><span>Email</span><input class="fi" type="email" inputmode="email" data-d="he" value="'+esc(dv("he"))+'"></label></div>';
     if(t==="bloquear"){h+='<label class="fl"><span>Motivo</span><select class="fi" data-d="motivo"><option value="">Elige…</option>'+[["obras","Obras o reparaciones"],["limpieza","Limpieza a fondo"],["otro","Otro motivo"]].map(function(o){return '<option value="'+o[0]+'"'+(mo===o[0]?" selected":"")+">"+o[1]+"</option>"}).join("")+"</select></label>";
@@ -374,6 +422,18 @@ function vPedir(C){
     h+='<div class="acc"><button class="btn" id="enviar">'+(t==="reserva"?"Hacer la reserva":t==="bloquear"?"Bloquear fechas":"Reservar para mí")+'</button></div><div class="m" style="margin-top:6px">Se cierra al momento en Booking y Airbnb. Puedes abrirlo de nuevo antes de la llegada.</div>'}
   return dd("pedir","➕","Pedir fechas",t?"":"Alojarte, reservar para alguien o bloquear","",h,!!(t||SEL.e))}
 
+/* ── Arreglos: mano de obra, material y fotos ── */
+function arrDet(c){var p=[];if(+c.minutos||+c.mano_obra)p.push("Mano de obra: "+(+c.minutos?Math.round(+c.minutos)+" min, ":"")+eur(c.mano_obra));
+  var ml=(c.materiales||[]).map(function(x){return esc(x.concepto)+(x.precio!=null?" "+eur(x.precio):"")});if(ml.length)p.push("Material: "+ml.join(", "));else if(+c.material)p.push("Material: "+eur(c.material));
+  return (p.length?'<div class="m">🔧 '+p.join(" · ")+"</div>":"")+(+c.fotos?'<div class="acc"><button class="btn s gris" data-fotop="'+(c.parte||c.id)+'" data-nf="'+(+c.fotos)+'">📷 Ver '+(+c.fotos===1?"la foto":"las "+(+c.fotos)+" fotos")+"</button></div>":"")}
+async function verFoto(parte,n,i){VIS={p:parte,n:n,i:i};var v=$("visor");v.hidden=false;v.innerHTML='<div class="acc">Cargando la foto…</div>';
+  var cerrar='<button class="btn s" id="vx">Cerrar</button>';
+  try{var r=await rpc("prop_parte_foto",{p_parte:parte,p_n:i});if(!VIS||VIS.p!==parte||VIS.i!==i)return;
+    v.innerHTML='<img alt="Foto del arreglo" src="data:'+esc(r.mime||"image/jpeg")+";base64,"+String(r.b64||"").replace(/[^A-Za-z0-9+\/=]/g,"")+'"><div class="acc">'+
+      (n>1?'<button class="btn s gris" id="vant"'+(i>0?"":" disabled")+' aria-label="Foto anterior">‹</button><span>'+(i+1)+" de "+n+'</span><button class="btn s gris" id="vsig"'+(i<n-1?"":" disabled")+' aria-label="Foto siguiente">›</button>':"")+cerrar+"</div>"}
+  catch(e){v.innerHTML='<div class="acc">No se ha podido abrir la foto.</div><div class="acc">'+cerrar+"</div>"}}
+function cierraVisor(){VIS=null;$("visor").hidden=true;$("visor").innerHTML=""}
+
 /* ── Cuentas (mes y año) ── */
 function lineasMes(x){
   var pro=x.forma==="propia",iva=+x.iva||0,t=row("Pagaron los huéspedes",eur(x.total),"n")+(iva?row("IVA 10 % (lo declaras tú)",'<span class="neg">−'+eur(iva)+"</span>"):"")+
@@ -381,7 +441,7 @@ function lineasMes(x){
     (iva?row("Te vuelve el IVA",'<span class="pos">+'+eur(iva)+"</span>"):"")+row("Tus reservas",eur(x.propietario),"tot");
   (x.propias||[]).forEach(function(p){t+=row("Tu estancia "+fd(p.entrada)+" → "+fd(p.salida),'<span class="neg">−'+eur(p.importe)+"</span>")});
   if(+x.internet)t+=row("Internet del mes",'<span class="neg">−'+eur(x.internet)+"</span>");
-  (x.cargos||[]).forEach(function(c){t+=row(esc(c.concepto),'<span class="neg">−'+eur(c.importe)+"</span>")});
+  (x.cargos||[]).forEach(function(c){t+=row(esc(c.concepto),'<span class="neg">−'+eur(c.importe)+"</span>")+(c.tipo==="arreglo"?arrDet(c):"")});
   t+=row("Recibes",eur(x.a_pagar),"fin");
   if(+x.pendiente)t+='<div class="m">Quedan '+eur(x.pendiente)+" pendientes para el mes que viene.</div>";
   if(x.partes>1)t+='<div class="m">A repartir entre '+x.partes+" propietarios.</div>";
@@ -466,13 +526,52 @@ function vGastos(ms){
   if(t.uso)inner+='<div class="m">Aparte: '+eur(t.uso)+" de limpiezas de tus estancias y de tus reservas para otras personas. Es uso propio: normalmente no se desgrava (pregúntale a tu asesor).</div>";
   lista.forEach(function(m){var g=gastosMes(m),fl=(m.facturas_loto||[]).map(function(f){return row("Factura de Loto N.º "+esc(f.numero||""),eur(f.total))}).join("");
     inner+=dd("hg"+m.mes,"📆",Fmes(m.mes),(m.facturas_loto||[]).length?"Con factura de Loto":"Factura de Loto: a primeros del mes siguiente",eur(g.ded),
-      row("Servicio de Loto (IVA incl.)",eur(g.loto),"n")+row("Comisiones Booking / Airbnb",eur(g.com))+g.l.map(function(c){return row(esc(c.concepto),eur(c.importe))}).join("")+
-      (g.int?row("Internet",eur(g.int)):"")+fl,false)});
-  inner+='<div class="m" style="margin-top:8px">Para desgravar un gasto hace falta su factura. Las de Loto las tienes en «Documentos». Tu asesor añade lo demás (IBI, comunidad, seguro, amortización…).</div>';
+      row("Servicio de Loto (IVA incl.)",eur(g.loto),"n")+row("Comisiones Booking / Airbnb",eur(g.com))+g.l.map(function(c){return row(esc(c.concepto),eur(c.importe))+(c.tipo==="arreglo"?arrDet(c):"")}).join("")+
+      (g.int?row("Internet",eur(g.int)):"")+fl+docsMes("factura_canal",m.mes).map(docRow).join(""),false)});
+  inner+='<div class="m" style="margin-top:8px">Para desgravar un gasto hace falta su factura. Las de Loto y las de Booking y Airbnb las tienes aquí y en «Documentos». Tus gastos (IBI, comunidad, seguro…) los puedes subir en «Para tu renta».</div>';
   return dd("hgas","💸","Tus gastos","Lo que puedes desgravar",eur(t.ded),inner,false)}
+function docsMes(tipo,mes){return (DO.dat&&DO.dat.docs||[]).filter(function(d){return d.tipo===tipo&&(!mes||d.mes===mes)&&(!d.piso||d.piso===PISO)})}
+var GCAT=[["ibi","IBI"],["comunidad","Comunidad"],["seguro","Seguro del piso"],["suministros","Luz, agua o gas"],["basura","Tasa de basura"],["reparacion","Reparación"],["mobiliario","Muebles y equipamiento"],["asesoria","Asesoría"],["intereses","Intereses de la hipoteca"],["otro","Otro gasto"]];
+function gcat(k){return (GCAT.filter(function(c){return c[0]===k})[0]||["","Gasto"])[1]}
+function misGastos(anio){return docsMes("gasto").filter(function(d){return String(d.fecha||d.mes||"").slice(0,4)===String(anio)}).sort(function(a,b){return String(a.fecha).localeCompare(String(b.fecha))})}
+var USOTXT={me_alojo:"Estuviste tú",reserva:"Tu reserva para otra persona",cerrar:"Fechas cerradas por ti"};
+function usoMes(m){var l=[];(m.propias||[]).forEach(function(p){l.push({t:"Estuviste tú",e:p.entrada,s:p.salida})});
+  (m.cargos||[]).forEach(function(c){if(!USO[c.tipo])return;var x=/del (\d\d)\/(\d\d) al (\d\d)\/(\d\d)/.exec(c.concepto||"");l.push({t:USOTXT[c.tipo],txt:x?"del "+x[1]+"/"+x[2]+" al "+x[3]+"/"+x[4]:""})});return l}
+function facDelMes(mes){if(!FA.dat||FA.dat.fuera)return null;return facMias().filter(function(f){return f.estado==="emitida"&&String(f.salida).slice(0,7)===mes}).length}
+function vNoches(ms){
+  var l=ms.filter(function(m){return !m.vacio}),tot=0,inner="";
+  l.forEach(function(m){tot+=+m.noches||0;var fc=facDelMes(m.mes),us=usoMes(m);
+    inner+='<div class="it"><div class="row n"><span><b>'+Fmes(m.mes)+'</b></span><span class="nw"><b>'+pl(+m.noches||0,"noche","noches")+"</b></span></div>"+
+      '<div class="m">'+pl(+m.reservas||0,"reserva","reservas")+" · "+(fc==null?(FA.dat&&FA.dat.fuera?"facturas: las prepara Loto aparte":"facturas: cargando…"):fc?pl(fc,"factura a huéspedes","facturas a huéspedes"):"facturas: se hacen cuando Loto compruebe tu alta en el IVA")+"</div>"+
+      us.map(function(u){return '<div class="m">🧡 '+u.t+" "+(u.e?"del "+fd(u.e)+" al "+fd(u.s)+" ("+pl(noches(u.e,u.s),"noche","noches")+")":esc(u.txt))+" · sin factura: no hay alquiler</div>"}).join("")+"</div>"});
+  inner+='<div class="m" style="margin-top:8px">Cada reserva cuenta en el mes en que se va el huésped, igual que en «Cuentas» y en las facturas. Cuando estás tú, o alguien tuyo sin alquiler, no hay factura: no se cobra alquiler.</div>';
+  return dd("hnoch","🛏️","Noches alquiladas","Mes a mes, con sus facturas",pl(tot,"noche","noches"),l.length?inner:vac("Todavía no hay meses."),false)}
+function vRenta(an,J){
+  var gp=misGastos(J.anio),tgp=0;gp.forEach(function(d){tgp+=+d.importe||0});tgp=n2(tgp);
+  var ing=n2(an.total-an.iva),gas=n2(an.com+(an.loto-an.lotoIva)+an.otros),rend=n2(ing-gas-tgp);
+  var fl=[];(J.meses||[]).forEach(function(m){(m.facturas_loto||[]).forEach(function(f){fl.push(f.numero)})});var fcn=docsMes("factura_canal").filter(function(d){return String(d.mes||"").slice(0,4)===String(J.anio)});
+  var t=row("Ingresos sin IVA",eur(ing),"n")+row("Comisiones Booking / Airbnb",'<span class="neg">−'+eur(an.com)+"</span>")+
+    row("Servicio de Loto (sin IVA)",'<span class="neg">−'+eur(an.loto-an.lotoIva)+"</span>")+row("Internet y arreglos",'<span class="neg">−'+eur(an.otros)+"</span>")+
+    row("Tus gastos (los que subes tú)",tgp?'<span class="neg">−'+eur(tgp)+"</span>":eur(0))+row("Rendimiento",eur(rend),"fin");
+  t+='<div class="it"><b>Las facturas que cuentan</b>'+
+    '<div class="m">🧾 Facturas de Loto: '+(fl.length?esc(fl.join(", ")):"llegan a primeros de cada mes")+"</div>"+
+    '<div class="m">🧾 Facturas de Booking y Airbnb: '+(fcn.length?fcn.length+" (en «Tus gastos», en su mes)":"las subimos cada mes en cuanto llegan")+"</div>"+
+    '<div class="m">🧾 Tus justificantes: '+(gp.length?gp.length:"ninguno todavía")+"</div></div>";
+  t+='<div class="it"><b>Sube tus gastos del piso</b><div class="m">Si quieres, ve subiendo aquí los gastos de tu piso: IBI, comunidad, seguro, luz y agua, basura, reparaciones, muebles, asesoría… Quedan guardados con su factura, se restan arriba y salen en el Excel para tu asesor.</div>'+
+    '<label class="fl"><span>¿Qué gasto es?</span><select class="fi" data-d="gcat"><option value="">Elige…</option>'+GCAT.map(function(c){return '<option value="'+c[0]+'"'+(dv("gcat")===c[0]?" selected":"")+">"+c[1]+"</option>"}).join("")+"</select></label>"+
+    '<label class="fl"><span>Concepto (opcional)</span><input class="fi" data-d="gcon" maxlength="120" placeholder="Ej.: IBI de 2026" value="'+esc(dv("gcon"))+'"></label>'+
+    '<div class="f2"><label class="fl"><span>Fecha de la factura</span><input class="fi" type="date" data-d="gfec" value="'+esc(dv("gfec"))+'"></label><label class="fl"><span>Importe (€)</span><input class="fi" data-d="gimp" inputmode="decimal" placeholder="0,00" value="'+esc(dv("gimp"))+'"></label></div>'+
+    '<label class="fl"><span>Factura o recibo (PDF o foto)</span><input class="fi" type="file" id="garch" accept="application/pdf,image/*"></label>'+(GAR?'<div class="m">✓ Elegido: <b>'+esc(GAR.nombre)+"</b></div>":"")+
+    '<div class="acc"><button class="btn" id="gsub">Guardar el gasto</button></div></div>';
+  if(gp.length)t+='<div class="it"><b>Tus gastos de '+J.anio+"</b>"+gp.map(function(d){var k="gq"+d.id;return '<div class="row"><span><b>'+esc(d.titulo)+'</b><div class="m">'+gcat(d.categoria)+(d.fecha?" · "+fd(d.fecha):"")+'</div></span><span class="nw">'+eur(d.importe)+"</span></div>"+
+    '<div class="acc"><button class="btn s cl" data-ab="'+d.id+'">Abrir</button>'+(CONF[k]?'<button class="btn s rojo" data-gq="'+d.id+'" data-si="1">Sí, quitar</button><button class="btn s gris" data-gqn="'+d.id+'">No</button>':'<button class="btn s gris" data-gq="'+d.id+'">Quitar</button>')+"</div>"}).join("")+
+    '<div class="m">«Quitar» lo saca de la lista; no se pierde.</div></div>';
+  t+='<div class="m" style="margin-top:8px">Cifras orientativas. Tu asesor añade la amortización del piso.</div>';
+  return dd("hrenta","🧾","Para tu renta","Todo junto: ingresos, gastos y facturas",eur(rend),t,false)}
 var PLAZO=["del 1 al 20 de abril","del 1 al 20 de julio","del 1 al 20 de octubre","del 1 al 30 de enero"];
 function vHac(){
   var w=espera(AN,PISO,"prop_anio",{p_piso:PISO,p_anio:AN.piso===PISO?AN.anio:null},"Hacienda");if(w)return w;
+  if(!DO.dat&&!DO.carga&&!DO.fallo)cargaX(DO,"prop_documentos",{});if(!FA.dat&&!FA.carga&&!FA.fallo)cargaX(FA,"prop_facturas",{});
   var J=AN.dat,q=trimestres(J.meses||[]),h="",an=sumaQ([].concat(q[0],q[1],q[2],q[3]));
   h+='<section class="card hero"><div class="lab">Hacienda · '+J.anio+" · "+esc(PISO)+'</div><div class="big">'+eur(an.res)+'</div><div class="peq">IVA a ingresar en el año (modelo 303), ya calculado</div>'+
     '<div class="acc"><button class="btn s cl" data-csvhac="1">⬇️ Excel para tu asesor</button></div></section>';
@@ -480,7 +579,7 @@ function vHac(){
     '<div class="it"><b>1 · Alta en el IVA (modelo 036)</b><div class="m">Una sola vez. Súbela en «Facturas».</div></div>'+
     '<div class="it"><b>2 · Cada trimestre: modelo 303</b><div class="m">El IVA del 10 % de tus reservas, menos el IVA del servicio de Loto.</div></div>'+
     '<div class="it"><b>3 · En enero: modelo 390</b><div class="m">El resumen del IVA de todo el año.</div></div>'+
-    '<div class="it"><b>4 · En la renta</b><div class="m">Lo que ganas con el piso, restando tus gastos (abajo, «Tus gastos» y «Para tu renta»).</div></div>',!OPEN.hqvisto);
+    '<div class="it"><b>4 · En la renta</b><div class="m">Lo que ganas con el piso, restando tus gastos (abajo, «Tus gastos» y «Para tu renta», donde puedes subir el IBI, la comunidad…).</div></div>',!OPEN.hqvisto);
   ["1.er","2.º","3.er","4.º"].forEach(function(nm,i){if(!q[i].length)return;var s=sumaQ(q[i]),meses=q[i].map(function(m){return MS[+m.mes.slice(5)-1]}).join(", ");
     h+=dd("hq"+i,"🧮",nm+" trimestre · modelo 303",meses+(q[i].some(function(m){return m.en_curso})?" · en curso":""),eur(s.res),
       row("IVA de tus reservas (10 %)",eur(s.iva),"n")+'<div class="m">Es el IVA repercutido: lo pagaron tus huéspedes.</div>'+
@@ -488,15 +587,13 @@ function vHac(){
       row("A ingresar",eur(s.res),"fin")+'<div class="m">Se presenta '+PLAZO[i]+". Cifras orientativas: confírmalas con tu asesor.</div>",false)});
   h+=dd("h390","📘","Resumen del año · modelo 390","Se presenta en enero",eur(an.res),row("IVA repercutido (10 %)",eur(an.iva),"n")+row("IVA soportado (Loto, 21 %)",'<span class="neg">−'+eur(an.lotoIva)+"</span>")+row("Resultado del año",eur(an.res),"fin"),false);
   h+=vGastos(J.meses||[]);
-  var ing=n2(an.total-an.iva),gas=n2(an.com+(an.loto-an.lotoIva)+an.otros);
-  h+=dd("hrenta","🧾","Para tu renta","Rendimiento del piso, orientativo",eur(ing-gas),row("Ingresos sin IVA",eur(ing),"n")+row("Comisiones Booking / Airbnb",'<span class="neg">−'+eur(an.com)+"</span>")+
-    row("Servicio de Loto (sin IVA)",'<span class="neg">−'+eur(an.loto-an.lotoIva)+"</span>")+row("Internet y arreglos",'<span class="neg">−'+eur(an.otros)+"</span>")+row("Rendimiento",eur(ing-gas),"fin")+
-    '<div class="m">Tu asesor añade lo demás (IBI, comunidad, amortización…).</div>',false);
+  h+=vNoches(J.meses||[]);
+  h+=vRenta(an,J);
   return h}
 
 /* ── Documentos ── */
-var TIPOS={contrato:"Contrato",iva_036:"Alta en el IVA (036)",registro_turismo:"Registro de Turismo",factura_loto:"Factura de Loto",resumen:"Resumen del mes",otro:"Documento"};
-function docRow(d){return '<div class="row"><span><b>'+esc(d.titulo||TIPOS[d.tipo]||"Documento")+"</b>"+(d.nuevo?' <span class="tag ojo">Nuevo</span>':"")+'<div class="m">'+(d.piso?esc(d.piso)+" · ":"")+(d.firmado?"✔ Firmado el "+fdl(d.firmado):"Subido el "+fdl(d.creado))+'</div></span><button class="btn s cl" data-ab="'+d.id+'">Abrir</button></div>'}
+var TIPOS={gasto:"Gasto tuyo",factura_canal:"Factura de Booking / Airbnb",contrato:"Contrato",iva_036:"Alta en el IVA (036)",registro_turismo:"Registro de Turismo",factura_loto:"Factura de Loto",resumen:"Resumen del mes",otro:"Documento"};
+function docRow(d){return '<div class="row"><span><b>'+esc(d.titulo||TIPOS[d.tipo]||"Documento")+"</b>"+(d.nuevo?' <span class="tag ojo">Nuevo</span>':"")+'<div class="m">'+(d.piso?esc(d.piso)+" · ":"")+(d.firmado?"✔ Firmado el "+fdl(d.firmado):d.tipo==="gasto"?gcat(d.categoria)+" · "+eur(d.importe):"Subido el "+fdl(d.creado))+'</div></span><button class="btn s cl" data-ab="'+d.id+'">Abrir</button></div>'}
 function vDocs(){
   var w=espera(DO,undefined,"prop_documentos",{},"Documentos");if(w)return w;
   var ds=DO.dat.docs||[],h="";
@@ -532,15 +629,14 @@ async function abrir(id,b){
   b.disabled=false;b.textContent=t0}
 
 /* ── Mi piso ── */
-var TAV={sugerencia:"💡 Sugerencia",paquete:"📦 Paquete",reponer:"🧺 Reponer algo",mantenimiento:"🔧 Mantenimiento",foto:"📷 Foto",otro:"✉️ Mensaje",novedad:"✨ Novedad",arreglo:"🔧 Arreglo",aviso:"🔔 Aviso",cargo:"💶 Cargo"};
+var TAV={pregunta:"❓ Pregunta",llegada:"🕔 Tu llegada",sugerencia:"💡 Sugerencia",paquete:"📦 Paquete",reponer:"🧺 Reponer algo",mantenimiento:"🔧 Mantenimiento",foto:"📷 Foto",otro:"✉️ Mensaje",novedad:"✨ Novedad",arreglo:"🔧 Arreglo",aviso:"🔔 Aviso",cargo:"💶 Cargo"};
 function vAvisos(){
   var l=AV.dat?(AV.dat.avisos||[]):[];if((D.pisos||[]).length>1)l=l.filter(function(a){return !a.piso||a.piso===PISO});
   var tach=l.filter(function(a){return a.tachado}).length,nv=l.filter(function(a){return a.nuevo}).length;
   var inner=l.length?l.map(function(a){var mio=a.de==="propietario";
     return '<div class="av'+(a.tachado?" tachado":"")+'"><button class="ck" data-tachar="'+a.id+'" aria-label="'+(a.tachado?"Quitar el tachado":"Tachar")+'">✓</button><div class="tx"><div class="de">'+(TAV[a.tipo]||"")+" · "+(mio?"Tú":"Loto")+" · "+fd(a.creado)+(a.nuevo?' <span class="tag ojo">Nuevo</span>':"")+"</div><div>"+esc(a.texto)+"</div>"+
       (a.foto?'<div class="acc"><button class="btn s gris" data-ab="'+a.id+'" data-foto="1">📷 Ver foto</button></div>':"")+(a.respuesta?'<div class="re">Loto: '+esc(a.respuesta)+"</div>":mio?'<div class="m">Loto lo ha recibido.</div>':"")+"</div></div>"}).join(""):vac("Aquí verás lo que te contamos (arreglos, cosas nuevas en tu piso…) y lo que nos escribas.");
-  if(tach)inner+='<div class="acc">'+(CONF.qt?'<button class="btn s rojo" id="qtsi">Sí, quitar '+tach+'</button><button class="btn s gris" id="qtno">No</button>':'<button class="btn s gris" id="qt">Quitar los tachados ('+tach+")</button>")+"</div>";
-  inner+='<div class="acc"><button class="btn s" data-hoja="1">✉️ Escríbenos</button></div>';
+  inner+='<div class="m" style="margin-top:8px">Todo queda guardado: no se borra nunca. Tachar solo lo marca como visto.</div><div class="acc"><button class="btn s" data-hoja="1">✉️ Escríbenos</button></div>';
   return dd("avisos","🔔","Avisos y mensajes",nv?pl(nv,"nuevo","nuevos"):"Toca ✓ para tacharlos",l.length||"",inner,nv>0,nv?"nuevo":"")}
 function vPiso(){
   var w=espera(MP,PISO,"prop_mi_piso",{p_piso:PISO},"Mi piso");if(w)return w;
@@ -549,13 +645,13 @@ function vPiso(){
     '<div class="kpis"><div class="kpi"><small>Mantenimiento</small><b>'+(pend?pl(pend,"pendiente","pendientes"):"Todo bien ✓")+'</b></div><div class="kpi"><small>Cada mes</small><b>'+(+fj.internet?"Internet "+eur(fj.internet):"Sin cargos fijos")+"</b></div></div></section>";
   h+=vAvisos();
   h+=dd("mmant","🔧","Mantenimiento",pend?pl(pend,"cosa en marcha","cosas en marcha"):"Al día",mt.length||"",mt.length?mt.map(function(x){var ok=x.estado==="arreglado";
-      return '<div class="mt'+(ok?" hecho":"")+'"><span class="tag '+(ok?"ok":x.estado==="en_marcha"?"ojo":"mal")+'">'+(ok?"Arreglado":x.estado==="en_marcha"?"En marcha":"Pendiente")+'</span><div><div>'+esc(x.que)+(String(x.que||"").length>=90?"…":"")+'</div><div class="m">'+fd(x.fecha)+(ok&&x.cerrado?" → arreglado el "+fd(x.cerrado):"")+"</div></div></div>"}).join(""):vac("Nada que arreglar."),pend>0);
+      return '<div class="mt'+(ok?" hecho":"")+'"><span class="tag '+(ok?"ok":x.estado==="en_marcha"?"ojo":"mal")+'">'+(ok?"Arreglado":x.estado==="en_marcha"?"En marcha":"Pendiente")+'</span><div><div>'+esc(x.que)+(String(x.que||"").length>=90?"…":"")+'</div><div class="m">Avisado el '+fd(x.fecha)+(ok&&x.cerrado?" → arreglado el "+fd(x.cerrado):"")+"</div>"+(ok&&x.cargo!=null?'<div class="m">💶 <b>'+eur(x.cargo)+"</b> · se descuenta en Cuentas, en su mes</div>":"")+(ok?arrDet(x):(+x.fotos?arrDet({id:x.id,fotos:x.fotos}):""))+"</div></div>"}).join(""):vac("Nada que arreglar."),pend>0);
   var co=J.coste||{},rp=J.reparto||{},mn=rp.min_desde&&D.hoy>=rp.min_desde.fecha?rp.min_desde.min:rp.min;
   h+=dd("mfijo","💶","Lo que se descuenta","Cada mes y en cada caso","",
     (+fj.internet?row("Internet",eur(fj.internet)+" / mes","n"):row("Cargos fijos","Ninguno","n"))+
     (rp.pct?row("Servicio de Loto",rp.pct+" % por reserva"+(mn?" (mín. "+eur(mn)+")":"")):"")+
     (co.me_alojo!=null?row("Limpieza cuando te alojas tú",eur(co.me_alojo)):"")+row("Nueva reserva tuya para otra persona",eur(co.reserva!=null?co.reserva:140))+row("Bloquear fechas","Sin coste")+
-    '<div class="m">Las reparaciones y el material que paguemos por tu piso salen en Cuentas, en su mes.</div>',false);
+    '<div class="m">Cada arreglo sale en Cuentas, en su mes, con su fecha, lo que ha costado (mano de obra y material) y sus fotos.</div>',false);
   if(J.ficha){
     var dist=[[f.dormitorios,"dormitorio","dormitorios"],[f.banos,"baño","baños"],[f.aseos,"aseo","aseos"],[f.plazas,"plaza","plazas"],[f.camas_matrimonio,"cama de matrimonio","camas de matrimonio"],[f.camas_individuales,"cama individual","camas individuales"],[f.sofas_cama,"sofá cama","sofás cama"],[f.literas,"litera","literas"]]
       .filter(function(x){return +x[0]>0}).map(function(x){return "<span>"+pl(+x[0],x[1],x[2])+"</span>"}).join("");
@@ -566,27 +662,43 @@ function vPiso(){
   return h}
 
 /* ── Escríbenos ── */
-function abreHoja(){HOJA={tipo:HOJA.tipo||"",foto:null};$("hoja").hidden=false;pintaHoja()}
+function abreHoja(){HOJA={tipo:HOJA.tipo||"",foto:null,modo:"esc"};$("hoja").hidden=false;if(!AV.dat&&!AV.carga){AV.fallo=0;cargaX(AV,"prop_avisos",{})}pintaHoja()}
+var HT=[["pregunta","❓ Pregunta"],["paquete","📦 Paquete"],["llegada","🕔 Mi llegada"],["mantenimiento","🔧 Avería"],["reponer","🧺 Reponer"],["sugerencia","💡 Sugerencia"],["otro","✉️ Otro"]];
+var HPH={pregunta:"Escribe tu pregunta",paquete:"Ej.: llega un paquete de Amazon a mi nombre el lunes",llegada:"Ej.: llego el viernes a las 14:00, ¿puedo entrar antes?",mantenimiento:"Ej.: el radiador del salón no calienta",reponer:"Ej.: faltan toallas pequeñas",sugerencia:"Cuéntanos tu idea"};
+function conv(){
+  if(!AV.dat)return vac(AV.fallo?"No se ha podido cargar la conversación.":"Cargando la conversación…");
+  var l=(AV.dat.avisos||[]).slice();if((D&&D.pisos||[]).length>1)l=l.filter(function(a){return !a.piso||a.piso===PISO});
+  var rs={};l.forEach(function(a){if(a.de==="propietario"&&a.respuesta)rs[a.respuesta]=1});
+  l=l.filter(function(a){return !(a.de==="loto"&&rs[a.texto])}).sort(function(a,b){return String(a.creado).localeCompare(String(b.creado))});
+  if(!l.length)return vac("Aquí verás todo lo que nos escribas y lo que te contestemos.");
+  return l.map(function(a){var yo=a.de==="propietario",f=fd(a.creado)+" · "+String(new Date(a.creado).getHours()).padStart(2,"0")+":"+String(new Date(a.creado).getMinutes()).padStart(2,"0");
+    return '<div class="bb '+(yo?"yo":"lo")+'"><small>'+(yo?"Tú":"Loto")+" · "+(TAV[a.tipo]?TAV[a.tipo]+" · ":"")+f+"</small>"+esc(a.texto)+(a.foto?" 📷":"")+"</div>"+
+      (yo&&a.respuesta?'<div class="bb lo"><small>Loto'+(a.respondido?" · "+fd(a.respondido):"")+"</small>"+esc(a.respuesta)+"</div>":"")}).join("")}
 function pintaHoja(){
-  $("hoja").innerHTML='<div class="pan"><button class="x" id="hx" aria-label="Cerrar">✕</button><h2>Escríbenos</h2><div class="m" style="margin-bottom:10px">Lo recibe recepción al momento y te contestamos aquí, en «Mi piso».</div>'+
-    '<div class="chips">'+[["sugerencia","💡 Sugerencia"],["paquete","📦 Paquete"],["reponer","🧺 Reponer"],["mantenimiento","🔧 Avería"],["otro","✉️ Otro"]].map(function(t){return '<button type="button" data-ht="'+t[0]+'"'+(HOJA.tipo===t[0]?' class="on"':"")+">"+t[1]+"</button>"}).join("")+"</div>"+
-    '<label class="fl"><span>'+(HOJA.tipo==="paquete"?"¿Qué paquete y cuándo llega?":"Cuéntanos")+'</span><textarea class="fi" id="htx" maxlength="1000">'+esc(DRAFT.htx||"")+"</textarea></label>"+
+  $("hoja").innerHTML='<div class="pan"><button class="x" id="hx" aria-label="Cerrar">✕</button><h2>Escríbenos</h2>'+
+    '<div class="nota"><b>📌 Desde ahora, todo por aquí</b>Escríbenos siempre desde aquí: no por WhatsApp ni por teléfono. Está todo conectado con recepción, queda guardado y no se pierde nada. Paquetes, dudas, tu llegada, averías, sugerencias… Te contestamos aquí mismo.</div>'+
+    '<div class="conv" id="conv">'+conv()+"</div>"+
+    '<div class="chips">'+HT.map(function(t){return '<button type="button" data-ht="'+t[0]+'"'+(HOJA.tipo===t[0]?' class="on"':"")+">"+t[1]+"</button>"}).join("")+"</div>"+
+    '<label class="fl"><span>'+(HOJA.tipo==="paquete"?"¿Qué paquete y cuándo llega?":HOJA.tipo==="llegada"?"¿Qué día llegas y a qué hora?":"Cuéntanos")+'</span><textarea class="fi" id="htx" maxlength="1000" placeholder="'+esc(HPH[HOJA.tipo]||"Cuéntanos lo que necesites")+'">'+esc(DRAFT.htx||"")+"</textarea></label>"+
     '<label class="fl"><span>📷 Foto (opcional)</span><input class="fi" type="file" id="hfoto" accept="image/*"></label>'+(HOJA.foto?'<div class="m">✓ '+esc(HOJA.foto.nombre)+"</div>":"")+
-    '<div class="acc"><button class="btn" id="henv">Enviar</button></div></div>'}
+    '<div class="acc"><button class="btn" id="henv">Enviar</button></div><div class="m" style="margin-top:6px">Todo queda guardado: no se borra nunca.</div></div>';
+  var c=$("conv");if(c)c.scrollTop=c.scrollHeight}
 
 /* ── Guía ── */
 var GUIA=[{h:"Bienvenido a tu app",p:"Te enseño cómo funciona en un minuto. Ve tocando «Siguiente»."},
   {t:"inicio",h:"Inicio",p:"Lo que llevas este mes, el mes pasado y el año. De un vistazo."},
   {t:"cal",sel:".cal",h:"Calendario",p:"Tus reservas por colores: rojo Airbnb, azul Booking, verde directas de Loto, naranja las tuyas y gris los bloqueos. Toca una para ver el dinero."},
-  {t:"cal",sel:"[data-k=pedir]",abre:1,h:"Pedir fechas",p:"Toca dos días libres y elige: «Me alojo yo», «Nueva reserva» para otra persona o «Bloquear». Se cierra al momento en Booking y Airbnb."},
-  {t:"cuentas",sel:"#main details.dd",abre:1,h:"Cuentas",p:"Cada mes en un desplegable: lo que pagaron, comisiones, Loto, tus descuentos y lo que recibes. Arriba, el año entero."},
+  {t:"cal",sel:"[data-k=pedir]",abre:1,h:"Pedir fechas",p:"Toca dos días libres y elige: «Me alojo yo», «Nueva reserva» para otra persona o «Bloquear». Pon a qué hora llegas y a qué hora te vas. Se cierra al momento en Booking y Airbnb."},
+  {t:"cal",sel:"[data-k=mispet]",h:"Abrir fechas cerradas",p:"¿Cerraste unas fechas y ya no las necesitas? Toca ese día en el calendario (naranja o gris), o búscalo en «Mis peticiones», y pulsa «Abrir de nuevo estas fechas». Vuelven a estar a la venta al momento."},
+  {t:"cuentas",sel:"#main details.dd",abre:1,h:"Cuentas",p:"Cada mes en un desplegable: lo que pagaron, comisiones, Loto, tus descuentos y lo que recibes. Los arreglos salen con su fecha, su precio y sus fotos."},
   {t:"fac",h:"Facturas",p:"Las facturas de tus huéspedes, a tu nombre. En PDF y en Excel para tu asesor."},
-  {t:"hac",sel:"#main .hero",h:"Hacienda",p:"Tu modelo 303 de IVA, trimestre a trimestre, ya calculado. Y lo que necesitas para la renta."},
+  {t:"hac",sel:"#main .hero",h:"Hacienda",p:"Tu modelo 303 ya calculado, tus gastos y las noches alquiladas de cada mes. En «Para tu renta» puedes ir subiendo tus gastos (IBI, comunidad, seguro…)."},
   {t:"docs",h:"Documentos",p:"Contrato, liquidaciones y papeles, ordenados por año y por mes."},
   {t:"piso",sel:"[data-k=avisos]",abre:1,h:"Mi piso",p:"Cómo está tu piso aunque no estés: avisos, mantenimiento y lo que se descuenta. Toca ✓ para tachar un aviso: no se borra."},
-  {el:"fab",h:"Escríbenos",p:"¿Un paquete, una sugerencia, una foto? Escríbenos desde aquí. Te contestamos en «Mi piso»."}];
+  {el:"fab",h:"Escríbenos",p:"Desde ahora, todo por aquí: ni WhatsApp ni llamadas. Paquetes, dudas, tu llegada, averías… Queda todo guardado y te contestamos aquí mismo."},
+  {el:"inst",inst:1,h:"Tenla siempre contigo",p:"Último paso: ponla como una app en tu teléfono. Toca «📲 Instalar en el móvil» y listo."}];
 var GI=-1;
-function guiaEl(g){var el=g.el?$(g.el):g.sel?document.querySelector(g.sel):null;if(!el&&g.t)el=document.querySelector('#nav [data-t="'+g.t+'"]');return el}
+function guiaEl(g){var el=g.el?$(g.el):g.sel?document.querySelector(g.sel):null;if(el&&el.hidden)el=null;if(!el&&g.t)el=document.querySelector('#nav [data-t="'+g.t+'"]');return el}
 function guiaPon(i){if(GI!==i)return;var g=GUIA[i],el=guiaEl(g),an=$("gan"),bu=$("gbu");if(!an||!bu)return;
   if(!el||!g.t&&!g.el){an.style.cssText="left:50%;top:40%;width:0;height:0";bu.style.top="30%";return}
   var r=el.getBoundingClientRect(),hh=Math.min(r.height,innerHeight*.45);
@@ -594,8 +706,8 @@ function guiaPon(i){if(GI!==i)return;var g=GUIA[i],el=guiaEl(g),an=$("gan"),bu=$
   var bh=bu.offsetHeight||170,top=r.top+hh+16;if(top+bh>innerHeight-10)top=Math.max(10,r.top-bh-16);bu.style.top=top+"px"}
 function guia(i){if(i<0)i=0;GI=i;var g=GUIA[i];if(!g){finGuia();return}
   if(g.t&&TAB!==g.t)ir(g.t);var G=$("guia");G.hidden=false;
-  G.innerHTML='<div class="velo"></div><div class="anillo" id="gan"></div><div class="bur" id="gbu"><div class="pas">PASO '+(i+1)+" DE "+GUIA.length+"</div><b>"+g.h+"</b><div>"+g.p+'</div><div class="acc"><button class="btn" id="gsig">'+(i===GUIA.length-1?"¡Entendido!":"Siguiente")+'</button>'+(i>0?'<button class="btn gris" id="gant">Atrás</button>':"")+'<button class="btn gris" id="gfin">Saltar</button></div></div>';
-  var n=0;(function coloca(){if(GI!==i)return;var el=g.el?$(g.el):g.sel?document.querySelector(g.sel):null;
+  G.innerHTML='<div class="velo"></div><div class="anillo" id="gan"></div><div class="bur" id="gbu"><div class="pas">PASO '+(i+1)+" DE "+GUIA.length+"</div><b>"+g.h+"</b><div>"+(g.inst&&instalada()?"Ya la tienes instalada en tu móvil ✓":g.p)+'</div><div class="acc">'+(g.inst&&!instalada()?'<button class="btn" id="ginst">📲 Instalar en el móvil</button>':"")+'<button class="btn'+(g.inst&&!instalada()?" gris":"")+'" id="gsig">'+(i===GUIA.length-1?"¡Entendido!":"Siguiente")+'</button>'+(i>0?'<button class="btn gris" id="gant">Atrás</button>':"")+'<button class="btn gris" id="gfin">Saltar</button></div></div>';
+  var n=0;(function coloca(){if(GI!==i)return;var el=g.el?$(g.el):g.sel?document.querySelector(g.sel):null;if(el&&el.hidden)el=null;
     if(g.sel&&!el&&n++<12){setTimeout(coloca,250);return}
     if(el&&g.abre&&el.tagName==="DETAILS"&&!el.open){el.open=true;OPEN[el.dataset.k]=true}
     if(g.t&&!g.el){var nb=document.querySelector('#nav [data-t="'+g.t+'"]');if(nb&&nb.scrollIntoView)nb.scrollIntoView({inline:"center",block:"nearest"})}
@@ -608,7 +720,7 @@ var MOT={falta_036:"Falta subir la copia del 036.",formato:"Ese archivo no vale:
   fechas:"Revisa las fechas: la salida tiene que ser después de la llegada, desde hoy y como mucho 90 noches.",ocupado:"Esas fechas ya están ocupadas.",ya_pedido:"Ya hay una petición tuya en esas fechas.",
   falta_motivo:"Elige el motivo.",falta_texto:"Escribe el mensaje.",datos:"Revisa los datos.",falta_nombre:"Escribe tu nombre y apellidos.",falta_doc:"Escribe tu DNI o NIE.",
   falta_personas:"¿Cuántas personas vienen?",falta_huesped:"Escribe el nombre y los apellidos del huésped.",email:"Revisa el email del huésped.",telefono:"Revisa el teléfono del huésped.",muchos:"Has enviado muchos mensajes seguidos: espera un poco.",
-  nif:"Revisa el NIF: no es correcto.",falta_direccion:"Escribe la dirección.",cp:"El código postal tiene 5 números.",falta_municipio:"Escribe el municipio y la provincia.",falta_aceptar:"Marca la casilla «He leído el documento y lo acepto».",ya_firmado:"Este documento ya está firmado.",ya_empezo:"Esa estancia ya ha empezado: escríbenos.",no_se_puede:"No se puede cancelar.",hora:"Revisa la hora.",salida_tarde:"Ese día entra otro huésped: tienes que salir antes."};
+  nif:"Revisa el NIF: no es correcto.",falta_direccion:"Escribe la dirección.",cp:"El código postal tiene 5 números.",falta_municipio:"Escribe el municipio y la provincia.",falta_aceptar:"Marca la casilla «He leído el documento y lo acepto».",ya_firmado:"Este documento ya está firmado.",ya_empezo:"Esa estancia ya ha empezado: escríbenos.",no_se_puede:"No se puede cancelar.",hora:"Revisa la hora.",importe:"Revisa el importe.",falta_archivo:"Elige la factura o el recibo (PDF o foto).",salida_tarde:"Ese día entra otro huésped: tienes que salir antes."};
 async function hacer(fn,args,okTxt,btn){
   if(BUSY)return null;BUSY=true;if(btn){btn.disabled=true;btn.dataset.t0=btn.textContent;btn.textContent="Enviando…"}var r=null;
   try{r=await rpc(fn,args);if(r&&r.ok){if(okTxt)toast(okTxt)}else toast(MOT[r&&r.motivo]||"No se ha podido guardar",5000)}
@@ -650,26 +762,34 @@ function leeArchivo(f){return new Promise(function(ok,mal){
   var u=URL.createObjectURL(f),im=new Image();im.onload=function(){var m=1800,w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,m/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);
     c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok({mime:"image/jpeg",b64:c.toDataURL("image/jpeg",0.82).split(",")[1],nombre:(f.name||"foto").replace(/\.[^.]+$/,"")+".jpg"})};
   im.onerror=function(){mal("formato")};im.src=u})}
-document.addEventListener("change",function(ev){var t=ev.target;if(!t||!/^(ivarch|rtarch|hfoto)$/.test(t.id)||!t.files||!t.files[0])return;var id=t.id;
-  leeArchivo(t.files[0]).then(function(ar){if(id==="rtarch")FRT=ar;else if(id==="ivarch")F036=ar;else{HOJA.foto=ar;pintaHoja();return}pinta()})
+document.addEventListener("change",function(ev){var t=ev.target;if(!t||!/^(ivarch|rtarch|hfoto|garch)$/.test(t.id)||!t.files||!t.files[0])return;var id=t.id;
+  leeArchivo(t.files[0]).then(function(ar){if(id==="rtarch")FRT=ar;else if(id==="ivarch")F036=ar;else if(id==="garch")GAR=ar;else{HOJA.foto=ar;pintaHoja();return}pinta()})
   .catch(function(e){t.value="";toast(e==="grande"?"El archivo es muy grande (máx. 6 MB). Haz una foto en su lugar.":"Ese archivo no vale: sube un PDF o una foto.",5000)})});
 document.addEventListener("toggle",function(e){var d=e.target;if(d&&d.tagName==="DETAILS"&&d.dataset.k){OPEN[d.dataset.k]=d.open;if(d.dataset.k==="hqque"&&!d.open)OPEN.hqvisto=true}},true);
-document.addEventListener("input",function(e){var x=e.target;if(x&&x.id==="htx"){DRAFT.htx=x.value;return}var k=x&&x.dataset&&x.dataset.d;if(k){DRAFT[k]=x.value;if(k==="e"||k==="s"){SEL={e:DRAFT.e||null,s:DRAFT.s||null}}if(k==="hs"||k==="s")ponTarde()}});
-function ponTarde(){var el=$("tarde");if(!el)return;var t=tardeTxt();el.innerHTML=t;el.hidden=!t}
+document.addEventListener("input",function(e){var x=e.target;if(x&&x.id==="htx"){DRAFT.htx=x.value;return}var k=x&&x.dataset&&x.dataset.d;if(k){DRAFT[k]=x.value;if(k==="e"||k==="s"){SEL={e:DRAFT.e||null,s:DRAFT.s||null}}if(k==="hs"||k==="s"||k==="hora")ponTarde()}});
+function ponTarde(){var el=$("tarde");if(el){var t=tardeTxt();el.innerHTML=t;el.hidden=!t}var a=$("antes");if(a){var x=antesTxt();a.innerHTML=x;a.hidden=!x}}
 document.addEventListener("change",function(e){var x=e.target;if(!x)return;
   if(x.id==="ansel"){AN.anio=+x.value;AN.dat=null;x.blur();pinta();return}
   if(x.dataset&&x.dataset.ck){DRAFT[x.dataset.ck]=x.checked;return}
-  var k=x.dataset&&x.dataset.d;if(k){DRAFT[k]=x.value;if(k==="e"||k==="s")SEL={e:DRAFT.e||null,s:DRAFT.s||null};if(k==="hs"||k==="s")ponTarde();if(x.tagName==="SELECT"){x.blur();pinta()}}});
+  var k=x.dataset&&x.dataset.d;if(k){DRAFT[k]=x.value;if(k==="e"||k==="s")SEL={e:DRAFT.e||null,s:DRAFT.s||null};if(k==="hs"||k==="s"||k==="hora")ponTarde();if(x.tagName==="SELECT"){x.blur();pinta()}}});
 document.addEventListener("click",async function(e){
   if(e.target&&e.target.id==="hoja"){$("hoja").hidden=true;return}
+  if(e.target&&e.target.id==="visor"){cierraVisor();return}
   var b=e.target.closest&&e.target.closest("button,a[data-ir]");if(!b)return;var ds=b.dataset;if(b.tagName==="A")e.preventDefault();
   if(b.id==="gsig"){guia(GI+1);return}if(b.id==="gant"){guia(GI-1);return}if(b.id==="gfin"){finGuia();return}if(b.id==="verguia"){guia(0);return}
   if(b.id==="fab"||ds.hoja){abreHoja();return}
-  if(b.id==="hx"){$("hoja").hidden=true;return}
+  if(b.id==="hx"||b.id==="hx2"){$("hoja").hidden=true;return}
+  if(b.id==="inst"||b.id==="inst2"||ds.inst){instalar();return}
+  if(b.id==="ginst"){finGuia();instalar();return}
+  if(ds.fotop){verFoto(+ds.fotop,+ds.nf||1,0);return}
+  if(b.id==="vx"){cierraVisor();return}
+  if(b.id==="vant"||b.id==="vsig"){if(VIS)verFoto(VIS.p,VIS.n,Math.max(0,Math.min(VIS.n-1,VIS.i+(b.id==="vsig"?1:-1))));return}
   if(ds.ht){HOJA.tipo=HOJA.tipo===ds.ht?"":ds.ht;pintaHoja();return}
   if(b.id==="henv"){var tx=String(DRAFT.htx||"").trim();if(!tx&&!HOJA.foto){toast(MOT.falta_texto);return}
     var a={piso:PISO,tipo:HOJA.tipo||(HOJA.foto&&!tx?"foto":"otro"),texto:tx};if(HOJA.foto){a.mime=HOJA.foto.mime;a.b64=HOJA.foto.b64}
-    var rh=await hacer("prop_escribir",{p:a},"Enviado. Te contestamos en «Mi piso»",b);if(rh&&rh.ok){delete DRAFT.htx;HOJA={tipo:"",foto:null};$("hoja").hidden=true;AV.dat=null;cargaX(AV,"prop_avisos",{})}return}
+    var rh=await hacer("prop_escribir",{p:a},"Enviado ✓ Te contestamos aquí mismo",b);
+    if(rh&&rh.ok){delete DRAFT.htx;if(AV.dat)(AV.dat.avisos=AV.dat.avisos||[]).unshift({id:rh.id,de:"propietario",tipo:a.tipo,texto:a.texto||"(foto)",piso:PISO,creado:new Date().toISOString(),foto:!!a.b64,nuevo:false,tachado:false});
+      HOJA={tipo:"",foto:null,modo:"esc"};pintaHoja();setTimeout(function(){cargaX(AV,"prop_avisos",{})},1500)}return}
   if(ds.t){ir(ds.t);return}
   if(ds.ir){if(ds.p){PISO=ds.p;lsS("prop_piso",PISO)}if(ds.abre)OPEN[ds.abre]=true;ir(ds.ir);return}
   if(ds.piso){PISO=ds.piso;lsS("prop_piso",PISO);SEL={e:null,s:null};VER=null;pinta();return}
@@ -686,15 +806,22 @@ document.addEventListener("click",async function(e){
   if(ds.ab){abrir(+ds.ab,b);return}
   if(ds.tachar){var it=(AV.dat&&AV.dat.avisos||[]).filter(function(x){return x.id===+ds.tachar})[0];if(!it)return;it.tachado=!it.tachado;it.nuevo=false;pinta();
     rpc("prop_aviso_tachar",{p_id:it.id,p_tachar:it.tachado}).catch(function(){it.tachado=!it.tachado;pinta();toast("Sin conexión: no se ha guardado")});return}
-  if(b.id==="qt"){CONF.qt=1;pinta();return}if(b.id==="qtno"){delete CONF.qt;pinta();return}
-  if(b.id==="qtsi"){delete CONF.qt;var rq0=await hacer("prop_avisos_quitar_tachados",{},"Quitados de la lista",b);if(rq0&&rq0.ok){AV.dat.avisos=AV.dat.avisos.filter(function(x){return !x.tachado});pinta()}return}
+  if(b.id==="gsub"){var gc=dv("gcat"),gf=dv("gfec"),gi=String(dv("gimp")).trim();if(!gc){toast("Elige qué gasto es.");return}if(!/^\d{4}-\d{2}-\d{2}$/.test(gf)){toast("Pon la fecha de la factura.");return}
+    if(!(+gi.replace(/\./g,"").replace(",",".")>0)){toast(MOT.importe);return}if(!GAR){toast(MOT.falta_archivo);return}
+    var rg=await hacer("prop_gasto_subir",{p:{piso:PISO,categoria:gc,concepto:String(dv("gcon")).trim(),fecha:gf,importe:gi.replace(/\./g,"").replace(",","."),nombre:GAR.nombre,mime:GAR.mime,b64:GAR.b64}},"Gasto guardado ✓",b);
+    if(rg&&rg.ok){["gcat","gcon","gfec","gimp"].forEach(function(k){delete DRAFT[k]});GAR=null;DO.dat=null;cargaX(DO,"prop_documentos",{});pinta()}return}
+  if(ds.gqn){delete CONF["gq"+ds.gqn];pinta();return}
+  if(ds.gq){if(!ds.si){CONF["gq"+ds.gq]=1;pinta();return}delete CONF["gq"+ds.gq];var rq0=await hacer("prop_gasto_quitar",{p_id:+ds.gq},"Quitado de la lista",b);if(rq0&&rq0.ok){DO.dat=null;cargaX(DO,"prop_documentos",{})}pinta();return}
   if(ds.csvmes){var xm=(AN.dat.meses||[]).filter(function(m){return m.mes===ds.csvmes})[0];if(xm)csvMeses([xm],"cuentas-"+slug(PISO)+"-"+xm.mes+".csv");return}
   if(ds.csvanio){csvMeses(AN.dat.meses||[],"cuentas-"+slug(PISO)+"-"+AN.dat.anio+".csv");return}
   if(ds.csvfac){var lf=facMias().filter(function(x){return x.estado!=="borrador"&&(ds.csvfac==="todo"||String(x.fecha||x.entrada).slice(0,7)===ds.csvfac)});csv("facturas-"+slug(PISO)+"-"+ds.csvfac+".csv",filasFac(lf));return}
   if(ds.csvhac){var q=trimestres(AN.dat.meses||[]),f=[["Trimestre","IVA repercutido (10 %)","IVA soportado (Loto 21 %)","Resultado 303","Ingresos sin IVA","Comisiones","Servicio Loto sin IVA","Otros cargos"]];
     q.forEach(function(l,i){if(!l.length)return;var s=sumaQ(l);f.push([(i+1)+"T "+AN.dat.anio,num(s.iva),num(s.lotoIva),num(s.res),num(s.total-s.iva),num(s.com),num(s.loto-s.lotoIva),num(s.otros)])});
     f.push([]);f.push(["Mes","Servicio Loto sin IVA","IVA Loto (21 %)","Comisiones","Arreglos y cargos","Internet","Gastos desgravables","Uso propio (no)","Facturas de Loto"]);
-    (AN.dat.meses||[]).forEach(function(m){if(m.vacio)return;var g=gastosMes(m);f.push([m.mes,num(g.lotoBase),num(g.lotoIva),num(g.com),num(g.arr),num(g.int),num(g.ded),num(g.uso),(m.facturas_loto||[]).map(function(x){return x.numero}).join(" ")])});csv("hacienda-"+slug(PISO)+"-"+AN.dat.anio+".csv",f);return}
+    (AN.dat.meses||[]).forEach(function(m){if(m.vacio)return;var g=gastosMes(m);f.push([m.mes,num(g.lotoBase),num(g.lotoIva),num(g.com),num(g.arr),num(g.int),num(g.ded),num(g.uso),(m.facturas_loto||[]).map(function(x){return x.numero}).join(" ")])});f.push([]);f.push(["Mes","Noches alquiladas","Reservas","Facturas a huéspedes","Estancias tuyas (sin factura)"]);
+    (AN.dat.meses||[]).forEach(function(m){if(m.vacio)return;var fc=facDelMes(m.mes);f.push([m.mes,+m.noches||0,+m.reservas||0,fc==null?"":fc,usoMes(m).map(function(u){return u.t+" "+(u.e?u.e+" a "+u.s:u.txt)}).join(" | ")])});
+    var gp=misGastos(AN.dat.anio);if(gp.length){f.push([]);f.push(["Fecha","Tus gastos","Tipo","Importe"]);gp.forEach(function(d){f.push([d.fecha,d.titulo,gcat(d.categoria),num(d.importe)])})}
+    csv("hacienda-"+slug(PISO)+"-"+AN.dat.anio+".csv",f);return}
   if(b.id==="fxc"){CONF.fx=1;OPEN.fxdat=true;pinta();return}
   if(b.id==="rts"){var at=FRT;if(!at){toast("Elige el documento (PDF o foto).");return}
     var rr=await hacer("prop_subir_doc",{p_tipo:"registro_turismo",p_nombre:at.nombre,p_mime:at.mime,p_b64:at.b64,p_piso:PISO},"Subido. Loto comprueba el código",b);if(rr&&rr.ok){FRT=null;DO.dat=null;pinta()}return}
@@ -710,7 +837,7 @@ document.addEventListener("click",async function(e){
     var r2=await hacer("prop_firmar",{p_id:id,p_nombre:n,p_doc:dn,p_acepto:true},"Firmado. Gracias",b);
     if(r2&&r2.ok){delete DRAFT["fn"+id];delete DRAFT["fd"+id];delete DRAFT["fa"+id];DO.dat=null;carga(true)}return}
 });
-setInterval(function(){if(document.hidden||!K||!D||GI>=0||!$("hoja").hidden)return;if(Date.now()-ULT>120000)carga(true)},30000);
+setInterval(function(){if(document.hidden||!K||!D||GI>=0||!$("hoja").hidden||!$("visor").hidden)return;if(Date.now()-ULT>120000)carga(true)},30000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&K&&D&&Date.now()-ULT>60000&&GI<0)carga(true)});
 window.__carga=carga;
 arranca();
