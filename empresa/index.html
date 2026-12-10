@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Loto Nevada · empresa</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#b8e0d2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3faf7;--card:#fff;--fg:#25403a;--mut:#5d736d;--line:#e3f0eb;--ac:#1f6b55;--acb:#d6f2e6;--rose:#b4235a;--roseb:#ffe0ea;--but:#7a5a00;--butb:#fff1b8;
+--g1:linear-gradient(120deg,#b8e0d2 0%,#c9d8ff 60%,#ffe3b3 100%);--g2:linear-gradient(120deg,#c6ecdd,#d3defe)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:anywhere}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px calc(40px + env(safe-area-inset-bottom))}
+header{margin-top:calc(10px + env(safe-area-inset-top));padding:15px 14px 14px 16px;border-radius:22px;background:var(--g1);display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font-size:22px;font-weight:600;margin:0}
+.sub{color:#3f5a53;font-size:13px;margin-top:2px}
+.rf{border:0;background:rgba(255,255,255,.85);border-radius:999px;padding:8px 12px;font-size:13px;cursor:pointer;white-space:nowrap;min-height:36px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);margin:0 -14px;padding:10px 14px 8px;display:flex;gap:7px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:0 0 auto;border:0;background:#fff;color:var(--mut);border-radius:999px;padding:8px 14px;font-weight:500;cursor:pointer;position:relative;white-space:nowrap;box-shadow:0 1px 3px rgba(30,90,70,.1)}
+nav button.on{background:var(--g2);color:#174d3e;font-weight:600}
+nav button i{position:absolute;top:3px;right:4px;width:9px;height:9px;border-radius:50%;background:#ff4f8b;box-shadow:0 0 0 2px #fff}
+.mesbar{display:flex;align-items:center;gap:8px;margin:4px 0 2px}
+.mesbar select{border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 10px;font-size:16px;min-height:40px}
+.card{background:var(--card);border-radius:18px;padding:15px 16px;margin:11px 0;box-shadow:0 2px 8px rgba(30,90,70,.08)}
+.card.aviso{background:var(--butb);box-shadow:none}
+.card.rojo{background:var(--roseb);box-shadow:none}
+h2{font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--ac);margin:0 0 9px}
+.card.rojo h2{color:var(--rose)}.card.aviso h2{color:var(--but)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row>span:first-child{min-width:0}
+.n{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.big{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
+.m{color:var(--mut);font-size:13px}
+.b{font-weight:600}
+.tag{display:inline-block;border-radius:999px;padding:2px 8px;font-size:12px;background:var(--acb);color:var(--ac);white-space:nowrap}
+.tag.ojo{background:var(--butb);color:var(--but)}.tag.mal{background:var(--roseb);color:var(--rose)}
+.btn{border:0;border-radius:12px;padding:8px 12px;background:var(--acb);color:var(--ac);font-weight:600;cursor:pointer;min-height:38px;white-space:nowrap}
+.btn.s{padding:6px 10px;min-height:34px;font-size:13px}
+.sel{border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 8px;font-size:16px;max-width:150px}
+.vac{color:var(--mut);padding:6px 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kp{background:var(--bg);border-radius:14px;padding:10px 12px}
+.kp .m{font-size:12px}
+p{margin:6px 0 10px}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#25403a;color:#fff;border-radius:14px;padding:10px 14px;font-size:14px;max-width:90vw;z-index:20;display:none}
+footer{text-align:center;color:var(--mut);font-size:12px;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div><h1>Loto Nevada</h1><div class="sub">La empresa y sus 15 pisos · contabilidad</div></div><button class="rf" id="rf">↻ Actualizar</button></header>
+<nav id="nav"></nav>
+<div class="mesbar" id="mesbar"></div>
+<div id="main"><div class="card"><div class="vac">Cargando…</div></div></div>
+<footer>Loto Nevada S.L. · solo para Chio y la asesoría</footer>
+</div>
+<div class="toast" id="toast"></div>
+<script src="../config.js"></script>
+<script src="../api.js"></script>
+<script>
+{
+var APPV="2026-12-10-v1";
+var TABS=[["res","Resumen"],["pisos","Pisos"],["fac","Facturas"],["gas","Gastos"],["pend","Pendiente"],["como","Cómo funciona"]];
+var S={tab:"res",mes:null,ini:null,piso:null,pd:null,fac:null,gas:null,err:null,carga:false};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function eur(n){var v=Math.round((+n||0)*100)/100,t=Math.abs(v).toFixed(2).split(".");return (v<0?"−":"")+t[0].replace(/\B(?=(\d{3})+(?!\d))/g,".")+","+t[1]+" €"}
+var MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+function fmes(m){return MESES[+m.slice(5,7)-1]+" "+m.slice(0,4)}
+function fd(d){if(!d)return "";var p=String(d).slice(0,10).split("-");return p[2]+"/"+p[1]}
+function card(t,h,c){return '<div class="card'+(c?" "+c:"")+'">'+(t?"<h2>"+t+"</h2>":"")+h+"</div>"}
+function row(a,b){return '<div class="row"><span>'+a+'</span><span class="n">'+b+"</span></div>"}
+function toast(t){var e=document.getElementById("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display="none"},3500)}
+function q(fn,a){return window.rpc(fn,a)}
+async function carga(){S.carga=true;S.err=null;pinta();
+  try{S.ini=await q("emp_inicio",{p_mes:S.mes});S.mes=S.ini.mes;S.fac=null;S.gas=null;S.pd=null;
+    if(S.tab==="fac")S.fac=await q("emp_facturas",{p_mes:S.mes});
+    if(S.tab==="gas")S.gas=await q("emp_gastos",{p_mes:S.mes});
+    if(S.tab==="pisos"&&S.piso)S.pd=await q("emp_piso",{p_piso:S.piso,p_mes:S.mes});
+  }catch(e){S.err=e.codigo||"error"}
+  S.carga=false;pinta()}
+async function cargaTab(){try{if(S.tab==="fac"&&!S.fac)S.fac=await q("emp_facturas",{p_mes:S.mes});
+  if(S.tab==="gas"&&!S.gas)S.gas=await q("emp_gastos",{p_mes:S.mes});
+  if(S.tab==="pisos"&&S.piso&&!S.pd)S.pd=await q("emp_piso",{p_piso:S.piso,p_mes:S.mes})}catch(e){toast("No se ha podido cargar. Toca ↻.")}pinta()}
+function pend(){var P=S.ini&&S.ini.pendiente;if(!P)return 0;return P.estancias.length+P.gastos_sin_piso.reduce(function(a,x){return a+x.n},0)+(+P.gastos_sin_importe||0)+(+P.sin_pdf||0)}
+function pinta(){
+  document.getElementById("nav").innerHTML=TABS.map(function(t){return '<button data-t="'+t[0]+'"'+(S.tab===t[0]?' class="on"':"")+">"+t[1]+(t[0]==="pend"&&pend()?"<i></i>":"")+"</button>"}).join("");
+  var mb=document.getElementById("mesbar");
+  mb.innerHTML=S.ini&&S.tab!=="como"&&S.tab!=="pend"?'<span class="m">Mes</span><select id="mes">'+S.ini.meses.map(function(m){return '<option value="'+m+'"'+(m===S.mes?" selected":"")+">"+fmes(m)+"</option>"}).join("")+"</select>":"";
+  var M=document.getElementById("main");
+  if(!window.lotoClave()){M.innerHTML=card("Entrar",'<p>Esta app es solo para Chio. Ábrela en el mismo móvil donde tienes tu panel, o con tu enlace personal del panel.</p>');return}
+  if(S.err){M.innerHTML=card("No se ha podido cargar",'<p>'+(S.err==="solo_chio"?"Esta app es solo para Chio.":"Revisa la conexión y toca ↻ Actualizar.")+"</p>","rojo");return}
+  if(!S.ini){M.innerHTML=card("",'<div class="vac">Cargando…</div>');return}
+  M.innerHTML=({res:vRes,pisos:vPisos,fac:vFac,gas:vGas,pend:vPend,como:vComo}[S.tab])()}
+function vRes(){var J=S.ini,I=J.ingresos,F=J.facturas,G=J.gastos,h="";
+  var res=Math.round((I.neto-G.total)*100)/100;
+  h+=card("Resultado aproximado · "+fmes(J.mes),'<div class="big">'+eur(res)+'</div><div class="m">Lo que queda de las reservas (sin IVA ni comisión) menos los gastos del mes. Es una cuenta para orientarte; la cuenta oficial la cierra la asesoría.</div>');
+  h+=card("Ingresos · reservas que terminan este mes",row(I.reservas+" reservas · "+I.noches+" noches","")+row("Total que pagan los huéspedes",eur(I.total))+row("Comisión de los canales","− "+eur(I.comision))+row("IVA del 10 % (es de Hacienda)","− "+eur(I.iva))+row('<span class="b">Queda para la empresa</span>','<span class="b">'+eur(I.neto)+"</span>"));
+  h+=card("Facturas a huéspedes hechas este mes (Holded)",row(F.n+" facturas ("+F.completas+" completas, "+F.simplificadas+" simplificadas)","")+row("Base",eur(F.base))+row("IVA repercutido",eur(F.iva))+row('<span class="b">Total facturado</span>','<span class="b">'+eur(F.total)+"</span>")+'<div class="m" style="margin-top:6px">Van por fecha de factura. Las reservas que aún no tienen factura están en «Pendiente».</div>');
+  h+=card("Gastos del mes",row(G.n+" facturas de gasto","")+(G.categorias.map(function(c){return row(esc(c.categoria)+' <span class="m">· '+c.n+"</span>",eur(c.total))}).join(""))+row('<span class="b">Total gastos</span>','<span class="b">'+eur(G.total)+"</span>")+row("IVA soportado (se descuenta)",eur(G.iva))+
+    (G.sin_piso?'<div class="m" style="margin-top:6px">'+G.sin_piso+" gastos sin piso asignado: ponlos en la pestaña Gastos.</div>":""));
+  h+=card("IVA del mes (estimación)",row("IVA de las facturas",eur(F.iva))+row("IVA de los gastos","− "+eur(G.iva))+row('<span class="b">A pagar aprox.</span>','<span class="b">'+eur(F.iva-G.iva)+"</span>")+'<div class="m" style="margin-top:6px">Para el modelo 303 de cada trimestre, que presenta la asesoría.</div>');
+  return h}
+function vPisos(){var J=S.ini,h="";
+  if(S.piso){var D=S.pd,x=J.por_piso.filter(function(p){return p.piso===S.piso})[0]||{};
+    h+='<div style="margin:8px 0"><button class="btn s" data-volver="1">‹ Todos los pisos</button></div>';
+    h+=card(esc(S.piso)+" · "+fmes(J.mes),row("Ingresos",eur(x.total))+row("Comisión","− "+eur(x.comision))+row("IVA","− "+eur(x.iva))+row("Gastos del piso","− "+eur(x.gastos))+row('<span class="b">Resultado</span>','<span class="b">'+eur(x.resultado)+"</span>"));
+    if(!D)return h+card("",'<div class="vac">Cargando…</div>');
+    h+=card("Reservas",D.reservas.length?D.reservas.map(function(r){return row(fd(r.entrada)+" → "+fd(r.salida)+' <span class="m">· '+r.noches+" n · "+esc(r.canal||"Directa")+"</span><div>"+(r.factura?'<span class="tag">'+esc(r.factura)+"</span>":'<span class="tag ojo">sin factura aún</span>')+"</div>",eur(r.total))}).join(""):'<div class="vac">Sin reservas que terminen este mes.</div>');
+    h+=card("Gastos del piso",D.gastos.length?D.gastos.map(function(g){return row(esc(g.proveedor||"Sin identificar")+' <span class="m">· '+esc(g.categoria||"")+" · "+fd(g.fecha)+"</span>",g.total==null?'<span class="tag mal">sin importe</span>':eur(g.total))}).join(""):'<div class="vac">Ningún gasto asignado a este piso este mes. Asígnalos en la pestaña Gastos.</div>');
+    return h}
+  h+=card("Los 15 pisos · "+fmes(J.mes),J.por_piso.map(function(p){return '<div class="row" data-piso="'+esc(p.piso)+'" style="cursor:pointer"><span><span class="b">'+esc(p.piso)+'</span><div class="m">'+p.reservas+" reservas · "+p.noches+" noches · "+p.facturas+" facturas"+(p.gastos_n?" · gastos "+eur(p.gastos):"")+'</div></span><span class="n"><span class="b">'+eur(p.resultado)+'</span><div class="m">de '+eur(p.total)+" ›</div></span></div>"}).join("")+
+    '<div class="m" style="margin-top:6px">Resultado = ingresos − comisión − IVA − gastos del piso. Los gastos de toda la empresa ('+eur(J.general)+") no están repartidos por pisos.</div>");
+  return h}
+function vFac(){var F=S.fac;if(!F)return card("",'<div class="vac">Cargando…</div>');
+  if(!F.facturas.length)return card("Facturas · "+fmes(S.mes),'<div class="vac">No hay facturas hechas este mes.</div>');
+  return card("Facturas a huéspedes · "+fmes(S.mes),F.facturas.map(function(f){return '<div class="row"><span><span class="b">'+esc(f.numero)+'</span> <span class="tag'+(f.tipo==="simplificada"?" ojo":"")+'">'+(f.tipo==="simplificada"?"simplificada":"completa")+'</span><div class="m">'+esc(f.piso)+" · "+fd(f.entrada)+"–"+fd(f.salida)+" · hecha el "+fd(f.fecha)+'</div></span><span class="n">'+eur(f.total)+"<div>"+(f.pdf?'<button class="btn s" data-pdf="'+esc(f.numero)+'">PDF</button>':'<span class="m">sin PDF</span>')+"</div></span></div>"}).join(""))+
+    '<div class="m">Todas salen de Holded a nombre de Loto Nevada. El huésped tiene la misma factura en su enlace.</div>'}
+function opts(G,v){var o='<option value="">— elegir —</option><option value="GENERAL"'+(v==="GENERAL"?" selected":"")+">Toda la empresa</option><optgroup label=\"Pisos de Loto Nevada\">"+G.pisos.map(function(p){return '<option'+(p===v?" selected":"")+">"+esc(p)+"</option>"}).join("")+'</optgroup><optgroup label="Otros pisos">'+(G.otros||[]).map(function(p){return '<option'+(p===v?" selected":"")+">"+esc(p)+"</option>"}).join("")+"</optgroup>";return o}
+function vGas(){var G=S.gas;if(!G)return card("",'<div class="vac">Cargando…</div>');
+  if(!G.gastos.length)return card("Gastos · "+fmes(S.mes),'<div class="vac">No hay gastos de Loto Nevada este mes en la carpeta de la asesoría.</div>');
+  var sin=G.gastos.filter(function(g){return !g.piso}).length;
+  return (sin?card("",'<p>'+sin+" gastos no tienen piso. Elige a qué piso va cada uno (o «Toda la empresa»). Así cada piso tiene su cuenta.</p>","aviso"):"")+
+    card("Gastos de Loto Nevada · "+fmes(S.mes),G.gastos.map(function(g){return '<div class="row"><span><span class="b">'+esc(g.proveedor||"Sin identificar")+'</span> <span class="m">· '+esc(g.categoria||"Otros")+" · "+fd(g.fecha)+'</span><div class="m">'+esc(g.archivo||"")+'</div><select class="sel" data-h="'+esc(g.huella)+'">'+opts(G,g.piso)+'</select></span><span class="n">'+(g.total==null?'<span class="tag mal">sin importe</span>':eur(g.total))+(g.iva?'<div class="m">IVA '+eur(g.iva)+"</div>":"")+"</span></div>"}).join(""))+
+    '<div class="m">Salen solos de la carpeta de la asesoría (EMPRESA › Loto Nevada). Si falta una factura, déjala en esa carpeta y aparece aquí.</div>'}
+function vPend(){var P=S.ini.pendiente,h="";
+  h+=card("Estancias sin factura todavía",P.estancias.length?P.estancias.map(function(e){return row('<span class="b">'+esc(e.piso)+"</span> "+fd(e.entrada)+"–"+fd(e.salida)+'<div class="m">'+esc(e.motivo)+"</div>",eur(e.total))}).join(""):'<div class="vac">Ninguna: todas las estancias que ya han llegado tienen su factura.</div>',P.estancias.length?"aviso":"");
+  var gs=P.gastos_sin_piso.reduce(function(a,x){return a+x.n},0);
+  h+=card("Gastos por revisar",(gs?P.gastos_sin_piso.map(function(x){return row("Sin piso en "+fmes(x.mes),x.n)}).join(""):'<div class="vac">Todos los gastos tienen su piso.</div>')+(P.gastos_sin_importe?row("Sin importe (el programa no leyó el total)",P.gastos_sin_importe):""));
+  if(+P.sin_pdf)h+=card("",row("Facturas de Holded sin PDF en la base",P.sin_pdf),"rojo");
+  h+=card("Quién lo resuelve",'<p><b>Datos de huéspedes:</b> Claude recepción se los pide por el chat de la reserva.</p><p><b>Facturas:</b> Claude Code las hace en Holded en cada revisión (8 veces al día).</p><p><b>Gastos sin piso:</b> tú en la pestaña Gastos, o dime la regla («las de Endesa de tal dirección son de tal piso») y lo hago yo siempre.</p>');
+  return h}
+function vComo(){return card("Para qué es esta app",'<p>Es la contabilidad de <b>Loto Nevada S.L.</b>, la empresa que explota los 15 pisos de Loto Group: Cielo, Nieve, Sunset, Montaña, Nirvana, Sol, Luna, Loto, Lakhasmi, Luz, Valle, Silencio, Hamsa, Shiva y Atardecer. Aquí se junta todo lo que entra y todo lo que sale, mes a mes y piso a piso, para que cerrar cada mes con la asesoría sea fácil.</p>')+
+  card("De dónde sale cada número",'<p><b>Ingresos:</b> las reservas de ICNEA, por el mes en que el huésped se va. Al total se le quita la comisión del canal y el IVA del 10 % (desde el 1/12/2026, estancias de 30 noches o menos).</p>'+
+    '<p><b>Facturas a huéspedes:</b> las hace Claude Code en <b>Holded</b>, a nombre de Loto Nevada, desde el 1/12/2026. Completa (serie F) si el huésped dejó sus datos; simplificada (serie T) si no los dejó y la estancia es de 400 € o menos. El huésped la descarga en su enlace.</p>'+
+    '<p><b>Gastos:</b> las facturas que van a la carpeta de la asesoría (EMPRESA › Loto Nevada): luz, Amazon, gasolina, teléfono, lavandería, programas… El programa las lee solo. Tú solo dices a qué piso va cada una.</p>')+
+  card("Qué no entra aquí",'<p>Los pisos de propietarios (Amanecer, Edén, Avalanch…) tienen su propia app y sus facturas salen a nombre de cada propietario. Los 7 pisos «EMPRESA» (Alpino, Atlas, Cumbres, Estrella, Himalaya, Mariola, Valsaín) son de otras empresas.</p>')+
+  card("Lo que viene",'<p>Iremos añadiendo lo que tú me enseñes: más tipos de gasto, el banco, las facturas de Booking y Airbnb, y la vista para la asesoría.</p>')}
+document.addEventListener("click",async function(ev){var b=ev.target.closest("button,[data-piso]");if(!b)return;var ds=b.dataset;
+  if(b.id==="rf"){carga();return}
+  if(ds.t){S.tab=ds.t;window.scrollTo(0,0);pinta();cargaTab();return}
+  if(ds.piso!==undefined&&!ds.t){S.piso=ds.piso;S.pd=null;pinta();cargaTab();window.scrollTo(0,0);return}
+  if(ds.volver){S.piso=null;S.pd=null;pinta();return}
+  if(ds.pdf){b.disabled=true;try{var r=await q("emp_factura_pdf",{p_numero:ds.pdf});if(r.error)throw 0;var bin=atob(r.b64),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([u],{type:"application/pdf"}));a.download=r.nombre;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000)}catch(e){toast("No se ha podido descargar.")}b.disabled=false;return}
+});
+document.addEventListener("change",async function(ev){var t=ev.target;
+  if(t.id==="mes"){S.mes=t.value;S.piso=S.tab==="pisos"?S.piso:null;carga();return}
+  if(t.dataset&&t.dataset.h){t.disabled=true;try{var r=await q("emp_gasto_piso",{p_huella:t.dataset.h,p_piso:t.value});if(!r.ok)throw 0;
+    var g=S.gas.gastos.filter(function(x){return x.huella===t.dataset.h})[0];if(g)g.piso=t.value||null;toast(t.value?"Guardado: "+(t.value==="GENERAL"?"toda la empresa":t.value):"Quitado");S.ini=await q("emp_inicio",{p_mes:S.mes})}catch(e){toast("No se ha podido guardar.")}t.disabled=false;pinta()}
+});
+carga();
+}
+</script>
+</body>
+</html>
