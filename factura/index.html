@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Factura · Invoice</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f4f8;color:#22263a;font:14.5px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:anywhere}
+.hoja{max-width:760px;margin:18px auto;background:#fff;border-radius:14px;padding:28px 26px;box-shadow:0 2px 14px rgba(40,50,90,.08)}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}
+.en{color:#6b7090;font-weight:400}
+.cab{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;border-bottom:2px solid #22263a;padding-bottom:14px}
+.num{text-align:right}
+.num div{white-space:nowrap}
+.blq{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0}
+.blq h2{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:#6b7090;margin:0 0 4px;font-weight:600}
+table{width:100%;border-collapse:collapse;margin-top:6px}
+th,td{text-align:left;padding:9px 6px;border-bottom:1px solid #e6e8f0;vertical-align:top}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:#6b7090;font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+.tot td{font-weight:700;font-size:16px;border-bottom:0;border-top:2px solid #22263a}
+.pie{margin-top:22px;color:#6b7090;font-size:12px}
+.anul{background:#ffe1ea;color:#a3123f;border-radius:10px;padding:10px 12px;margin-bottom:14px;font-weight:600}
+.acc{max-width:760px;margin:0 auto 26px;text-align:center}
+.btn{border:0;border-radius:999px;padding:11px 20px;background:#22263a;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.centro{text-align:center;padding:60px 20px;color:#6b7090}
+@media (max-width:560px){.hoja{margin:0;border-radius:0;padding:20px 16px}.blq{grid-template-columns:1fr}.num{text-align:left}}
+@media print{body{background:#fff}.hoja{box-shadow:none;margin:0;max-width:none;border-radius:0;padding:0}.acc{display:none}}
+</style>
+</head>
+<body>
+<div id="out"><div class="centro">Cargando… · Loading…</div></div>
+<script src="../config.js"></script>
+<script>
+/* Factura de un huésped. Se abre con el enlace que le manda Loto (#t=…). No guarda nada en el móvil. */
+(function(){
+var MS=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function eur(x){return (Math.round((+x||0)*100)/100).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2})+" €"}
+function fd(s){var p=String(s).slice(0,10).split("-");return p[2]+"/"+p[1]+"/"+p[0]}
+function fl(s){var p=String(s).slice(0,10).split("-");return (+p[2])+" de "+MS[+p[1]-1]+" de "+p[0]}
+function fin(h){document.getElementById("out").innerHTML=h}
+var m=/[#&]t=([a-f0-9]{64})/.exec(location.hash||"");
+if(!m){fin('<div class="centro"><b>Enlace incompleto</b><br>Incomplete link</div>');return}
+var body=JSON.stringify({p_t:m[1]});
+var go=window.FAC_RPC?window.FAC_RPC(body):fetch(window.LOTO.url+"/rest/v1/rpc/factura_ver",{method:"POST",headers:{"Content-Type":"application/json",apikey:window.LOTO.anon},body:body}).then(function(r){return r.json()});
+go.then(function(f){
+  if(!f||f.error){fin('<div class="centro"><b>Esta factura no existe</b><br>This invoice does not exist</div>');return}
+  var e=f.emisor||{},d=f.destinatario,simp=f.tipo==="simplificada";
+  var h='<div class="hoja">'+(f.estado==="anulada"?'<div class="anul">FACTURA ANULADA · CANCELLED INVOICE</div>':"")+
+    '<div class="cab"><div><h1>'+(simp?"Factura simplificada":"Factura")+'</h1><div class="en">'+(simp?"Simplified invoice":"Invoice")+'</div></div>'+
+    '<div class="num"><div><b>N.º</b> '+esc(f.codigo)+'</div><div><b>Fecha · Date</b> '+fd(f.fecha)+'</div></div></div>'+
+    '<div class="blq"><div><h2>Emisor · Issued by</h2><div><b>'+esc(e.nombre)+'</b></div><div>NIF '+esc(e.nif)+'</div><div>'+esc(e.direccion)+'</div><div>'+esc(e.cp)+" "+esc(e.municipio)+" ("+esc(e.provincia)+")</div></div>"+
+    (d?'<div><h2>Cliente · Customer</h2><div><b>'+esc(d.nombre)+'</b></div><div>NIF / ID '+esc(d.nif)+'</div><div>'+esc(d.direccion)+"</div></div>":"<div></div>")+"</div>"+
+    '<table><thead><tr><th>Concepto · Description</th><th class="n">Importe · Amount</th></tr></thead><tbody>'+
+    '<tr><td>Alojamiento turístico «'+esc(f.piso)+'», Sierra Nevada (Granada)<br><span class="en">Tourist accommodation · '+fd(f.entrada)+" – "+fd(f.salida)+" · "+f.noches+" "+(f.noches===1?"noche · night":"noches · nights")+'</span></td><td class="n">'+eur(f.base)+"</td></tr>"+
+    '<tr><td>Base imponible · Tax base</td><td class="n">'+eur(f.base)+"</td></tr>"+
+    '<tr><td>IVA '+(+f.iva_pct)+' % · VAT</td><td class="n">'+eur(f.iva)+"</td></tr>"+
+    '<tr class="tot"><td>Total'+(simp?" (IVA incluido · VAT included)":"")+'</td><td class="n">'+eur(f.total)+"</td></tr></tbody></table>"+
+    '<div class="pie">Fecha de la operación: del '+fl(f.entrada)+" al "+fl(f.salida)+". · Service period: "+fd(f.entrada)+" – "+fd(f.salida)+".<br>"+
+    "Factura expedida por "+esc(e.tercero||"Loto Nevada S.L.")+" en nombre y por cuenta del titular (art. 5 del Reglamento de facturación, RD 1619/2012). · Issued by "+esc(e.tercero||"Loto Nevada S.L.")+" on behalf of the owner.<br>"+
+    "Código de control: "+esc(f.huella)+"</div></div>"+
+    '<div class="acc"><button class="btn" type="button" id="imp">🖨️ Imprimir o guardar en PDF · Print / Save as PDF</button></div>';
+  fin(h);document.title=(simp?"Factura simplificada ":"Factura ")+f.codigo;
+  document.getElementById("imp").onclick=function(){window.print()};
+}).catch(function(){fin('<div class="centro"><b>Sin conexión</b><br>No connection. Please try again.</div>')});
+})();
+</script>
+</body>
+</html>

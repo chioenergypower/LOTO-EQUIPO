@@ -148,7 +148,7 @@ a{color:var(--lav)}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-10-propietarios";
+var APPV="2026-12-10-facturas";
 var TABS=[["hoy","Hoy"],["cl","Claude"],["compra","Compra"],["dias","Días"],["rec","Recepción"],["mant","Mant."],["res","Reservas"],["adm","Admin"],["prop","Propietarios"],["gas","Gastos"],["eq","Equipo"],["pagos","Pagos"],["mail","Emails"],["ag","Agenda"]];
 var D=null,TAB="hoy",OPEN={},DRAFT={},BUSY=false,FALLO=null,ULT=0;
 var ADM={piso:"g:todo",gen:null,dat:null,grp:null,carga:false,fallo:0};
@@ -591,7 +591,8 @@ function vRend(){
 
 /* Propietarios: enlace de la app de cada uno, documentos (el contrato para firmar, facturas, resúmenes) */
 var PTI=[["contrato","Contrato"],["factura_loto","Factura de Loto"],["resumen","Resumen del mes"],["otro","Otro documento"]];
-var PRM={falta_titulo:"Pon un título",archivo:"Elige el archivo",grande:"El archivo es demasiado grande (máx. 10 MB)",formato:"Solo PDF, JPG o PNG",no_se_puede:"Ya está firmado: no se puede retirar",datos:"Revisa los datos"};
+var PRM={falta_titulo:"Pon un título",archivo:"Elige el archivo",grande:"El archivo es demasiado grande (máx. 10 MB)",formato:"Solo PDF, JPG o PNG",no_se_puede:"Ya está firmado: no se puede retirar",datos:"Revisa los datos",nif:"El NIF no es correcto",falta_nombre:"Escribe el nombre o la razón social",falta_direccion:"Escribe la dirección",cp:"El código postal tiene 5 números",falta_municipio:"Escribe municipio y provincia",faltan_datos_propietario:"Primero pon sus datos fiscales",fuera:"Este propietario va aparte"};
+var PFC=[["nombre","Nombre y apellidos o razón social"],["nif","NIF"],["direccion","Dirección"],["cp","Código postal"],["municipio","Municipio"],["provincia","Provincia"]];
 function prTxt(e){return "Hola, este es el enlace de la app de tu apartamento con Loto: "+e+"\n\nÁbrelo en tu móvil. Para tenerla siempre a mano, añádela a la pantalla de inicio. El enlace caduca en 14 días."}
 function prConf(k,si,no,attrs){return PR.conf[k]?'<button class="btn no" '+attrs+' data-si="1">'+si+'</button><button class="btn s" data-pno="'+k+'">No</button>':'<button class="btn s" '+attrs+'>'+no+"</button>"}
 function vPr1(x){
@@ -600,6 +601,16 @@ function vPr1(x){
   b+='<div class="m">'+esc(ps.join(" · "))+(x.visto?" · entró por última vez el "+fdd(x.visto):"")+"</div>";
   if(e)b+='<input class="fi" readonly value="'+esc(e.enlace)+'" id="pe'+id+'" style="margin-top:8px"><div class="acc"><button class="btn s" data-pcp="'+id+'">📋 Copiar</button><a class="btn ok" href="https://wa.me/?text='+encodeURIComponent(prTxt(e.enlace))+'" target="_blank" rel="noopener">Enviar por WhatsApp</a></div><div class="m">Caduca el '+fdd(e.caduca)+". Si creas otro, este deja de valer.</div>";
   b+='<div class="acc"><button class="btn" data-pen="'+id+'">🔗 '+(e||x.enlace_vivo?"Crear enlace nuevo":"Crear enlace")+"</button>"+(x.moviles?prConf("q"+id,"Sí, quitar "+pl(x.moviles,"móvil","móviles"),"Quitar móviles",'data-pq="'+id+'"'):"")+"</div>";
+  var fa=x.fac||{};
+  b+='<div style="margin-top:12px"><b>🧾 Facturas a sus huéspedes</b></div>';
+  if(fa.fuera)b+='<div class="m">Van aparte (no se hacen desde aquí).</div>';
+  else{
+    b+='<div class="acc">'+(fa.activas?'<span class="tag ok">Activas · serie '+esc(fa.serie)+"</span>":'<span class="tag">Sin activar</span>')+(fa.fiscal_ok?' <span class="tag lav">Datos fiscales ✔'+(fa.fiscal_por==="chio"?" (puestos por ti)":"")+"</span>":' <span class="tag mal">Faltan sus datos fiscales</span>')+"</div>"+
+      '<div class="m">'+([fa.emitidas?pl(fa.emitidas,"emitida","emitidas"):"",fa.por_enviar?pl(fa.por_enviar,"por entregar al huésped","por entregar a los huéspedes"):"",fa.borradores?pl(fa.borradores,"preparada sin emitir","preparadas sin emitir"):"",fa.falta_huesped?fa.falta_huesped+" de más de 400 € esperan los datos del huésped":"",fa.revisar?'<b style="color:var(--rose)">'+pl(fa.revisar,"cambió después de emitirla","cambiaron después de emitirlas")+" (pídeme la rectificativa)</b>":""].filter(Boolean).join(" · ")||"Todavía ninguna.")+"</div>";
+    if(fa.fiscal_ok)b+='<div class="acc">'+(fa.activas?prConf("fa"+id,"Sí, pausar","Pausar facturas",'data-pfa="'+id+'" data-v="0"'):prConf("fa"+id,"Sí, activar ya","Activar facturas",'data-pfa="'+id+'" data-v="1"'))+"</div>"+
+      (!fa.activas&&PR.conf["fa"+id]?'<div class="m">Desde ese momento salen con número a su nombre, también las ya preparadas desde el 1 de diciembre. Hazlo cuando tenga el contrato firmado.</div>':"");
+    var fk="pf"+id;
+    b+=det("pfd"+id,'<span class="m">'+(fa.fiscal_ok?"Cambiar sus datos fiscales":"Poner sus datos fiscales (o que los ponga él en su app)")+"</span>",PFC.map(function(c){return '<input class="fi" style="margin-top:6px" data-d="'+fk+c[0]+'" placeholder="'+c[1]+'" value="'+esc(dv(fk+c[0]))+'"'+(c[0]==="cp"?' inputmode="numeric" maxlength="5"':"")+">"}).join("")+'<div class="acc"><button class="btn" data-pfs="'+id+'">Guardar datos fiscales</button></div>')}
   var ds=x.docs||[];
   b+='<div style="margin-top:12px"><b>Documentos</b></div>'+(ds.length?ds.map(function(d){var t=(PTI.filter(function(p){return p[0]===d.tipo})[0]||["",""])[1];
     return '<div class="it"><div>'+esc(d.titulo)+'</div><div class="m">'+t+(d.piso?" · "+esc(d.piso):"")+(d.mes?" · "+esc(d.mes):"")+" · "+(d.firmado?"✔ firmado el "+fdd(d.firmado):d.para_firmar?"esperando su firma":d.visto?"lo ha visto":"sin abrir")+"</div>"+
@@ -793,6 +804,10 @@ document.addEventListener("click",async function(e){
     toast(cop?"Copiado":"Mantén el dedo encima del enlace y copia")}return}
   if(ds.pq){if(!ds.si){PR.conf["q"+ds.pq]=1;pinta();return}delete PR.conf["q"+ds.pq];var rq=await prHacer("quitar_moviles",{id:ds.pq},"Hecho: tendrá que entrar con un enlace nuevo",b);if(rq&&rq.ok){delete PR.enl[ds.pq];cargaPr()}else pinta();return}
   if(ds.prt){if(!ds.si){PR.conf["d"+ds.prt]=1;pinta();return}delete PR.conf["d"+ds.prt];var rt=await prHacer("retirar_doc",{id:ds.pid,doc:+ds.prt},"Retirado: ya no lo ve",b);if(rt&&rt.ok)cargaPr();else pinta();return}
+  if(ds.pfa){if(!ds.si){PR.conf["fa"+ds.pfa]=1;pinta();return}delete PR.conf["fa"+ds.pfa];var rfa=await prHacer("facturas",{id:ds.pfa,si:ds.v==="1"},ds.v==="1"?"Facturas activadas":"Facturas en pausa",b);
+    if(rfa&&rfa.ok){if(rfa.emitidas)toast("Facturas activadas: "+pl(rfa.emitidas,"emitida","emitidas")+" ya",4000);cargaPr()}else pinta();return}
+  if(ds.pfs){var fk2="pf"+ds.pfs,fp={};PFC.forEach(function(c){fp[c[0]]=dv(fk2+c[0]).trim()});fp.id=ds.pfs;
+    var rfs=await prHacer("fiscal",fp,"Datos fiscales guardados",b);if(rfs&&rfs.ok){PFC.forEach(function(c){delete DRAFT[fk2+c[0]]});delete OPEN["pfd"+ds.pfs];cargaPr()}return}
   if(ds.psu){var pk="pu"+ds.psu,ar=PR.arch[pk],ti=dv(pk+"t")||"contrato",tt=dv(pk+"n").trim();
     if(!ar){toast(PRM.archivo);return}if(tt.length<3){toast(PRM.falta_titulo);return}if((ti==="factura_loto"||ti==="resumen")&&!dv(pk+"m")){toast("Elige el mes");return}
     var rs=await prHacer("subir",{id:ds.psu,tipo:ti,titulo:tt,piso:dv(pk+"p")||null,mes:ti==="factura_loto"||ti==="resumen"?dv(pk+"m"):null,para_firmar:ti==="contrato"&&dv(pk+"s")!=="0",nombre:ar.nombre,mime:ar.mime,b64:ar.b64},"Subido: ya lo ve en su app",b);
