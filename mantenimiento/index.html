@@ -179,7 +179,7 @@ label.lb{display:block;font-size:13px;font-weight:700;color:var(--fg);margin:4px
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-07-aldia";
+var APPV="2026-12-10-en-curso-por";
 var D=null,J=null,BUSY=false,MOD=null,FIL='Todos',VIS='hoy';try{VIS=localStorage.getItem('mant-vis')||'hoy'}catch(e){}
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var EST={pendiente:['Pendiente','pen'],asignado:['Asignado','pen'],en_curso:['En curso','cur'],terminado:['Terminado','fin']};
@@ -287,9 +287,12 @@ function dur(m){m=Math.floor(m);var h=Math.floor(m/60),mm=m%60;return h?h+' h'+(
 function reloj(m){var s=Math.floor(m*60),h=Math.floor(s/3600),mi=Math.floor(s%3600/60),se=s%60;return h+':'+String(mi).padStart(2,'0')+':'+String(se).padStart(2,'0')}
 function cuesta(p,m){return Math.round(m/60*tarifa(p)*100)/100}
 // Botones de cada arreglo: uno grande según el momento + fila pequeña (foto y nota).
+// Lista única con José Luis (Chio 10/12): lo que lleva otro se ve «en curso por X» y su reloj no es el mío.
+function deOtro(p){return p.estado==='en_curso'&&!p.mio&&!!p.asignado}
 function botones(p){
   var h='',m=minAhora(p);
-  if(p.inicio){h+='<div class="clock">⏱️ Trabajando: <span class="tm" data-clock="'+p.id+'">'+reloj(m)+'</span></div><button class="big stop" data-act="fin" data-id="'+p.id+'">⏹ TERMINAR</button><button class="big small" style="margin-top:6px" data-act="pausa" data-id="'+p.id+'">⏸ Me voy, vuelvo otro día</button>'}
+  if(deOtro(p)){h+='<div class="clock">🔧 En curso por <b>'+esc(p.asignado)+'</b>'+(p.inicio?' · está trabajando ahora':m>=1?' · lleva '+dur(m):'')+'</div>'}
+  else if(p.inicio){h+='<div class="clock">⏱️ Trabajando: <span class="tm" data-clock="'+p.id+'">'+reloj(m)+'</span></div><button class="big stop" data-act="fin" data-id="'+p.id+'">⏹ TERMINAR</button><button class="big small" style="margin-top:6px" data-act="pausa" data-id="'+p.id+'">⏸ Me voy, vuelvo otro día</button>'}
   else if(m>0){h+='<div class="clock">A medias: llevas <b>'+dur(m)+'</b></div><button class="big go" data-act="empezar" data-id="'+p.id+'">▶ SEGUIR</button><button class="big stop" style="margin-top:6px" data-act="fin" data-id="'+p.id+'">⏹ TERMINAR</button>'}
   else h+='<button class="big go" data-act="empezar" data-id="'+p.id+'">▶ EMPEZAR</button>';
   var n=+p.nfotos||0;
@@ -297,7 +300,7 @@ function botones(p){
   return h;
 }
 function runBanner(){
-  var r=D.partes.filter(function(p){return p.inicio&&p.estado!=='terminado'})[0];
+  var r=D.partes.filter(function(p){return p.inicio&&p.estado!=='terminado'&&!deOtro(p)})[0];
   if(!r){$('runEl').innerHTML='';return}
   var m=minAhora(r);
   $('runEl').innerHTML='<div class="run"><h3>🔧 Estás trabajando en '+esc(r.apartamento).toUpperCase()+'</h3><div class="tm" data-clock="'+r.id+'">'+reloj(m)+'</div>'+(largo(r,m)?'<p class="aviso">⚠️ Llevas más tiempo del previsto ('+dur(limite(r))+'). Si ya has terminado, pulsa ⏹ TERMINAR.</p>':'')+'<button class="big stop" data-act="fin" data-id="'+r.id+'">⏹ TERMINAR</button></div>';
@@ -469,7 +472,7 @@ setTimeout(verVersion,5000);setInterval(verVersion,300000);setInterval(mirarReca
 document.addEventListener('click',async function(ev){
   var t=ev.target.closest('[data-tab],[data-act],[data-fil],[data-vis]');if(!t)return;
   if(t.dataset.act==='jini'){modal('<h3>🟢 Comienzo de jornada</h3><p style="font-size:16px;text-align:center;margin-bottom:14px">Tu jornada empieza a contar ahora (preparar herramientas, moverte y trabajar).</p><button class="big go" data-act="jiniok">✅ SÍ, EMPIEZO</button><button class="blink" data-act="close" style="font-size:15px">No, volver</button>');return}
-  if(t.dataset.act==='jfin'){var run=D.partes.filter(function(p){return p.inicio})[0];modal('<h3>🔴 Acabar la jornada</h3>'+(run?'<p class="aviso">⚠️ Tienes el reloj de '+esc(run.apartamento)+' en marcha. Termínalo antes.</p><button class="blink" data-act="close" style="font-size:15px">Volver</button>':'<p style="font-size:16px;text-align:center;margin-bottom:14px">¿Ya has guardado todas las herramientas? Tu jornada de hoy se cierra ahora.</p><button class="big stop" data-act="jfinok">✅ SÍ, ACABO</button><button class="blink" data-act="close" style="font-size:15px">No, sigo</button>'));return}
+  if(t.dataset.act==='jfin'){var run=D.partes.filter(function(p){return p.inicio&&!deOtro(p)})[0];modal('<h3>🔴 Acabar la jornada</h3>'+(run?'<p class="aviso">⚠️ Tienes el reloj de '+esc(run.apartamento)+' en marcha. Termínalo antes.</p><button class="blink" data-act="close" style="font-size:15px">Volver</button>':'<p style="font-size:16px;text-align:center;margin-bottom:14px">¿Ya has guardado todas las herramientas? Tu jornada de hoy se cierra ahora.</p><button class="big stop" data-act="jfinok">✅ SÍ, ACABO</button><button class="blink" data-act="close" style="font-size:15px">No, sigo</button>'));return}
   if(t.dataset.act==='jiniok'){closeModal();await act('jornada',{p_accion:'empezar'},'🟢 Jornada empezada');return}
   if(t.dataset.act==='jfinok'){closeModal();await act('jornada',{p_accion:'terminar'},'🔴 Jornada terminada. ¡Hasta mañana!');return}
   if(t.dataset.fil){FIL=t.dataset.fil;render();return}
@@ -478,7 +481,7 @@ document.addEventListener('click',async function(ev){
   var a=t.dataset.act,id=t.dataset.id,p=id?parte(id):null;
   if(id&&!p&&a!=='close'){closeModal();toast('Ese arreglo ya no está en tu lista. Actualizando…');load(true);return}
   if(a==='close')closeModal();
-  else if(a==='empezar'){var otro=D.partes.filter(function(x){return x.inicio&&x.id!==+id})[0];
+  else if(a==='empezar'){var otro=D.partes.filter(function(x){return x.inicio&&x.id!==+id&&!deOtro(x)})[0];
     modal('<h3>▶ '+(minAhora(p)>0?'Seguir':'Empezar')+' en '+esc(p.apartamento).toUpperCase()+'</h3><p style="font-size:16px;line-height:1.5;text-align:center;margin-bottom:14px">'+esc(p.descripcion)+'</p><p style="font-size:15px;text-align:center;margin-bottom:14px">El reloj empieza a contar ahora.'+(otro?'<br><b>El reloj de '+esc(otro.apartamento)+' se para solo.</b>':'')+'</p><button class="big go" data-act="empezarok" data-id="'+id+'">✅ SÍ, EMPIEZO</button><button class="blink" data-act="close" style="font-size:15px">No, volver</button>')}
   else if(a==='empezarok'){closeModal();act('parte_empezar',{p_id:+id},'▶ Reloj en marcha en '+p.apartamento)}
   else if(a==='pausa')modal('<h3>⏸ Te vas de '+esc(p.apartamento).toUpperCase()+'</h3><p style="font-size:15px;text-align:center;margin-bottom:14px">El reloj se para. Cuando vuelvas, pulsa <b>▶ SEGUIR</b>.</p><button class="big go" data-act="pausaok" data-id="'+id+'">✅ SÍ, PARAR EL RELOJ</button><button class="blink" data-act="close" style="font-size:15px">No, sigo trabajando</button>')
