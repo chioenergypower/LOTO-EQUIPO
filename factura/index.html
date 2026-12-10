@@ -92,7 +92,6 @@ function hoja(f,vf){
     '<tr><td>IVA '+(+f.iva_pct)+' % · VAT</td><td class="n">'+eur(f.iva)+"</td></tr>"+
     '<tr class="tot"><td>Total'+(simp?" (IVA incluido · VAT included)":"")+'</td><td class="n">'+eur(f.total)+"</td></tr></tbody></table>"+
     '<div class="pie">Fecha de la operación: del '+fl(f.entrada)+" al "+fl(f.salida)+". · Service period: "+fd(f.entrada)+" – "+fd(f.salida)+".<br>"+
-    "Factura expedida por "+esc(e.tercero||"Loto Nevada S.L.")+" en nombre y por cuenta del titular (art. 5 del Reglamento de facturación, RD 1619/2012). · Issued by "+esc(e.tercero||"Loto Nevada S.L.")+" on behalf of the owner.<br>"+
     "Código de control: "+esc(f.huella)+"</div>";
   if(vf&&vf.modo==="verifactu"&&window.LOTOQR&&f.estado==="emitida"){
     var svg="";try{svg=window.LOTOQR.svg(qrUrl(f,vf),{size:"36mm"})}catch(x){}
