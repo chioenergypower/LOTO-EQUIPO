@@ -174,9 +174,9 @@ details.dd.nuevo>summary .ic{background:var(--mielb)}
 #hoja .x{float:right;border:0;background:var(--grisb);border-radius:50%;width:38px;height:38px;cursor:pointer;font-size:16px}
 #guia{position:fixed;inset:0;z-index:60}
 #guia[hidden]{display:none}
-#guia .velo{position:fixed;inset:0}
-#guia .anillo{position:fixed;border-radius:16px;box-shadow:0 0 0 4px #e0b84a,0 0 0 9999px rgba(25,35,25,.62);pointer-events:none;transition:all .35s ease}
-#guia .bur{position:fixed;left:14px;right:14px;max-width:440px;margin:0 auto;max-height:78vh;overflow:auto;background:#fff;border-radius:20px;padding:16px;box-shadow:0 14px 34px rgba(0,0,0,.25);transition:top .35s ease}
+#guia .velo{position:fixed;inset:0}#guia.entra{animation:gFunde .3s ease}#guia .gcu{animation:gEntra .3s ease}#main.gfade{animation:gEntra .3s ease}@keyframes gFunde{from{opacity:0}to{opacity:1}}@keyframes gEntra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){#guia.entra,#guia .gcu,#main.gfade{animation:none}#guia .anillo,#guia .bur{transition:none}}
+#guia .anillo{position:fixed;border-radius:16px;box-shadow:0 0 0 4px #e0b84a,0 0 0 9999px rgba(25,35,25,.62);pointer-events:none;transition:left .4s cubic-bezier(.22,.61,.36,1),top .4s cubic-bezier(.22,.61,.36,1),width .4s cubic-bezier(.22,.61,.36,1),height .4s cubic-bezier(.22,.61,.36,1)}
+#guia .bur{position:fixed;left:14px;right:14px;max-width:440px;margin:0 auto;max-height:78vh;overflow:auto;background:#fff;border-radius:20px;padding:16px;box-shadow:0 14px 34px rgba(0,0,0,.25);transition:top .4s cubic-bezier(.22,.61,.36,1)}
 #guia .bur>b{display:block;font:600 19px/1.25 var(--ser);color:var(--verdeo);margin-bottom:4px}
 #guia .bur .pasos{margin:6px 0 4px;padding-left:20px}#guia .bur .pasos li{margin:3px 0}#guia .bur .acc{flex-wrap:wrap}#guia .bur .pas{font-size:12px;color:var(--mut);letter-spacing:.08em}
 #toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(140%);background:#2f4a36;color:#fff;border-radius:14px;padding:11px 16px;font-size:14px;max-width:calc(100% - 28px);transition:transform .25s,opacity .25s;z-index:70;text-align:center;opacity:0;pointer-events:none}
@@ -202,7 +202,7 @@ footer button{border:0;background:none;color:var(--mut);text-decoration:underlin
 <script>
 /* App del propietario (v4, 10/12/2026). Cada móvil tiene su clave propia (localStorage «prop_k»); se entra con el enlace que envía Loto.
    De los huéspedes de Booking/Airbnb solo se ven fechas, canal, personas y dinero; nunca su nombre. */
-var APPV="2026-12-10-v6e";
+var APPV="2026-12-10-v6f";
 var K=null,D=null,TAB="inicio",PISO=null,BUSY=false,ULT=0,FALLO=null;
 function est0(){return {dat:null,piso:null,ts:0,carga:false,fallo:0}}
 var AN=est0(),CA=est0(),DO=est0(),FA=est0(),AV=est0(),MP=est0();AN.anio=null;CA.desde=null;
@@ -765,15 +765,20 @@ function guiaPon(i){if(GI!==i)return;var g=GUIA[i],el=guiaEl(g),an=$("gan"),bu=$
   var bh=bu.offsetHeight||170,top=r.top+hh+16;if(top+bh>innerHeight-10)top=Math.max(10,r.top-bh-16);bu.style.top=top+"px";if(estirada())encuadra()}
 function guia(i){if(i<0)i=0;GI=i;var g=GUIA[i];if(!g){finGuia();return}
   if(estirada()){var de=document.documentElement;de.style.minHeight=Math.max(de.scrollHeight,parseInt(de.style.minHeight)||0)+"px"}
-  if(g.t&&TAB!==g.t)ir(g.t);var G=$("guia");G.hidden=false;
-  G.innerHTML='<div class="velo"></div><div class="anillo" id="gan"></div><div class="bur" id="gbu"><div class="pas">PASO '+(i+1)+" DE "+GUIA.length+"</div><b>"+g.h+"</b><div>"+(g.inst&&instalada()?"Ya la tienes instalada en tu móvil ✓":g.p+(g.inst?pasosInst():""))+'</div><div class="acc">'+(g.inst&&!instalada()?'<button class="btn" id="ginst">📲 Instalar en el móvil</button>':"")+'<button class="btn'+(g.inst&&!instalada()?" gris":"")+'" id="gsig">'+(i===GUIA.length-1?"¡Entendido!":"Siguiente")+'</button>'+(i>0?'<button class="btn gris" id="gant">Atrás</button>':"")+'<button class="btn gris" id="gfin">Saltar</button></div></div>';
+  if(g.t&&TAB!==g.t){ir(g.t);var mn=$("main");if(mn){mn.classList.remove("gfade");void mn.offsetWidth;mn.classList.add("gfade")}}var G=$("guia");
+  if(G.hidden||!$("gbu")){G.hidden=false;G.classList.remove("entra");void G.offsetWidth;G.classList.add("entra");G.innerHTML='<div class="velo"></div><div class="anillo" id="gan" style="left:50%;top:40%;width:0;height:0"></div><div class="bur" id="gbu" style="top:30%"></div>'}
+  $("gbu").innerHTML='<div class="gcu"><div class="pas">PASO '+(i+1)+" DE "+GUIA.length+"</div><b>"+g.h+"</b><div>"+(g.inst&&instalada()?"Ya la tienes instalada en tu móvil ✓":g.p+(g.inst?pasosInst():""))+'</div><div class="acc">'+(g.inst&&!instalada()?'<button class="btn" id="ginst">📲 Instalar en el móvil</button>':"")+'<button class="btn'+(g.inst&&!instalada()?" gris":"")+'" id="gsig">'+(i===GUIA.length-1?"¡Entendido!":"Siguiente")+'</button>'+(i>0?'<button class="btn gris" id="gant">Atrás</button>':"")+'<button class="btn gris" id="gfin">Saltar</button></div></div>';
+  if(!estirada())$("gbu").scrollTop=0;
+  if(!GTIM)GTIM=setInterval(function(){if(GI>=0)guiaPon(GI);else{clearInterval(GTIM);GTIM=0}},150);
   var n=0;(function coloca(){if(GI!==i)return;var el=g.el?$(g.el):g.sel?document.querySelector(g.sel):null;if(el&&el.hidden)el=null;
     if(g.sel&&!el&&n++<12){setTimeout(coloca,250);return}
     if(el&&g.abre&&el.tagName==="DETAILS"&&!el.open){el.open=true;OPEN[el.dataset.k]=true}
-    if(g.t&&!g.el){var nb=document.querySelector('#nav [data-t="'+g.t+'"]');if(nb&&estirada()){var nv=nb.parentNode;nv.scrollLeft=nb.offsetLeft-nv.clientWidth/2+nb.offsetWidth/2}else if(nb&&nb.scrollIntoView)nb.scrollIntoView({inline:"center",block:"nearest"})}
-    if(g.sel&&el){var r0=el.getBoundingClientRect();if(r0.top<70||r0.top>innerHeight*.45)window.scrollBy(0,r0.top-90)}
-    setTimeout(function(){guiaPon(i)},g.sel?260:60)})()}
-function finGuia(){GI=-1;document.documentElement.style.minHeight="";$("guia").hidden=true;$("guia").innerHTML="";lsS("prop_guia","1")}
+    if(g.t&&!g.el){var nb=document.querySelector('#nav [data-t="'+g.t+'"]');if(nb&&estirada()){var nv=nb.parentNode;nv.scrollLeft=nb.offsetLeft-nv.clientWidth/2+nb.offsetWidth/2}else if(nb&&nb.scrollIntoView){try{nb.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})}catch(x){nb.scrollIntoView()}}}
+    var mueve=false;if(g.sel&&el){var r0=el.getBoundingClientRect();if(r0.top<70||r0.top>innerHeight*.45){mueve=true;try{window.scrollBy({top:r0.top-90,behavior:"smooth"})}catch(x){window.scrollBy(0,r0.top-90)}}}
+    guiaPon(i);setTimeout(function(){guiaPon(i)},mueve?480:200)})()}
+/* el resalte sigue a lo explicado mientras la pantalla se desplaza */
+var GRAF=0,GTIM=0;addEventListener("scroll",function(){if(GI<0||GRAF)return;GRAF=requestAnimationFrame(function(){GRAF=0;if(GI>=0)guiaPon(GI)})},{passive:true});
+function finGuia(){GI=-1;if(GTIM){clearInterval(GTIM);GTIM=0}document.documentElement.style.minHeight="";$("guia").hidden=true;$("guia").innerHTML="";lsS("prop_guia","1")}
 /* Si otra página muestra la app estirada a toda su altura (p. ej. la vista de Claude en el móvil), lo que flota
    (guía, ventanas, fotos, avisos y «Escríbenos») se coloca en la parte que se está viendo. En el móvil normal no cambia nada. */
 var VISTA=null;
