@@ -11,6 +11,7 @@
 body{margin:0;background:#f3f4f8;color:#22263a;font:14.5px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:anywhere}
 .hoja{max-width:760px;margin:18px auto;background:#fff;border-radius:14px;padding:28px 26px;box-shadow:0 2px 14px rgba(40,50,90,.08)}
 h1{font-size:22px;margin:0;letter-spacing:-.01em}
+h2.t{font-size:18px;margin:0 0 6px}
 .en{color:#6b7090;font-weight:400}
 .cab{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;border-bottom:2px solid #22263a;padding-bottom:14px}
 .num{text-align:right}
@@ -23,50 +24,134 @@ th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:#6b7090;
 td.n,th.n{text-align:right;white-space:nowrap}
 .tot td{font-weight:700;font-size:16px;border-bottom:0;border-top:2px solid #22263a}
 .pie{margin-top:22px;color:#6b7090;font-size:12px}
-.anul{background:#ffe1ea;color:#a3123f;border-radius:10px;padding:10px 12px;margin-bottom:14px;font-weight:600}
+.qr{display:flex;gap:14px;align-items:center;margin-top:16px;font-size:12px;color:#22263a}
+.qr svg{flex:none}
+.aviso{border-radius:10px;padding:10px 12px;margin-bottom:14px;font-weight:600}
+.anul{background:#ffe1ea;color:#a3123f}
+.rect{background:#fff3d6;color:#7a5200}
+.ok{background:#e3f6ea;color:#1c6b3a}
 .acc{max-width:760px;margin:0 auto 26px;text-align:center}
 .btn{border:0;border-radius:999px;padding:11px 20px;background:#22263a;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.btn.gris{background:#e8e9f1;color:#22263a}
+.btn[disabled]{opacity:.55}
 .centro{text-align:center;padding:60px 20px;color:#6b7090}
-@media (max-width:560px){.hoja{margin:0;border-radius:0;padding:20px 16px}.blq{grid-template-columns:1fr}.num{text-align:left}}
-@media print{body{background:#fff}.hoja{box-shadow:none;margin:0;max-width:none;border-radius:0;padding:0}.acc{display:none}}
+.fl{display:block;margin-top:12px}
+.fl span{display:block;font-size:12.5px;color:#6b7090;margin-bottom:4px}
+.fi{width:100%;border:1px solid #d6d9e6;border-radius:10px;padding:11px 12px;font:inherit;background:#fff;color:inherit}
+.fi:focus{outline:2px solid #b9c0ff;border-color:#b9c0ff}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.m{color:#6b7090}
+.err{color:#a3123f;font-weight:600;margin-top:12px;min-height:1.2em}
+@media (max-width:560px){.hoja{margin:0 0 10px;border-radius:0;padding:20px 16px}.blq,.dos{grid-template-columns:1fr}.num{text-align:left}}
+@media print{body{background:#fff}.hoja{box-shadow:none;margin:0;max-width:none;border-radius:0;padding:0;page-break-after:always}.acc,.noimp{display:none}}
 </style>
 </head>
 <body>
 <div id="out"><div class="centro">Cargando… · Loading…</div></div>
 <script src="../config.js"></script>
+<script src="qr.js"></script>
 <script>
-/* Factura de un huésped. Se abre con el enlace que le manda Loto (#t=…). No guarda nada en el móvil. */
+/* Página del huésped: deja sus datos para la factura y, desde el día de llegada, ve sus facturas.
+   Se abre con el enlace de su estancia (#t=…). No guarda nada en el móvil. */
 (function(){
 var MS=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+var PAISES=[["ES","España · Spain"],["PT","Portugal"],["FR","Francia · France"],["GB","Reino Unido · United Kingdom"],["IE","Irlanda · Ireland"],["DE","Alemania · Germany"],["NL","Países Bajos · Netherlands"],["BE","Bélgica · Belgium"],["IT","Italia · Italy"],["CH","Suiza · Switzerland"],["AT","Austria"],["DK","Dinamarca · Denmark"],["SE","Suecia · Sweden"],["NO","Noruega · Norway"],["FI","Finlandia · Finland"],["PL","Polonia · Poland"],["CZ","Chequia · Czechia"],["RO","Rumanía · Romania"],["UA","Ucrania · Ukraine"],["RU","Rusia · Russia"],["LU","Luxemburgo · Luxembourg"],["GR","Grecia · Greece"],["US","Estados Unidos · United States"],["CA","Canadá · Canada"],["MX","México · Mexico"],["AR","Argentina"],["CO","Colombia"],["CL","Chile"],["BR","Brasil · Brazil"],["MA","Marruecos · Morocco"],["IL","Israel"],["AE","Emiratos Árabes · UAE"],["AU","Australia"]];
+var DOCS=[["nif","DNI / NIE / NIF (España · Spain)"],["pasaporte","Pasaporte · Passport"],["id","Documento de identidad · National ID card"],["nif_iva","NIF-IVA de empresa · Company VAT number"],["otro","Otro · Other"]];
+var ERR={nif:"El DNI/NIF no es correcto. · The Spanish ID number is not valid.",doc:"Revisa el número de documento. · Please check the document number.",pais:"Elige el país. · Please choose the country.",
+  falta_nombre:"Escribe el nombre completo o la empresa. · Please write your full name or company.",falta_direccion:"Escribe la dirección. · Please write the address.",cp:"Escribe el código postal. · Please write the postcode.",
+  falta_municipio:"Escribe la ciudad. · Please write the city.",ya_facturada:"La factura ya está hecha. · The invoice has already been issued.",no_vale:"Enlace no válido. · Invalid link."};
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function eur(x){return (Math.round((+x||0)*100)/100).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2})+" €"}
 function fd(s){var p=String(s).slice(0,10).split("-");return p[2]+"/"+p[1]+"/"+p[0]}
 function fl(s){var p=String(s).slice(0,10).split("-");return (+p[2])+" de "+MS[+p[1]-1]+" de "+p[0]}
 function fin(h){document.getElementById("out").innerHTML=h}
+function rpc(fn,a){if(window.FAC_RPC)return window.FAC_RPC(fn,a);
+  return fetch(window.LOTO.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"Content-Type":"application/json",apikey:window.LOTO.anon},body:JSON.stringify(a)}).then(function(r){return r.json()})}
 var m=/[#&]t=([a-f0-9]{64})/.exec(location.hash||"");
 if(!m){fin('<div class="centro"><b>Enlace incompleto</b><br>Incomplete link</div>');return}
-var body=JSON.stringify({p_t:m[1]});
-var go=window.FAC_RPC?window.FAC_RPC(body):fetch(window.LOTO.url+"/rest/v1/rpc/factura_ver",{method:"POST",headers:{"Content-Type":"application/json",apikey:window.LOTO.anon},body:body}).then(function(r){return r.json()});
-go.then(function(f){
-  if(!f||f.error){fin('<div class="centro"><b>Esta factura no existe</b><br>This invoice does not exist</div>');return}
-  var e=f.emisor||{},d=f.destinatario,simp=f.tipo==="simplificada";
-  var h='<div class="hoja">'+(f.estado==="anulada"?'<div class="anul">FACTURA ANULADA · CANCELLED INVOICE</div>':"")+
-    '<div class="cab"><div><h1>'+(simp?"Factura simplificada":"Factura")+'</h1><div class="en">'+(simp?"Simplified invoice":"Invoice")+'</div></div>'+
+var T=m[1],J=null,EDIT=false;
+
+function qrUrl(f,vf){var e=f.emisor||{},p=String(f.fecha).slice(0,10).split("-");
+  return vf.qr+"?nif="+encodeURIComponent(e.nif)+"&numserie="+encodeURIComponent(f.codigo)+"&fecha="+p[2]+"-"+p[1]+"-"+p[0]+"&importe="+(+f.total).toFixed(2)}
+function pctTxt(p){return String(+p).replace(".",",")}
+function hoja(f,vf){
+  var e=f.emisor||{},d=f.destinatario,simp=f.tipo==="simplificada",rec=!!f.rectifica,pct=+f.pct||100;
+  var tit=rec?(simp?"Factura rectificativa simplificada":"Factura rectificativa"):(simp?"Factura simplificada":"Factura"),
+      ten=rec?"Corrective invoice":(simp?"Simplified invoice":"Invoice");
+  var concepto='Alojamiento turístico «'+esc(f.piso)+'», Sierra Nevada (Granada)'+(pct<100?" · "+pctTxt(pct)+" % como cotitular":"")+
+    '<br><span class="en">Tourist accommodation · '+fd(f.entrada)+" – "+fd(f.salida)+" · "+f.noches+" "+(f.noches===1?"noche · night":"noches · nights")+(pct<100?" · "+pctTxt(pct)+" % co-owner share":"")+"</span>";
+  var h='<div class="hoja">'+(f.estado==="anulada"?'<div class="aviso anul">FACTURA ANULADA · CANCELLED INVOICE</div>':"")+
+    (rec?'<div class="aviso rect">Rectifica la factura '+esc(f.rectifica.codigo)+" del "+fd(f.rectifica.fecha)+(f.motivo?". Motivo: "+esc(f.motivo):"")+'.<br><span class="en">Corrects invoice '+esc(f.rectifica.codigo)+".</span></div>":"")+
+    '<div class="cab"><div><h1>'+tit+'</h1><div class="en">'+ten+'</div></div>'+
     '<div class="num"><div><b>N.º</b> '+esc(f.codigo)+'</div><div><b>Fecha · Date</b> '+fd(f.fecha)+'</div></div></div>'+
     '<div class="blq"><div><h2>Emisor · Issued by</h2><div><b>'+esc(e.nombre)+'</b></div><div>NIF '+esc(e.nif)+'</div><div>'+esc(e.direccion)+'</div><div>'+esc(e.cp)+" "+esc(e.municipio)+" ("+esc(e.provincia)+")</div></div>"+
-    (d?'<div><h2>Cliente · Customer</h2><div><b>'+esc(d.nombre)+'</b></div><div>NIF / ID '+esc(d.nif)+'</div><div>'+esc(d.direccion)+"</div></div>":"<div></div>")+"</div>"+
+    (d?'<div><h2>Cliente · Customer</h2><div><b>'+esc(d.nombre)+'</b></div><div>'+(d.doc_tipo==="pasaporte"?"Pasaporte · Passport":d.doc_tipo==="nif_iva"?"NIF-IVA · VAT":d.doc_tipo==="nif"||!d.doc_tipo?"NIF":"Documento · ID")+" "+esc(d.nif)+'</div><div>'+esc(d.direccion)+"</div></div>":"<div></div>")+"</div>"+
     '<table><thead><tr><th>Concepto · Description</th><th class="n">Importe · Amount</th></tr></thead><tbody>'+
-    '<tr><td>Alojamiento turístico «'+esc(f.piso)+'», Sierra Nevada (Granada)<br><span class="en">Tourist accommodation · '+fd(f.entrada)+" – "+fd(f.salida)+" · "+f.noches+" "+(f.noches===1?"noche · night":"noches · nights")+'</span></td><td class="n">'+eur(f.base)+"</td></tr>"+
+    "<tr><td>"+concepto+'</td><td class="n">'+eur(f.base)+"</td></tr>"+
     '<tr><td>Base imponible · Tax base</td><td class="n">'+eur(f.base)+"</td></tr>"+
     '<tr><td>IVA '+(+f.iva_pct)+' % · VAT</td><td class="n">'+eur(f.iva)+"</td></tr>"+
     '<tr class="tot"><td>Total'+(simp?" (IVA incluido · VAT included)":"")+'</td><td class="n">'+eur(f.total)+"</td></tr></tbody></table>"+
     '<div class="pie">Fecha de la operación: del '+fl(f.entrada)+" al "+fl(f.salida)+". · Service period: "+fd(f.entrada)+" – "+fd(f.salida)+".<br>"+
     "Factura expedida por "+esc(e.tercero||"Loto Nevada S.L.")+" en nombre y por cuenta del titular (art. 5 del Reglamento de facturación, RD 1619/2012). · Issued by "+esc(e.tercero||"Loto Nevada S.L.")+" on behalf of the owner.<br>"+
-    "Código de control: "+esc(f.huella)+"</div></div>"+
-    '<div class="acc"><button class="btn" type="button" id="imp">🖨️ Imprimir o guardar en PDF · Print / Save as PDF</button></div>';
-  fin(h);document.title=(simp?"Factura simplificada ":"Factura ")+f.codigo;
-  document.getElementById("imp").onclick=function(){window.print()};
-}).catch(function(){fin('<div class="centro"><b>Sin conexión</b><br>No connection. Please try again.</div>')});
+    "Código de control: "+esc(f.huella)+"</div>";
+  if(vf&&vf.modo==="verifactu"&&window.LOTOQR&&f.estado==="emitida"){
+    var svg="";try{svg=window.LOTOQR.svg(qrUrl(f,vf),{size:"36mm"})}catch(x){}
+    if(svg)h+='<div class="qr">'+svg+'<div><b>QR tributario</b><br>VERI*FACTU<br><span class="m">Factura verificable en la sede electrónica de la AEAT</span></div></div>';
+  }
+  return h+"</div>"}
+
+function fForm(dd){dd=dd||{};
+  var pais=dd.pais||"ES",doc=dd.doc_tipo||"nif";
+  return '<form id="fdat" class="noimp" autocomplete="on">'+
+    '<label class="fl"><span>Nombre y apellidos o empresa · Full name or company</span><input class="fi" name="nombre" autocomplete="name" maxlength="120" value="'+esc(dd.nombre||"")+'"></label>'+
+    '<div class="dos"><label class="fl"><span>Documento · Document</span><select class="fi" name="doc_tipo">'+DOCS.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===doc?" selected":"")+">"+x[1]+"</option>"}).join("")+'</select></label>'+
+    '<label class="fl"><span>Número · Number</span><input class="fi" name="nif" autocapitalize="characters" maxlength="20" value="'+esc(dd.nif||"")+'"></label></div>'+
+    '<label class="fl"><span>País · Country</span><select class="fi" name="pais" autocomplete="country">'+PAISES.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===pais?" selected":"")+">"+x[1]+"</option>"}).join("")+'</select></label>'+
+    '<label class="fl"><span>Dirección · Address</span><input class="fi" name="direccion" autocomplete="street-address" maxlength="200" value="'+esc(dd.direccion||"")+'"></label>'+
+    '<div class="dos"><label class="fl"><span>Código postal · Postcode</span><input class="fi" name="cp" autocomplete="postal-code" maxlength="12" value="'+esc(dd.cp||"")+'"></label>'+
+    '<label class="fl"><span>Ciudad · City</span><input class="fi" name="municipio" autocomplete="address-level2" maxlength="80" value="'+esc(dd.municipio||"")+'"></label></div>'+
+    '<div class="err" id="ferr"></div><div style="text-align:center;margin-top:8px"><button class="btn" id="fenv" type="submit">Enviar mis datos · Send my details</button></div></form>'}
+
+function pinta(){
+  if(!J||J.error){fin('<div class="centro"><b>Esta factura no existe</b><br>This invoice does not exist</div>');return}
+  var vf=J.vf||{},fs=J.facturas||[],h="";
+  if(J.modo==="estancia"){
+    if(J.estado==="anulada"&&!fs.length){fin('<div class="centro"><b>Esta reserva está cancelada.</b><br>This booking has been cancelled.</div>');return}
+    if(J.estado==="abierta"){
+      h+='<div class="hoja"><h2 class="t">Tu factura · Your invoice</h2>'+
+        '<div><b>«'+esc(J.piso)+'»</b> · '+fd(J.entrada)+" – "+fd(J.salida)+" · "+eur(J.total)+"</div>"+
+        '<p>Por la normativa española, <b>cada reserva lleva su factura</b>. Déjanos tus datos y la tendrás en este mismo enlace desde el día de tu llegada. Solo se usan para tu factura.</p>'+
+        '<p class="en">Under Spanish law <b>every booking must be invoiced</b>. Please leave your details and your invoice will be ready at this same link from your arrival day. They are only used for your invoice.</p>'+
+        (J.obligatorio?'<p class="m">Para estancias de más de 400 € la factura debe llevar nombre, documento y dirección. · For stays over 400 € the invoice must include name, ID and address.</p>'
+                      :'<p class="m">Si prefieres no dejarlos, recibirás una factura simplificada sin tus datos. · If you prefer not to, you will get a simplified invoice without your details.</p>');
+      if(J.datos&&!EDIT)h+='<div class="aviso ok">✓ Datos recibidos. ¡Gracias! · Details received. Thank you!</div><div><b>'+esc(J.datos.nombre)+'</b> · '+esc(J.datos.nif)+'</div><div class="m">'+esc(J.datos.direccion)+", "+esc(J.datos.cp)+" "+esc(J.datos.municipio)+" ("+esc(J.datos.pais)+')</div><div style="text-align:center;margin-top:12px" class="noimp"><button class="btn gris" id="fcam" type="button">Cambiar · Edit</button></div>';
+      else h+=fForm(J.datos);
+      h+="</div>";
+      fin(h);enganchar();return}
+  }
+  if(!fs.length){fin('<div class="centro"><b>Tu factura estará aquí muy pronto.</b><br>Your invoice will be here very soon.</div>');return}
+  if(fs.length>1)h+='<div class="hoja noimp"><b>'+fs.length+' facturas de tu estancia</b> <span class="m">· '+fs.length+' invoices for your stay</span>'+
+    (fs.some(function(f){return (+f.pct||100)<100})?'<div class="m">El apartamento tiene varios propietarios: cada uno factura su parte. · The apartment has several owners: each one invoices their share.</div>':"")+"</div>";
+  h+=fs.map(function(f){return hoja(f,vf)}).join("");
+  h+='<div class="acc"><button class="btn" type="button" id="imp">🖨️ Imprimir o guardar en PDF · Print / Save as PDF</button></div>';
+  fin(h);document.title=fs.length===1?((fs[0].tipo==="simplificada"?"Factura simplificada ":"Factura ")+fs[0].codigo):"Facturas · Invoices";
+  document.getElementById("imp").onclick=function(){window.print()}}
+
+function enganchar(){
+  var c=document.getElementById("fcam");if(c)c.onclick=function(){EDIT=true;pinta()};
+  var f=document.getElementById("fdat");if(!f)return;
+  f.onsubmit=function(ev){ev.preventDefault();
+    var p={};["nombre","doc_tipo","nif","pais","direccion","cp","municipio"].forEach(function(k){p[k]=String(f.elements[k].value||"").trim()});
+    var b=document.getElementById("fenv"),er=document.getElementById("ferr");b.disabled=true;b.textContent="Enviando… · Sending…";er.textContent="";
+    rpc("factura_datos",{p_t:T,p:p}).then(function(r){
+      if(r&&r.ok){EDIT=false;return carga()}
+      er.textContent=ERR[r&&r.motivo]||"No se ha podido guardar. Inténtalo otra vez. · Could not save, please try again.";
+      b.disabled=false;b.textContent="Enviar mis datos · Send my details";
+    }).catch(function(){er.textContent="Sin conexión. Inténtalo otra vez. · No connection, please try again.";b.disabled=false;b.textContent="Enviar mis datos · Send my details"})}}
+
+function carga(){return rpc("factura_estancia",{p_t:T}).then(function(j){J=j;pinta()}).catch(function(){fin('<div class="centro"><b>Sin conexión</b><br>No connection. Please try again.</div>')})}
+window.__carga=carga;
+carga();
 })();
 </script>
 </body>

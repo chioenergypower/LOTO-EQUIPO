@@ -113,7 +113,7 @@ footer button{border:0;background:none;color:var(--mut);text-decoration:underlin
 <script>
 /* App del propietario. Cada móvil tiene su clave propia (localStorage «prop_k»); se entra con el enlace que envía Loto.
    Solo fechas, noches y canal de las reservas: nunca datos de huéspedes ni la limpieza. */
-var APPV="2026-12-10-facturas";
+var APPV="2026-12-10-facturas2";
 var K=null,D=null,TAB="inicio",PISO=null,BUSY=false,ULT=0,FALLO=null;
 var ME={dat:null,mes:null,piso:null,ts:0,carga:false},AN={dat:null,anio:null,piso:null,ts:0,carga:false},CA={dat:null,desde:null,piso:null,ts:0,carga:false},DO={dat:null,ts:0,carga:false},FA={dat:null,ts:0,carga:false};
 var DRAFT={},SEL={e:null,s:null},CONF={};
@@ -313,17 +313,18 @@ function fForm(f){return FCAMPOS.map(function(c){var k="fx"+c[0],v=DRAFT[k]!=nul
 function vFac(){
   var J=FA.dat;if(!J){if(!FA.carga&&!FA.fallo)cargaFac();return card("Facturas",vac(FA.fallo?"No se ha podido cargar. Toca ↻.":"Cargando…"))}
   if(J.fuera)return card("Facturas",'<div class="m">Las facturas de las estancias de tu piso las prepara Loto aparte. Si tienes dudas, pregunta a recepción.</div>');
-  var h="",fs=J.facturas||[],f=J.fiscal;
-  if(!J.fiscal_ok||CONF.fx)h+=card("Mis datos para las facturas",'<div class="m">Cada estancia lleva su factura a tu nombre, con IVA del 10 %. Loto la prepara y se la da al huésped por ti. Para eso necesitamos tus datos fiscales.</div>'+fForm(f),J.fiscal_ok?"":"aviso");
+  var h="",fs=J.facturas||[],f=J.fiscal,ts=J.titulares||[];
+  if(J.editable===false)h+=card("Titulares de las facturas",'<div class="m">Este piso tiene '+ts.length+' titulares: cada estancia lleva una factura por titular, con su parte.</div>'+ts.map(function(t){return row("<b>"+esc(t.nombre)+"</b>",String(+t.pct).replace(".",",")+" %")}).join("")+'<div class="m" style="margin-top:6px">Para cambiar algún dato, díselo a Loto.</div>');
+  else if(!J.fiscal_ok||CONF.fx)h+=card("Mis datos para las facturas",'<div class="m">Cada estancia lleva su factura a tu nombre, con IVA del 10 %. Loto la prepara y se la da al huésped por ti. Para eso necesitamos tus datos fiscales.</div>'+fForm(f),J.fiscal_ok?"":"aviso");
   else h+=card("Mis datos para las facturas",'<div><b>'+esc(f.nombre)+'</b></div><div class="m">NIF '+esc(f.nif)+" · "+esc(f.direccion)+", "+esc(f.cp)+" "+esc(f.municipio)+" ("+esc(f.provincia)+')</div><div class="acc"><button class="btn s gris" id="fxc">Cambiar</button></div>');
-  if(!J.activas)h+=card("",'<div class="m">'+(J.fiscal_ok?"Tus datos están listos. Loto activará tus facturas cuando esté firmado el contrato; mientras tanto las estancias quedan preparadas aquí.":"Cuando pongas tus datos y esté firmado el contrato, Loto activará tus facturas.")+"</div>");
+  if(!J.activas)h+=card("",'<div class="m">'+(J.fiscal_ok?"Los datos están listos. Loto activará las facturas cuando esté firmado el contrato; mientras tanto las estancias quedan preparadas aquí.":"Cuando pongas tus datos y esté firmado el contrato, Loto activará tus facturas.")+"</div>");
   var ms={};fs.forEach(function(x){var m=x.salida.slice(0,7);(ms[m]=ms[m]||[]).push(x)});
   Object.keys(ms).sort().reverse().forEach(function(m){var l=ms[m],iv=0,to=0;l.forEach(function(x){iv+=+x.iva;to+=+x.total});
     h+=card("Facturas de "+fmes(m)+" · "+l.length,l.map(function(x){
-      var est=x.estado==="emitida"?'<span class="tag ok">'+esc(x.codigo)+"</span>"+(x.enviada?' <span class="tag az">Entregada</span>':""):x.estado==="anulada"?'<span class="tag mal">Anulada</span>':x.falta_huesped?'<span class="tag ojo">Faltan los datos del huésped</span>':'<span class="tag">Preparada</span>';
-      return '<div class="it"><div><b>'+fd(x.entrada)+" → "+fd(x.salida)+'</b> <span class="m">· '+esc(x.piso)+" · "+(x.tipo==="completa"?"factura completa":"factura simplificada")+'</span></div><div class="g2"><span>Base</span><span>'+eur(x.base)+"</span><span>IVA 10 %</span><span>"+eur(x.iva)+'</span><span class="pt">Total</span><span class="pt">'+eur(x.total)+'</span></div><div class="acc">'+est+(x.t?'<a class="btn s gris" href="../factura/#t='+x.t+'" target="_blank" rel="noopener">Ver la factura</a>':"")+"</div></div>"}).join("")+
+      var est=x.estado==="emitida"?'<span class="tag ok">Emitida</span>'+(x.enviada?' <span class="tag az">Entregada</span>':"")+(x.rect?' <span class="tag ojo">Rectificada</span>':""):x.estado==="anulada"?'<span class="tag mal">Anulada</span>':x.falta_huesped?'<span class="tag ojo">Faltan los datos del huésped</span>':x.llega?'<span class="tag">Aún no ha llegado</span>'+(x.datos?' <span class="tag az">Datos del huésped recibidos</span>':""):'<span class="tag">Preparada</span>';
+      return '<div class="it"><div><b>'+fd(x.entrada)+" → "+fd(x.salida)+'</b> <span class="m">· '+esc(x.piso)+(x.estado==="emitida"?" · "+(x.tipo==="completa"?"factura completa":"factura simplificada"):"")+'</span></div>'+(x.codigo?'<div class="m">N.º '+esc(x.codigo)+"</div>":"")+'<div class="g2"><span>Base</span><span>'+eur(x.base)+"</span><span>IVA 10 %</span><span>"+eur(x.iva)+'</span><span class="pt">Total</span><span class="pt">'+eur(x.total)+'</span></div><div class="acc">'+est+(x.t?'<a class="btn s gris" href="../factura/#t='+x.t+'" target="_blank" rel="noopener">Ver la factura</a>':"")+"</div></div>"}).join("")+
       row("IVA de estas facturas",'<b>'+eur(iv)+"</b>","tot")+'<div class="m">Total facturado: '+eur(to)+". El IVA lo declaras tú en tu modelo 303.</div>")});
-  if(!fs.length)h+=card("Facturas",vac("Aquí saldrá la factura de cada estancia, desde diciembre de 2026, cuando el huésped se vaya."));
+  if(!fs.length)h+=card("Facturas",vac("Aquí saldrá la factura de cada estancia, desde diciembre de 2026, el día que llega el huésped."));
   return h}
 
 /* Documentos */
