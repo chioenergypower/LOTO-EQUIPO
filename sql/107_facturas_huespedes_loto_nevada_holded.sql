@@ -137,3 +137,7 @@ create or replace view privado.fac_por_enviar as
     AND (exists (select 1 from privado.fac_facturas f where f.reserva = e.reserva and f.estado = 'emitida')
          or exists (select 1 from privado.fac_holded h where h.reserva = e.reserva and h.pdf_b64 is not null))
   ORDER BY e.entrada;
+
+-- 107b (aplicado el 10/12 tras las primeras facturas): las simplificadas (sin datos) esperan a que el huésped se haya ido
+--   (por si aún deja sus datos): en fac_holded_pendientes la condición pasa a ser
+--   huesped is not null or (total <= fac_simplificada_max and salida < hoy).
