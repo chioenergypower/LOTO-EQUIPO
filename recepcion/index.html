@@ -177,7 +177,7 @@ nav button.neon{border-color:#ff2fd0;font-weight:700}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-10-avisoclaude";
+var APPV="2026-12-11-facturacion";
 /* Versión nueva: la app NO se recarga mientras haya algo abierto o a medio escribir (el chat, unas instrucciones, un formulario).
    Espera a que esté libre; mientras, sale un aviso arriba para actualizar a mano. */
 var VNUEVA="", ULT_TOQUE=0, ULT_CARGA=0, SIN_CON=false, VOLV=false;
@@ -270,7 +270,7 @@ try{_tg=JSON.parse(sessionStorage.getItem("loto_tab")||"null");sessionStorage.re
 var ENSAYO=/[?&]prueba(=|&|$)/.test(location.search); /* ensayo (?prueba=1): habla con el asistente de prueba, que no envía ni guarda nada, y deja entrar con código */
 var PRUEBA=true; /* lo nuevo (agenda, buscador, chat, fichas…) ya es para todos: OK de Chio, 06/12/2026 */
 var NOMBRES={limpio:"🟢 Limpio",listo_para_entrar:"🟢 Listo · entra hoy",libre:"⚪ Libre",ocupado:"🔵 Ocupado",por_limpiar:"🔴 Por limpiar",limpiando:"🟠 Limpiando",bloqueado:"⛔ Cerrado"};
-var ERR={enlace_no_valido:"Tu enlace no es válido. Pide uno nuevo a Chio.",solo_recepcion:"Este enlace no es de recepción.",falta_email:"🔴 Sin email no hay reserva.",faltan_datos:"Faltan nombre o teléfono.",fechas_no_validas:"Revisa las fechas.",supera_plazas:"🔴 Supera las plazas de la Junta de ese piso.",no_disponible:"🔴 Ese piso ya no está libre en esas fechas.",bajo_minimo:"🔴 Ese piso es de un propietario: no se puede reservar por menos de 140 € en total (Edén y Santa Fe 180 €, Blossom 160 €).",sin_conexion:"Sin conexión. Reintenta.",no_se_puede:"Esa reserva ya está pagada o anulada, o no se puede marcar.",material_no_existe:"Eso ya estaba marcado como comprado.",falta_texto:"Escribe qué hay que comprar."};
+var ERR={enlace_no_valido:"Tu enlace no es válido. Pide uno nuevo a Chio.",solo_recepcion:"Este enlace no es de recepción.",falta_email:"🔴 Sin email no hay reserva.",faltan_datos:"Faltan nombre o teléfono.",fechas_no_validas:"Revisa las fechas.",faltan_datos_factura:"🔴 Pasa de 400 €: faltan los datos para la factura (apellidos, DNI/NIF o pasaporte, dirección, código postal, ciudad y país).",supera_plazas:"🔴 Supera las plazas de la Junta de ese piso.",no_disponible:"🔴 Ese piso ya no está libre en esas fechas.",bajo_minimo:"🔴 Ese piso es de un propietario: no se puede reservar por menos de 140 € en total (Edén y Santa Fe 180 €, Blossom 160 €).",sin_conexion:"Sin conexión. Reintenta.",no_se_puede:"Esa reserva ya está pagada o anulada, o no se puede marcar.",material_no_existe:"Eso ya estaba marcado como comprado.",falta_texto:"Escribe qué hay que comprar."};
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function fmt(d){if(!d)return"";var x=new Date(d);return x.toLocaleDateString("es-ES",{weekday:"short",day:"numeric",month:"short"})}
 function hora(d){return d?new Date(d).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}):""}
@@ -541,7 +541,7 @@ function pintar(){
       '<li><b>Da el precio TOTAL</b> = noches + limpieza. Si pone «falta precio de limpieza» o «sin tarifa», confírmalo en ICNEA antes de decirlo.</li>'+
       '<li>🔴 <b>Nunca más personas que las plazas</b> que indica cada piso.</li>'+
       '<li>🟠 <b>Precio</b>: lo decides tú (también más de 7 noches). Foto de Booking con precio: puedes hacer un 10 % menos sobre ese total.</li>'+
-      '<li><b>Cuando el cliente acepte, pide</b>: nombre y apellidos, <b>email</b> 🔴 (sin email no hay reserva), teléfono y nº de personas. <b>Nunca el DNI.</b></li>'+
+      '<li><b>Cuando el cliente acepte, pide</b>: nombre y apellidos, <b>email</b> 🔴 (sin email no hay reserva), teléfono, nº de personas y los <b>datos para la factura</b> (DNI/NIF o pasaporte, dirección, código postal, ciudad y país; obligatorios si pasa de 400 €). El DNI solo para la factura.</li>'+
       '<li><b>Pulsa el piso</b> en la lista de resultados: se abre la ficha con fechas, personas y precio ya puestos. Ajusta el precio cerrado, rellena los datos del cliente y pulsa ✅. El piso queda <b>bloqueado al instante</b> y la reserva aparece como ⏳ «Pendiente de crear en ICNEA».</li>'+
       '<li><b>Dile al cliente</b>: «Su reserva está hecha. En unos minutos recibirá un correo con la confirmación y, antes de llegar, las instrucciones de acceso».</li>'+
       '<li><b>Comprueba</b> en la lista de abajo que pasa a ✔ «Creada en ICNEA» (en menos de 15 min). Si sigue pendiente después de 30 min, '+(PRUEBA?'díselo al asistente (botón 💬)':'avisa a Chio')+'.</li>'+
@@ -659,12 +659,12 @@ function formReserva(r){
   var aps=D.pisos.map(function(p){return '<option'+(p.apartamento===r.apartamento?' selected':'')+'>'+esc(p.apartamento)+'</option>'}).join("");
   if(r.apartamento&&!D.pisos.some(function(p){return p.apartamento===r.apartamento}))aps='<option selected>'+esc(r.apartamento)+'</option>'+aps;
   function v(k){return r[k]==null?"":esc(r[k])}
-  return '<div class="f2"><div><label>Apartamento</label><select data-k="apartamento">'+aps+'</select></div><div><label>Precio total €</label><input type="number" step="0.01" data-k="precio_total" value="'+v("precio_total")+'"></div><div><label>Llegada</label><input type="date" data-k="llegada" value="'+v("llegada")+'"></div><div><label>Salida</label><input type="date" data-k="salida" value="'+v("salida")+'"></div><div><label>Adultos</label><input type="number" min="1" data-k="adultos" value="'+(r.adultos||2)+'"></div><div><label>Niños</label><input type="number" min="0" data-k="ninos" value="'+(r.ninos||0)+'"></div><div><label>Nombre</label><input data-k="nombre" value="'+v("nombre")+'"></div><div><label>Apellidos</label><input data-k="apellidos" value="'+v("apellidos")+'"></div><div><label>Email 🔴</label><input type="email" data-k="email" value="'+v("email")+'"></div><div><label>Teléfono</label><input type="tel" data-k="telefono" value="'+v("telefono")+'"></div>'+(IDIOMA_OK?'<div><label>Idioma del cliente</label><select data-k="idioma">'+IDIOMAS.map(function(i){return '<option value="'+i[0]+'"'+((r.idioma||"es")===i[0]?' selected':'')+'>'+i[1]+'</option>'}).join("")+'</select></div>':'')+'</div><label>Notas (cuna, hora de llegada…)</label><input data-k="notas" value="'+v("notas")+'"><div style="margin-top:8px"><button class="btn" onclick="cerrarReserva(this)">✅ Cerrar reserva</button></div>';
+  return '<div class="f2"><div><label>Apartamento</label><select data-k="apartamento">'+aps+'</select></div><div><label>Precio total €</label><input type="number" step="0.01" data-k="precio_total" value="'+v("precio_total")+'"></div><div><label>Llegada</label><input type="date" data-k="llegada" value="'+v("llegada")+'"></div><div><label>Salida</label><input type="date" data-k="salida" value="'+v("salida")+'"></div><div><label>Adultos</label><input type="number" min="1" data-k="adultos" value="'+(r.adultos||2)+'"></div><div><label>Niños</label><input type="number" min="0" data-k="ninos" value="'+(r.ninos||0)+'"></div><div><label>Nombre</label><input data-k="nombre" value="'+v("nombre")+'"></div><div><label>Apellidos</label><input data-k="apellidos" value="'+v("apellidos")+'"></div><div><label>Email 🔴</label><input type="email" data-k="email" value="'+v("email")+'"></div><div><label>Teléfono</label><input type="tel" data-k="telefono" value="'+v("telefono")+'"></div>'+(IDIOMA_OK?'<div><label>Idioma del cliente</label><select data-k="idioma">'+IDIOMAS.map(function(i){return '<option value="'+i[0]+'"'+((r.idioma||"es")===i[0]?' selected':'')+'>'+i[1]+'</option>'}).join("")+'</select></div>':'')+'</div><div class="alert i" style="margin:10px 0 6px">🧾 <b>Datos para la factura.</b> Pídeselos siempre al cliente. Si el total pasa de 400 € son obligatorios.</div><div class="f2"><div><label>DNI / NIF / pasaporte</label><input data-k="fact_nif" autocomplete="off" value="'+v("fact_nif")+'"></div><div><label>Dirección (calle y número)</label><input data-k="fact_direccion" autocomplete="off" value="'+v("fact_direccion")+'"></div><div><label>Código postal</label><input data-k="fact_cp" autocomplete="off" value="'+v("fact_cp")+'"></div><div><label>Ciudad</label><input data-k="fact_ciudad" autocomplete="off" value="'+v("fact_ciudad")+'"></div><div><label>País</label><input data-k="fact_pais" autocomplete="off" value="'+(r.fact_pais==null?"España":esc(r.fact_pais))+'"></div><div><label>Factura a nombre de (solo si es empresa u otra persona)</label><input data-k="fact_nombre" autocomplete="off" value="'+v("fact_nombre")+'"></div></div><label>Notas (cuna, hora de llegada…)</label><input data-k="notas" value="'+v("notas")+'"><div style="margin-top:8px"><button class="btn" onclick="cerrarReserva(this)">✅ Cerrar reserva</button></div>';
 }
 function elegir(ix,el){
   var x=window.__R[ix], q=window.__Q; document.querySelectorAll(".fr-sel").forEach(function(e){e.remove()});
   var c=document.createElement("div"); c.className="card fr-sel"; c.style.border="2px solid var(--acc)";
-  c.innerHTML='<b>📝 Cerrar reserva · '+esc(x.apartamento)+'</b><div class="mut">Pon el precio que has cerrado con el cliente y sus datos. 🔴 Sin email no hay reserva · nunca pedir DNI.</div>'+formReserva({apartamento:x.apartamento,llegada:q.llegada,salida:q.salida,adultos:q.adultos,precio_total:x.precio_total});
+  c.innerHTML='<b>📝 Cerrar reserva · '+esc(x.apartamento)+'</b><div class="mut">Pon el precio que has cerrado con el cliente y sus datos. 🔴 Sin email no hay reserva · el DNI solo se pide para la factura.</div>'+formReserva({apartamento:x.apartamento,llegada:q.llegada,salida:q.salida,adultos:q.adultos,precio_total:x.precio_total});
   el.after(c); c.scrollIntoView({behavior:"smooth",block:"start"});
 }
 /* Reservas de recepción: estado, cómo va el pago (72 h + 8 h) y botón del comprobante. Solo en modo prueba por ahora. */
@@ -690,7 +690,16 @@ async function cerrarReserva(b){
   var box=b.closest(".card,.m"), p={};
   box.querySelectorAll("[data-k]").forEach(function(i){p[i.dataset.k]=i.value});
   var noches=(new Date(p.salida)-new Date(p.llegada))/864e5;
-  
+  if(+p.precio_total>400){
+    var t=function(k){return (p[k]||"").trim()}, falta=[];
+    if(!t("fact_nif"))falta.push("DNI/NIF o pasaporte");
+    if(!t("apellidos")&&!t("fact_nombre"))falta.push("apellidos");
+    if(!t("fact_direccion"))falta.push("dirección");
+    if(!t("fact_cp"))falta.push("código postal");
+    if(!t("fact_ciudad"))falta.push("ciudad");
+    if(!t("fact_pais"))falta.push("país");
+    if(falta.length){alert2(box,"🔴 Pasa de 400 €: para la factura falta "+falta.join(", ")+". Pídeselo al cliente antes de cerrar.");return}
+  }
   b.disabled=true;
   try{ var id=await rpc("rec_reserva",{p:p}); box.innerHTML='<div class="alert i">✔ Reserva #'+id+' guardada y piso bloqueado. Se creará en ICNEA y el cliente recibirá su confirmación.</div>'; cargar(); }
   catch(e){ b.disabled=false; alert2(box,msgErr(e)); }
