@@ -179,7 +179,7 @@ nav button.neon{border-color:#ff2fd0;font-weight:700}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-11-sucio";
+var APPV="2026-12-11-llamar";
 /* Versión nueva: la app NO se recarga mientras haya algo abierto o a medio escribir (el chat, unas instrucciones, un formulario).
    Espera a que esté libre; mientras, sale un aviso arriba para actualizar a mano. */
 var VNUEVA="", ULT_TOQUE=0, ULT_CARGA=0, SIN_CON=false, VOLV=false;
@@ -756,7 +756,8 @@ async function cargarActivar(callado){
     var ck=(!x.activado&&CK[x.apartamento])||[], su=(!x.activado&&x.sucio&&!x.sucio.limpio)?x.sucio:null;
     h+='<div class="card" style="'+(x.activado?'opacity:.6':'border-left:5px solid var(--acc)')+'"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><b style="font-size:17px">'+esc(x.apartamento)+'</b><span class="tag '+(x.activado?'s-limpio':su?'s-sucio':'s-limpiando')+'">'+(x.activado?'✅ Activado por '+esc(x.activado_por||''):su?'🧽 Sucio · lo están limpiando':'⏳ Por activar')+'</span></div>'+
       (SUC_R[x.id]?'<div class="alert" style="margin:6px 0;background:var(--okb);color:var(--ok);font-weight:600">🤖 '+esc(SUC_R[x.id])+'</div>':'')+
-      (su?'<div style="background:#fee2e2;border:2px solid #b91c1c;border-radius:8px;padding:8px 10px;margin:6px 0;color:#1a1d23"><b>🧽 Sucio</b> · avisado a las '+esc(su.hora)+' por '+esc(su.por)+(su.nota?' («'+esc(su.nota)+'»)':'')+'<br>Lo limpian <b>'+esc(su.personas)+'</b> · '+(su.empezado?'empezaron a las '+esc(su.empezado):'aún no han empezado')+'.<br>📞 Llámalas para confirmar que lo han visto. Al terminar queda activado solo.</div>':'')+
+      (su?'<div style="background:#fee2e2;border:2px solid #b91c1c;border-radius:8px;padding:8px 10px;margin:6px 0;color:#1a1d23"><b>🧽 Sucio</b> · avisado a las '+esc(su.hora)+' por '+esc(su.por)+(su.nota?' («'+esc(su.nota)+'»)':'')+'<br>Lo limpian <b>'+esc(su.personas)+'</b> · '+(su.empezado?'empezaron a las '+esc(su.empezado):'aún no han empezado')+'.<br>📞 Llámalas para confirmar que lo han visto. Al terminar queda activado solo.'+
+        ((su.llamar||[]).length?'<div class="acc" style="margin-top:6px">'+su.llamar.map(function(l){return l.tel?'<a class="btn" style="background:#15803d;text-decoration:none" href="tel:'+esc(String(l.tel).replace(/\s+/g,''))+'">📞 Llamar a '+esc(l.nombre)+'</a>':'<span class="mut">📵 Falta el teléfono de '+esc(l.nombre)+'</span>'}).join("")+'</div>':'')+'</div>':'')+
       ((x.sucio&&x.sucio.limpio&&x.activado)?'<div class="mut">🧽 Estaba sucio: lo limpiaron '+esc(x.sucio.personas)+'.</div>':'')+
       '<div class="mut">'+(x.hora_entrada?'🕐 Entran a las '+esc(x.hora_entrada):'🕐 Hora de entrada sin confirmar')+' · '+(x.limpio?'🧹 Limpio':'🧹 Limpieza sin terminar')+'</div>'+
       ((x.peticiones&&x.peticiones.length)?'<div>📝 '+esc([].concat(x.peticiones).map(function(p){return typeof p==="string"?p:(p.texto||p.nombre||JSON.stringify(p))}).join(" · "))+'</div>':'')+
