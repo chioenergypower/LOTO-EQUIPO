@@ -187,6 +187,7 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 <div id="manBan"></div><div id="iniEl"></div><div id="shiftEl"></div><div id="refEl"></div><div id="pendEl"></div><div id="camEl"></div><div id="keyEl"></div><div id="resEl"></div><div id="aptEl"></div></div>
   <div class="tab" id="tSem" hidden><div id="agEl"><p class="empty">Cargando tu agenda…</p></div></div>
   <div class="tab" id="tMat" hidden>
+    <div id="trasEl"></div>
     <div class="fc"><h3>✏️ Apuntar algo</h3><label class="lb" for="matT">1. ¿Qué es?</label><select class="fi" id="matT"><option value="almacen">🛒 Falta en el almacén (hay que comprar)</option><option value="repo">✅ REPONGO EN EL APARTAMENTO (ya lo he puesto)</option><option value="voy">🕐 Lo repongo yo luego (queda pendiente de llevar)</option><option value="roto">🔧 Algo roto en un piso</option><option value="otro">💬 Otra cosa (aviso a Recepción)</option></select><label class="lb" for="matA">2. ¿En qué piso?</label><select class="fi" id="matA"><option value="">— Ninguno / almacén —</option></select><div id="matUW" hidden><label class="lb" for="matU">¿Es urgente?</label><select class="fi" id="matU"><option value="">— Elige —</option><option value="1">🔴 URGENTE: hay que arreglarlo hoy</option><option value="0">🟢 Puede esperar</option></select><label class="lb" for="matF">📷 Fotos de lo roto (mantenimiento las verá)</label><input class="fi" type="file" id="matF" accept="image/*" multiple><div class="fotos" id="matFP"></div></div><label class="lb" for="matI">3. Escríbelo</label><input class="fi" id="matI" placeholder="Ejemplo: plato, lejía, enchufe roto…"><div id="matCW" hidden><span class="lb">¿Cuántos?</span><div class="cant"><button type="button" class="cbt" data-act="cant" data-d="-1" data-c="matC" aria-label="Uno menos">−</button><b id="matC" data-n="1" aria-live="polite">1</b><button type="button" class="cbt" data-act="cant" data-d="1" data-c="matC" aria-label="Uno más">+</button></div></div><div id="matD" hidden></div><button class="bsub" data-act="addmat">Guardar</button></div>
     <div class="fc"><h3>🛒 Lista de la compra</h3><ul class="il" id="matL"></ul></div>
     <div class="fc"><h3>✅ Repuesto en pisos (hoy)</h3><ul class="il" id="repL"></ul></div>
@@ -212,13 +213,17 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-11-sucio";
+var APPV="2026-12-11-trasteros";
 var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null,ULT=0,VNUEVA="",ULT_TOQUE=0,LSEQ=0,AGT=0,T0=Date.now(),REFR=false;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra']};
 var REPO=['Plato','Vaso','Cuchara / cucharita','Tenedor','Cuchillo de comer','Cuchillo de cocina','Cuchillo de pelar patatas','Olla','Olla pequeña / cacillo','Sartén pequeña','Sartén mediana','Sartén grande','Cafetera','Tetera / hervidor','Tostador','Secador','Tendedero','Radiador de aceite'];
 try{var rc0=JSON.parse(localStorage.getItem('loto_repo')||'null');if(rc0&&rc0.length)REPO=rc0}catch(e){}
 var REPOT=0,DUDA=null;
+/* Trasteros (Chio 11/12): «dónde está cada cosa», arriba en Material. El texto lo manda la base; se guarda en el móvil por si no hay cobertura. */
+var TRAS=null,TRAST=0;try{TRAS=JSON.parse(localStorage.getItem('loto_tras')||'null')}catch(e){}
+function pintaTras(){var e=$('trasEl');if(!e)return;var h=(TRAS&&TRAS.lista&&TRAS.lista.length)?'<div class="fc"><h3>📦 Dónde está cada cosa · Trasteros</h3>'+(TRAS.donde?'<p style="font-size:13px;color:var(--mt);margin-bottom:6px">'+esc(TRAS.donde)+'</p>':'')+'<ul class="il">'+TRAS.lista.map(function(t){return'<li style="justify-content:flex-start"><span><b>'+esc(t.n)+'</b> · '+esc(t.que)+'</span></li>'}).join('')+'</ul></div>':'';if(e.innerHTML!==h)e.innerHTML=h}
+async function cargaTras(){pintaTras();if(Date.now()-TRAST<3600000)return;TRAST=Date.now();try{var t=await rpc('trasteros');if(t&&t.lista){TRAS=t;try{localStorage.setItem('loto_tras',JSON.stringify(t))}catch(e){}pintaTras()}}catch(e){TRAST=0}}
 /* Reposiciones (Chio 08/12): la lista de objetos la manda la base (si no carga, vale la de arriba), la cantidad se pone con + y −, y si escriben «cuchillo» o «sartén» sin decir cuál, sale un desplegable para elegir. */
 async function cargaRepo(){if(Date.now()-REPOT<3600000)return;REPOT=Date.now();try{var c=await rpc('repo_catalogo');if(c&&c.length){REPO=c.map(function(x){return x.objeto});try{localStorage.setItem('loto_repo',JSON.stringify(REPO))}catch(e){}}}catch(e){REPOT=0}}
 function cantHtml(id){return'<span class="lb">¿Cuántos?</span><div class="cant"><button type="button" class="cbt" data-act="cant" data-d="-1" data-c="'+id+'" aria-label="Uno menos">−</button><b id="'+id+'" data-n="1" aria-live="polite">1</b><button type="button" class="cbt" data-act="cant" data-d="1" data-c="'+id+'" aria-label="Uno más">+</button></div>'}
@@ -254,7 +259,7 @@ async function load(silent,auto){
     var s='';try{s=JSON.stringify(D,function(k,v){return k==='ahora'?undefined:v})}catch(e3){}
     var igual=!!(auto&&s&&s===LDAT&&Date.now()-LREN<55000);
     if(!igual){LDAT=s;LREN=Date.now();render()}
-    vuelveSitio();cargaRef(igual);cargaMan(igual);cargaRepo();
+    vuelveSitio();cargaRef(igual);cargaMan(igual);cargaRepo();cargaTras();
     if(AG&&Date.now()-AGT>300000)loadAg().then(function(){try{renderMsg()}catch(e2){}})}
   catch(e){
     if(n!==LSEQ)return;

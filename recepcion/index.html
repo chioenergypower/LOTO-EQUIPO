@@ -179,7 +179,7 @@ nav button.neon{border-color:#ff2fd0;font-weight:700}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-11-llamar";
+var APPV="2026-12-11-edificios";
 /* Versión nueva: la app NO se recarga mientras haya algo abierto o a medio escribir (el chat, unas instrucciones, un formulario).
    Espera a que esté libre; mientras, sale un aviso arriba para actualizar a mano. */
 var VNUEVA="", ULT_TOQUE=0, ULT_CARGA=0, SIN_CON=false, VOLV=false;
@@ -748,13 +748,17 @@ async function cargarActivar(callado){
   // Checklist de activación por piso (Chio 06/12). Si no carga, la pestaña sigue como siempre.
   var CK={}; try{ CK=await rpc("checklist_activar")||{}; }catch(e){}
   // Salida y entrada (Chio 08/12): NO se activan. Limpieza los deja activos; aquí solo se ve cuándo están listos.
-  var SE=A.pisos.filter(function(x){return x.tipo==="salida-entrada"}), ACT=A.pisos.filter(function(x){return x.tipo!=="salida-entrada"});
+  var SE=A.pisos.filter(function(x){return x.tipo==="salida-entrada"}), ACT=A.pisos.filter(function(x){return x.tipo!=="salida-entrada"}).sort(actOrden);
   var pend=ACT.filter(function(x){return !x.activado}).length;
-  var h=rondaHTML(T)+'<div class="card"><b>⚡ Pisos para activar hoy ('+pend+' pendientes de '+ACT.length+')</b><div class="mut">Al llegar al piso: enciende calefacción y agua caliente, revisa que esté todo y pulsa ✅ Activado. Si pones algo nuevo (cafetera, secador…) apúntalo en 🔄 Reposición: se descuenta al propietario el mes siguiente. Si algo está roto, 🔧 Incidencia con foto.</div></div>';
+  var gAnt=null;
+  var h=trasterosHTML(A.trasteros)+rondaHTML(T)+'<div class="card"><b>⚡ Pisos para activar hoy ('+pend+' pendientes de '+ACT.length+')</b><div class="mut">Al llegar al piso: enciende calefacción y agua caliente, revisa que esté todo y pulsa ✅ Activado. Si pones algo nuevo (cafetera, secador…) apúntalo en 🔄 Reposición: se descuenta al propietario el mes siguiente. Si algo está roto, 🔧 Incidencia con foto. Van ordenados por edificio, portal y planta.</div></div>';
   if(!ACT.length) h+='<div class="mut">Hoy no hay pisos para activar.</div>';
   ACT.forEach(function(x,i){
+    var g=actGrupo(x); if(g!==gAnt){ gAnt=g; var gn=ACT.filter(function(y){return actGrupo(y)===g&&!y.activado}).length;
+      h+='<div class="actg" style="margin:16px 2px 6px;font-size:16px;font-weight:700">🏢 '+esc(g)+' <span class="mut" style="font-weight:400">· '+(gn?gn+' por activar':'✅ hecho')+'</span></div>'; }
     var ck=(!x.activado&&CK[x.apartamento])||[], su=(!x.activado&&x.sucio&&!x.sucio.limpio)?x.sucio:null;
     h+='<div class="card" style="'+(x.activado?'opacity:.6':'border-left:5px solid var(--acc)')+'"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><b style="font-size:17px">'+esc(x.apartamento)+'</b><span class="tag '+(x.activado?'s-limpio':su?'s-sucio':'s-limpiando')+'">'+(x.activado?'✅ Activado por '+esc(x.activado_por||''):su?'🧽 Sucio · lo están limpiando':'⏳ Por activar')+'</span></div>'+
+      actSitio(x)+
       (SUC_R[x.id]?'<div class="alert" style="margin:6px 0;background:var(--okb);color:var(--ok);font-weight:600">🤖 '+esc(SUC_R[x.id])+'</div>':'')+
       (su?'<div style="background:#fee2e2;border:2px solid #b91c1c;border-radius:8px;padding:8px 10px;margin:6px 0;color:#1a1d23"><b>🧽 Sucio</b> · avisado a las '+esc(su.hora)+' por '+esc(su.por)+(su.nota?' («'+esc(su.nota)+'»)':'')+'<br>Lo limpian <b>'+esc(su.personas)+'</b> · '+(su.empezado?'empezaron a las '+esc(su.empezado):'aún no han empezado')+'.<br>📞 Llámalas para confirmar que lo han visto. Al terminar queda activado solo.'+
         ((su.llamar||[]).length?'<div class="acc" style="margin-top:6px">'+su.llamar.map(function(l){return l.tel?'<a class="btn" style="background:#15803d;text-decoration:none" href="tel:'+esc(String(l.tel).replace(/\s+/g,''))+'">📞 Llamar a '+esc(l.nombre)+'</a>':'<span class="mut">📵 Falta el teléfono de '+esc(l.nombre)+'</span>'}).join("")+'</div>':'')+'</div>':'')+
@@ -787,6 +791,20 @@ async function cargarActivar(callado){
   if(callado&&(tab!=="activar"||!document.body.contains(box)||ocupado()))return; /* mientras cargaba han abierto algo: no se toca */
   box.innerHTML=h;
 }
+// Activar por edificio, portal y planta, con los datos de acceso del piso, y «Trasteros» arriba (Chio 11/12).
+// El código de cajetín llega de la base con el enlace de Recepción: aquí no se escribe nunca.
+function actGrupo(x){var s=x.sitio||{};return s.edificio?(s.edificio+(s.portal?" · "+s.portal:"")):"Otros"}
+function actPl(p){p=String(p||"");if(/bajo/i.test(p))return 0;var n=parseInt(p,10);return isNaN(n)?99:n}
+function actOrden(a,b){var A=a.sitio||{},B=b.sitio||{};if(!A.edificio!==!B.edificio)return A.edificio?-1:1;
+  return actGrupo(a).localeCompare(actGrupo(b),"es",{numeric:true})||(actPl(A.planta)-actPl(B.planta))||String(A.puerta||"").localeCompare(String(B.puerta||""),"es",{numeric:true})||String(a.apartamento).localeCompare(String(b.apartamento),"es")}
+function actSitio(x){var s=x.sitio;if(!s)return "";
+  return '<div class="apg asit"><span>📍 '+esc([s.edificio,s.portal].filter(Boolean).join(" · ")||"—")+'</span><span>Planta <b>'+esc(s.planta||"?")+'</b> · Puerta <b>'+esc(s.puerta||"?")+'</b></span>'+
+    '<span>🅿️ '+esc(s.parking||"—")+'</span>'+(s.llave?'<span>🗝️ Llave <b>'+esc(s.llave)+'</b></span>':'<span></span>')+
+    '<span style="grid-column:1/-1">🔑 <b>'+(s.cajetin?'Cajetín nº '+esc(s.cajetin)+' · ':'')+'Código '+esc(s.codigo||"—")+'</b></span>'+
+    (s.acceso?'<span style="grid-column:1/-1">🚪 '+esc(s.acceso)+'</span>':'')+'</div>'}
+function trasterosHTML(T){if(!T||!T.lista||!T.lista.length)return "";
+  return '<div class="card" id="tras" style="border-left:5px solid #6366f1"><b>📦 Dónde está cada cosa · TRASTEROS</b>'+(T.donde?'<div class="mut">'+esc(T.donde)+'</div>':'')+
+    T.lista.map(function(t){return '<div style="padding:3px 0"><b>'+esc(t.n)+'</b> · '+esc(t.que)+'</div>'}).join("")+'</div>'}
 // Ronda de activar (Chio 05/12): «Empiezo a activar» al salir y «Termino» al acabar; cuenta minutos y pisos.
 function rondaHTML(T){
   if(!T) return '';
