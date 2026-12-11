@@ -41,6 +41,8 @@ h2{font-size:16px;margin:18px 0 8px}
 .s-por_limpiar{background:var(--badb);color:var(--bad)}
 .s-limpiando{background:var(--warnb);color:var(--warn)}
 .s-bloqueado{background:var(--greyb);color:var(--fg)}
+.s-por_activar{background:var(--warnb);color:var(--warn)}
+.s-sucio{background:var(--badb);color:var(--bad)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .mut{color:var(--mut);font-size:13px}
 input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:var(--fg);width:100%}
@@ -177,7 +179,7 @@ nav button.neon{border-color:#ff2fd0;font-weight:700}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-11-facturacion";
+var APPV="2026-12-11-sucio";
 /* Versión nueva: la app NO se recarga mientras haya algo abierto o a medio escribir (el chat, unas instrucciones, un formulario).
    Espera a que esté libre; mientras, sale un aviso arriba para actualizar a mano. */
 var VNUEVA="", ULT_TOQUE=0, ULT_CARGA=0, SIN_CON=false, VOLV=false;
@@ -190,7 +192,7 @@ function ocupadoFuerte(){
   var c=document.getElementById("chat"), hj=document.getElementById("hoja"), ap=document.getElementById("app"), i;
   if((c&&!c.hidden)||(hj&&!hj.hidden)||escribiendo())return true;
   if(!ap)return false;
-  if(ap.querySelector(".fr-sel,[data-abierto],.card[id^=rep]:not([hidden]),.card[id^=inc]:not([hidden]),.card[id^=ck]:not([hidden]),[id^=cp_] .alert.w,[id^=cf_] .alert.w"))return true;
+  if(ap.querySelector(".fr-sel,[data-abierto],.card[id^=rep]:not([hidden]),.card[id^=inc]:not([hidden]),.card[id^=su]:not([hidden]),.card[id^=ck]:not([hidden]),[id^=cp_] .alert.w,[id^=cf_] .alert.w"))return true;
   var rs=document.getElementById("res"); if(rs&&rs.innerHTML)return true;
   var cs=ap.querySelectorAll("textarea:not([readonly]),input:not([type=checkbox]):not([type=date]):not([type=number]):not([type=file]):not([type=time]):not([type=search]):not(#fa)");
   for(i=0;i<cs.length;i++)if(cs[i].value)return true;
@@ -269,7 +271,7 @@ var D=null, tab="hoy", HIST=[], _tg=null;
 try{_tg=JSON.parse(sessionStorage.getItem("loto_tab")||"null");sessionStorage.removeItem("loto_tab");if(_tg&&_tg.t&&Date.now()-_tg.ts<300000)tab=_tg.t}catch(e){}
 var ENSAYO=/[?&]prueba(=|&|$)/.test(location.search); /* ensayo (?prueba=1): habla con el asistente de prueba, que no envía ni guarda nada, y deja entrar con código */
 var PRUEBA=true; /* lo nuevo (agenda, buscador, chat, fichas…) ya es para todos: OK de Chio, 06/12/2026 */
-var NOMBRES={limpio:"🟢 Limpio",listo_para_entrar:"🟢 Listo · entra hoy",libre:"⚪ Libre",ocupado:"🔵 Ocupado",por_limpiar:"🔴 Por limpiar",limpiando:"🟠 Limpiando",bloqueado:"⛔ Cerrado"};
+var NOMBRES={limpio:"🟢 Limpio",listo_para_entrar:"🟢 Listo · entra hoy",libre:"⚪ Libre",ocupado:"🔵 Ocupado",por_limpiar:"🔴 Por limpiar",limpiando:"🟠 Limpiando",bloqueado:"⛔ Cerrado",por_activar:"🟡 Por activar",sucio:"🧽 Sucio · limpiando"};
 var ERR={enlace_no_valido:"Tu enlace no es válido. Pide uno nuevo a Chio.",solo_recepcion:"Este enlace no es de recepción.",falta_email:"🔴 Sin email no hay reserva.",faltan_datos:"Faltan nombre o teléfono.",fechas_no_validas:"Revisa las fechas.",faltan_datos_factura:"🔴 Pasa de 400 €: faltan los datos para la factura (apellidos, DNI/NIF o pasaporte, dirección, código postal, ciudad y país).",supera_plazas:"🔴 Supera las plazas de la Junta de ese piso.",no_disponible:"🔴 Ese piso ya no está libre en esas fechas.",bajo_minimo:"🔴 Ese piso es de un propietario: no se puede reservar por menos de 140 € en total (Edén y Santa Fe 180 €, Blossom 160 €).",sin_conexion:"Sin conexión. Reintenta.",no_se_puede:"Esa reserva ya está pagada o anulada, o no se puede marcar.",material_no_existe:"Eso ya estaba marcado como comprado.",falta_texto:"Escribe qué hay que comprar."};
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function fmt(d){if(!d)return"";var x=new Date(d);return x.toLocaleDateString("es-ES",{weekday:"short",day:"numeric",month:"short"})}
@@ -751,8 +753,11 @@ async function cargarActivar(callado){
   var h=rondaHTML(T)+'<div class="card"><b>⚡ Pisos para activar hoy ('+pend+' pendientes de '+ACT.length+')</b><div class="mut">Al llegar al piso: enciende calefacción y agua caliente, revisa que esté todo y pulsa ✅ Activado. Si pones algo nuevo (cafetera, secador…) apúntalo en 🔄 Reposición: se descuenta al propietario el mes siguiente. Si algo está roto, 🔧 Incidencia con foto.</div></div>';
   if(!ACT.length) h+='<div class="mut">Hoy no hay pisos para activar.</div>';
   ACT.forEach(function(x,i){
-    var ck=(!x.activado&&CK[x.apartamento])||[];
-    h+='<div class="card" style="'+(x.activado?'opacity:.6':'border-left:5px solid var(--acc)')+'"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><b style="font-size:17px">'+esc(x.apartamento)+'</b><span class="tag '+(x.activado?'s-limpio':'s-limpiando')+'">'+(x.activado?'✅ Activado por '+esc(x.activado_por||''):'⏳ Por activar')+'</span></div>'+
+    var ck=(!x.activado&&CK[x.apartamento])||[], su=(!x.activado&&x.sucio&&!x.sucio.limpio)?x.sucio:null;
+    h+='<div class="card" style="'+(x.activado?'opacity:.6':'border-left:5px solid var(--acc)')+'"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><b style="font-size:17px">'+esc(x.apartamento)+'</b><span class="tag '+(x.activado?'s-limpio':su?'s-sucio':'s-limpiando')+'">'+(x.activado?'✅ Activado por '+esc(x.activado_por||''):su?'🧽 Sucio · lo están limpiando':'⏳ Por activar')+'</span></div>'+
+      (SUC_R[x.id]?'<div class="alert" style="margin:6px 0;background:var(--okb);color:var(--ok);font-weight:600">🤖 '+esc(SUC_R[x.id])+'</div>':'')+
+      (su?'<div style="background:#fee2e2;border:2px solid #b91c1c;border-radius:8px;padding:8px 10px;margin:6px 0;color:#1a1d23"><b>🧽 Sucio</b> · avisado a las '+esc(su.hora)+' por '+esc(su.por)+(su.nota?' («'+esc(su.nota)+'»)':'')+'<br>Lo limpian <b>'+esc(su.personas)+'</b> · '+(su.empezado?'empezaron a las '+esc(su.empezado):'aún no han empezado')+'.<br>📞 Llámalas para confirmar que lo han visto. Al terminar queda activado solo.</div>':'')+
+      ((x.sucio&&x.sucio.limpio&&x.activado)?'<div class="mut">🧽 Estaba sucio: lo limpiaron '+esc(x.sucio.personas)+'.</div>':'')+
       '<div class="mut">'+(x.hora_entrada?'🕐 Entran a las '+esc(x.hora_entrada):'🕐 Hora de entrada sin confirmar')+' · '+(x.limpio?'🧹 Limpio':'🧹 Limpieza sin terminar')+'</div>'+
       ((x.peticiones&&x.peticiones.length)?'<div>📝 '+esc([].concat(x.peticiones).map(function(p){return typeof p==="string"?p:(p.texto||p.nombre||JSON.stringify(p))}).join(" · "))+'</div>':'')+
       (x.reposiciones.length?'<div class="mut">🔄 Puesto hoy: '+x.reposiciones.map(function(r){return esc(r.objeto)+' ('+(+r.precio>0?repoEur(r.precio):'sin precio todavía')+')'}).join(", ")+'</div>':'')+
@@ -760,6 +765,8 @@ async function cargarActivar(callado){
       (ck.length?'<div style="background:#fef3c7;border:2px solid #b45309;border-radius:8px;padding:8px 10px;margin:6px 0;color:#1a1d23"><b>📋 Al activar, comprueba:</b>'+ck.map(function(c){return '<div>▫️ '+esc(c)+'</div>'}).join("")+'</div>':'')+
       '<div class="acc">'+(x.activado?'<button class="btn s" onclick="activar('+x.id+',false)">↩️ Deshacer</button>':ck.length?'<button class="btn" onclick="abrir(\'ck'+i+'\')">✅ Activado</button>':'<button class="btn" onclick="activar('+x.id+',true)">✅ Activado</button>')+
       '<button class="btn s" onclick="abrir(\'rep'+i+'\')">🔄 Reposición</button><button class="btn s" onclick="abrir(\'inc'+i+'\')">🔧 Incidencia</button></div>'+
+      ((!x.activado&&!su&&x.tipo==="activar")?'<div class="acc"><button class="btn" style="background:#b91c1c" onclick="abrir(\'su'+i+'\')">🧽 No está limpio · avisar a limpieza</button></div>'+
+        '<div id="su'+i+'" hidden class="card" style="margin-top:8px;border:2px solid #b91c1c"><b>🧽 '+esc(x.apartamento)+' no está limpio</b><div class="mut">Se avisa al momento a la pareja de limpieza con menos trabajo hoy y a Claude. Te diremos quién va.</div><textarea id="sun'+i+'" rows="2" placeholder="¿Qué has visto? (opcional)"></textarea><div class="acc"><button class="btn" style="background:#b91c1c" onclick="pisoSucio('+x.id+','+i+',this)">🚨 Avisar a limpieza</button></div></div>':'')+
       (ck.length?'<div id="ck'+i+'" hidden class="card" style="margin-top:8px;border:2px solid #b45309"><b>📋 Antes de dar por activado '+esc(x.apartamento)+'</b><div class="mut">Marca cada punto cuando lo hayas comprobado.</div>'+ck.map(function(c){return '<label style="display:flex;gap:10px;align-items:center;padding:9px 0;font-size:16px;border-bottom:1px solid #e5e7eb"><input type="checkbox" style="width:22px;height:22px;flex:none;margin:0" onchange="ckMira('+i+')"> <span>'+esc(c)+'</span></label>'}).join("")+'<div class="acc"><button class="btn" id="ckb'+i+'" disabled onclick="activar('+x.id+',true)">✅ Todo comprobado · Activado</button></div></div>':'')+
       '<div id="rep'+i+'" hidden class="card" style="margin-top:8px"><b>🔄 ¿Qué has puesto en '+esc(x.apartamento)+'?</b><select id="rs'+i+'"><option value="">Elige…</option>'+REPO.map(function(r){return '<option value="'+esc(r[0])+'">'+esc(r[0])+' · '+repoEur(r[1])+'</option>'}).join("")+'</select><input id="ro'+i+'" placeholder="Si es otra cosa, escríbela aquí">'+cantHtml("rc"+i)+'<div id="rd'+i+'" hidden></div><div class="mut">El precio lo pone el programa. Si no está en la lista, queda apuntado sin precio y se le pone después.</div><label>📷 Foto (opcional)</label><input type="file" accept="image/*" id="rf'+i+'"><div class="acc"><button class="btn" onclick="reponer('+i+',\''+esc(x.apartamento)+'\')">Apuntar</button></div></div>'+
       '<div id="inc'+i+'" hidden class="card" style="margin-top:8px"><b>🔧 Incidencia en '+esc(x.apartamento)+'</b><textarea id="id'+i+'" rows="3" placeholder="¿Qué está roto o no funciona?"></textarea><label>📷 Fotos</label><input type="file" accept="image/*" multiple id="if'+i+'"><div class="acc"><button class="btn s" onclick="incidencia('+i+',\''+esc(x.apartamento)+'\',false)">Enviar a mantenimiento (puede esperar)</button><button class="btn" style="background:#b91c1c;color:#fff" onclick="incidencia('+i+',\''+esc(x.apartamento)+'\',true)">🔴 URGENTE · avisar a mantenimiento ya</button></div></div>'+
@@ -797,6 +804,12 @@ async function ronda(accion,b){
 }
 function abrir(id){var e=document.getElementById(id);e.hidden=!e.hidden}
 function ckMira(i){var b=document.getElementById("ck"+i);document.getElementById("ckb"+i).disabled=![].every.call(b.querySelectorAll("input[type=checkbox]"),function(c){return c.checked})}
+// Piso sucio al ir a activar (Chio 11/12): avisa a limpieza y a Claude; contesta quién va a limpiar.
+var SUC_R={};
+async function pisoSucio(id,i,b){var n=document.getElementById("sun"+i);b.disabled=true;var r;
+  try{r=await rpc("rec_piso_sucio",{p_id:id,p_nota:n?n.value.trim():null})}catch(e){alert2(b.closest(".card"),msgErr(e));b.disabled=false;return}
+  if(!r||r.ok===false){alert2(b.closest(".card"),(r&&r.motivo)||"No se ha podido avisar. Llama a limpieza.");b.disabled=false;return}
+  SUC_R[id]=r.texto||"Avisado.";var c=document.getElementById("su"+i);if(c)c.hidden=true;cargarActivar()}
 async function activar(id,si){try{await rpc("rec_activado",{p_id:id,p_si:si});ACT_N=Math.max(0,ACT_N+(si?-1:1));neonRec();cargarActivar()}catch(e){alert2(document.getElementById("act"),msgErr(e))}}
 async function reponer(i,apt){var box=document.getElementById("rep"+i),se=document.getElementById("rs"+i),oe=document.getElementById("ro"+i),s=se.value,o=oe.value.trim(),obj,n=cantDe("rc"+i);
   if(box.dataset.busy)return;
@@ -1339,7 +1352,7 @@ document.querySelectorAll("#tabs button").forEach(function(b){b.classList.toggle
 /* Copia de prueba (carpeta recepcion-prueba): misma app y mismos datos, para verla antes de pasarla a todos. */
 if(/\/recepcion-prueba\//.test(location.pathname)){(function(){var vp=document.createElement("div");vp.className="alert w";vp.style.cssText="margin:8px 16px 0;font-weight:600";vp.textContent="🧪 Versión nueva en prueba. Los datos son los de verdad: lo que envíes o apuntes aquí es real.";var a0=document.getElementById("app");a0.parentNode.insertBefore(vp,a0)})()}
 /* Una sola a la vez: un doble toque en un botón de guardar no lo guarda dos veces. */
-["nuevaNota","avisoClaude","responder","responder2","notaHecha","nuevoParte","nuevoMensaje","compraNueva","compraHecha","activar","reponer","incidencia","marcarLlegada","comprobante","enviarRefuerzo","agNueva"].forEach(function(nm){
+["nuevaNota","avisoClaude","responder","responder2","notaHecha","nuevoParte","nuevoMensaje","compraNueva","compraHecha","activar","pisoSucio","reponer","incidencia","marcarLlegada","comprobante","enviarRefuerzo","agNueva"].forEach(function(nm){
   var f=window[nm]; if(typeof f!=="function")return; var en={};
   window[nm]=function(){var a=arguments,k=[].slice.call(a,0,2).filter(function(x){return typeof x!=="object"}).join(":");if(en[k])return Promise.resolve();en[k]=true;var p;
     try{p=Promise.resolve(f.apply(this,a))}catch(e){en[k]=false;throw e}
