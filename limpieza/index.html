@@ -213,7 +213,7 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-11-trasteros";
+var APPV="2026-12-12-llama-a-alex";
 var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null,ULT=0,VNUEVA="",ULT_TOQUE=0,LSEQ=0,AGT=0,T0=Date.now(),REFR=false;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra']};
@@ -397,7 +397,7 @@ function manSemana(P){
   var days=[0,1,2,3,4,5,6].map(function(i){return manAdd(M.hoy,i)}),ks=Object.keys(ids).sort(function(x,y){return x.localeCompare(y)});
   if(!ks.length)return'';
   return'<div class="mwk"><table><thead><tr><th>Piso</th>'+days.map(function(d){return'<th>'+manCorto(d)+'</th>'}).join('')+'</tr></thead><tbody>'+ks.map(function(id){return'<tr><td><b>'+esc(id)+'</b> ('+ids[id]+')</td>'+days.map(function(d){var e=manEstado(id,d);return'<td><span class="mcl '+e.s+'">'+esc(e.c)+'</span></td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>'}
-function manNotas(P){var h='',jn=D&&D.jornada,enMarcha=!!(jn&&!jn.fin)&&!enPausa(),J=esc(M.jose||'José');
+function manNotas(P){var h='<div class="mnote" data-alex="1">📞 ¿Dudas antes de empezar o necesitas material? <b>Llama a Alex</b>: cuéntale lo que vas a hacer; del material se encarga él.</div>',jn=D&&D.jornada,enMarcha=!!(jn&&!jn.fin)&&!enPausa(),J=esc(M.jose||'José');
   if(M.jose_hoy)h+='<div class="mnote w">🔧 <b>Hoy trabaja '+J+'</b>: los partes de hoy los lleva él. Si te llega uno urgente es porque él no ha contestado.</div>';
   var fut=(M.jose_dias||[]).filter(function(d){return d>M.hoy});
   if(fut.length)h+='<div class="mnote">📅 '+J+' viene: <b>'+fut.slice(0,6).map(manCorto).join(', ')+'</b>. Lo que tú no puedas hacer, pásaselo con «🙅 No lo puedo hacer yo».</div>';

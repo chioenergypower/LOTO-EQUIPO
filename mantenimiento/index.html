@@ -179,7 +179,7 @@ label.lb{display:block;font-size:13px;font-weight:700;color:var(--fg);margin:4px
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-10-en-curso-por";
+var APPV="2026-12-12-llama-a-alex";
 var D=null,J=null,BUSY=false,MOD=null,FIL='Todos',VIS='hoy';try{VIS=localStorage.getItem('mant-vis')||'hoy'}catch(e){}
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var EST={pendiente:['Pendiente','pen'],asignado:['Asignado','pen'],en_curso:['En curso','cur'],terminado:['Terminado','fin']};
@@ -294,7 +294,7 @@ function botones(p){
   if(deOtro(p)){h+='<div class="clock">🔧 En curso por <b>'+esc(p.asignado)+'</b>'+(p.inicio?' · está trabajando ahora':m>=1?' · lleva '+dur(m):'')+'</div>'}
   else if(p.inicio){h+='<div class="clock">⏱️ Trabajando: <span class="tm" data-clock="'+p.id+'">'+reloj(m)+'</span></div><button class="big stop" data-act="fin" data-id="'+p.id+'">⏹ TERMINAR</button><button class="big small" style="margin-top:6px" data-act="pausa" data-id="'+p.id+'">⏸ Me voy, vuelvo otro día</button>'}
   else if(m>0){h+='<div class="clock">A medias: llevas <b>'+dur(m)+'</b></div><button class="big go" data-act="empezar" data-id="'+p.id+'">▶ SEGUIR</button><button class="big stop" style="margin-top:6px" data-act="fin" data-id="'+p.id+'">⏹ TERMINAR</button>'}
-  else h+='<button class="big go" data-act="empezar" data-id="'+p.id+'">▶ EMPEZAR</button>';
+  else h+='<button class="big go" data-act="empezar" data-id="'+p.id+'">▶ EMPEZAR</button><p class="loc" data-alex="1" style="margin-top:6px;font-size:14px">📞 ¿Dudas antes de empezar o necesitas material? <b>Llama a Alex</b>: cuéntale lo que vas a hacer; del material se encarga él.</p>';
   var n=+p.nfotos||0;
   h+='<div class="sm"><button data-act="foto" data-id="'+p.id+'">📷 Foto</button>'+(n?'<button data-act="verfotos" data-id="'+p.id+'">🖼️ Fotos ('+n+')</button>':'')+'<button data-act="nota" data-id="'+p.id+'">📝 Nota</button></div>';
   return h;
