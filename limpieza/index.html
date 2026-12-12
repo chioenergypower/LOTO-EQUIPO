@@ -213,7 +213,7 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-12-llama-a-alex";
+var APPV="2026-12-12-sin-arreglar";
 var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null,ULT=0,VNUEVA="",ULT_TOQUE=0,LSEQ=0,AGT=0,T0=Date.now(),REFR=false;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra']};
@@ -812,6 +812,7 @@ document.addEventListener('change',function(e){
   if(t.hasAttribute('data-llave')){var co=$('camOk');if(co)co.disabled=!t.checked}
   if(t.hasAttribute('data-ck')){var all=[].slice.call(document.querySelectorAll('[data-ck]')).every(function(b){return b.checked});$('ckOk').disabled=!all}
 });
+document.addEventListener('change',function(e){var x=e.target;if(x&&x.id==='mArr'&&$('mArrNo'))$('mArrNo').hidden=x.value!=='no'});
 document.addEventListener('change',function(e){var x=e.target;if(!x)return;if(x.id==='matT'){$('matUW').hidden=x.value!=='roto';$('matCW').hidden=!(x.value==='repo'||x.value==='voy');var md0=$('matD');if(md0){md0.hidden=true;md0.innerHTML=''}}if(x.dataset&&x.dataset.duda)dudaElegida(x)});
 document.addEventListener('click',async function(e){
   var t=e.target.closest('[data-tab],[data-act]');if(!t)return;
@@ -851,6 +852,7 @@ document.addEventListener('click',async function(e){
   else if(a==='manjose')modal('<h3>🙅 No lo puedo hacer yo · '+manPiso(manDe(id))+'</h3><label class="lb" for="mJose">¿Por qué? (corto)</label><textarea class="fi" id="mJose" rows="2" placeholder="Ejemplo: hace falta un electricista"></textarea><p style="font-size:12px;color:var(--mt);margin:6px 0 10px">El parte pasa a '+esc(M.jose||'mantenimiento')+'. Recepción recibe el aviso y le pregunta qué día puede venir.</p><button class="bsub" data-act="manjoseok" data-id="'+id+'">Pasárselo</button><button class="blink" data-act="close">Cancelar</button>');
   else if(a==='manjoseok'){var mj=$('mJose').value.trim();actM('mant_responder',{p_id:+id,p_accion:'para_jose',p_texto:mj},'🙅 Pasado a '+(M.jose||'mantenimiento')+'. Recepción ya lo sabe.')}
   else if(a==='manok'){var pf=manDe(id),mf=manMin(pf),ya=manMatTxt(pf),sinR=mf<1&&!(pf.en_curso&&pf.inicio);modal('<h3>⏹ Terminar · '+manPiso(pf)+'</h3>'+(pf.descripcion?'<p style="font-size:14px;margin-bottom:8px">'+esc(pf.descripcion)+'</p>':'')+
+    '<label class="lb" for="mArr">¿Queda arreglado?</label><select class="fi" id="mArr"><option value="si">✅ Sí, queda arreglado</option><option value="no">❌ No, NO se ha podido arreglar</option></select>'+'<div id="mArrNo" hidden><div class="mnote w">Recepción y Chio lo sabrán, y si el piso es de un propietario se le manda un informe para que decida. Haz foto del aparato y de su etiqueta (abajo, en 📷).</div><label class="lb" for="mApa">Aparato: marca y modelo</label><input class="fi" id="mApa" placeholder="Ejemplo: radiador Haverland ES4D 500 W" autocomplete="off"><label class="lb" for="mMot">¿Qué le pasa? ¿Qué hace falta?</label><textarea class="fi" id="mMot" rows="2" placeholder="Ejemplo: no calienta, hay que cambiarlo"></textarea></div>'+
     '<div class="mclk" style="margin:0 0 8px">⏱️ El reloj ha contado <b>'+manDur(mf)+'</b></div>'+(mf>240?'<div class="mnote w">⚠️ Es mucho tiempo. Si el reloj se quedó en marcha, escribe abajo lo que has tardado de verdad.</div>':'')+
     '<label class="lb" for="mReal">'+(sinR?'¿Cuánto has tardado? (en minutos)':'¿No es verdad ese tiempo? Escribe los minutos de verdad. Si está bien, déjalo vacío.')+'</label><input class="fi" id="mReal" type="text" inputmode="numeric" maxlength="3" placeholder="Ejemplo: 45">'+
     '<label class="lb" for="mNota">¿Qué has hecho? (corto)</label><textarea class="fi" id="mNota" rows="2" placeholder="Ejemplo: cambiado el enchufe"></textarea>'+
@@ -861,11 +863,15 @@ document.addEventListener('click',async function(e){
     if(rv&&!(real>=1&&real<=600)){toast('Los minutos no valen: pon un número entre 1 y 600');return}
     var pq=manDe(id);if(!rv&&manMin(pq)<1&&!(pq.en_curso&&pq.inicio)){toast('Escribe cuánto has tardado, en minutos');return}
     if(malo){toast('Revisa el material: falta decir qué es o el precio no vale');return}
+    var noArr=!!($('mArr')&&$('mArr').value==='no'),apa=noArr?$('mApa').value.trim():'',mot=noArr?$('mMot').value.trim():'';
+    if(noArr&&!mot){toast('Escribe qué le pasa y qué hace falta');$('mMot').focus();return}
     if(BUSY){toast(ESPERA);return}guardaModal();BUSY=true;$('sync').textContent='Guardando…';
     try{for(var q=+(t.dataset.nf||0);q<ff.length&&q<10;q++){toast('📷 Subiendo foto '+(q+1)+' de '+ff.length+'…');await rpc('parte_foto',{p_id:+id,p_datos:await reducir(ff[q])});t.dataset.nf=q+1}
       for(var qm=+(t.dataset.nm||0);qm<filas.length;qm++){await rpc('parte_material',{p_id:+id,p_concepto:filas[qm].c,p_precio:filas[qm].p});t.dataset.nm=qm+1}
       if(real&&!t.dataset.rt){await rpc('parte_tiempo_real',{p_id:+id,p_minutos:Math.round(real)});t.dataset.rt=1}
-      await rpc('mant_responder',{p_id:+id,p_accion:'arreglado',p_texto:nt});BUSY=false;MODG=null;toast('✅ Terminado. Recepción ya lo sabe.');await load(true)}
+      if(noArr)await rpc('parte_sin_arreglar',{p_id:+id,p_aparato:apa||null,p_motivo:mot+(nt?' · '+nt:'')});
+      else await rpc('mant_responder',{p_id:+id,p_accion:'arreglado',p_texto:nt});
+      BUSY=false;MODG=null;toast(noArr?'❌ Apuntado: NO queda arreglado. Recepción y Chio ya lo saben.':'✅ Terminado. Recepción ya lo sabe.');await load(true)}
     catch(er){BUSY=false;$('sync').textContent='Sin guardar';toast(er.codigo==='sin_conexion'?'No se ha guardado: no hay conexión. Vuelve a intentarlo.':'No se ha podido guardar. Avisa a Recepción.');vuelveModal()}}
   else if(a==='mancomp')modal('<h3>🛒 Hay que comprar · '+manPiso(manDe(id))+'</h3><label class="lb" for="mComp">¿Qué hace falta? Modelo y medida</label><textarea class="fi" id="mComp" rows="3" placeholder="Ejemplo: nevera bajo encimera, 55 cm de ancho"></textarea><p style="font-size:12px;color:var(--mt);margin:6px 0 10px">La compra la hace Chio. Recepción recibe el aviso.</p><button class="bsub" data-act="mancompok" data-id="'+id+'">Enviar</button><button class="blink" data-act="close">Cancelar</button>');
   else if(a==='mancompok'){var tx=$('mComp').value.trim();if(!tx){toast('Escribe qué hace falta');return}actM('mant_responder',{p_id:+id,p_accion:'comprar',p_texto:tx},'🛒 Enviado. La compra la hace Chio.')}

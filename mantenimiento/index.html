@@ -179,7 +179,7 @@ label.lb{display:block;font-size:13px;font-weight:700;color:var(--fg);margin:4px
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-12-llama-a-alex";
+var APPV="2026-12-12-sin-arreglar";
 var D=null,J=null,BUSY=false,MOD=null,FIL='Todos',VIS='hoy';try{VIS=localStorage.getItem('mant-vis')||'hoy'}catch(e){}
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var EST={pendiente:['Pendiente','pen'],asignado:['Asignado','pen'],en_curso:['En curso','cur'],terminado:['Terminado','fin']};
@@ -493,6 +493,8 @@ document.addEventListener('click',async function(ev){
   else if(a==='notaok'){var n=$('mN').value.trim();if(!n){toast('Escribe la nota');return}actM('parte_actualizar',{p_id:+id,p_estado:null,p_horas:null,p_materiales:null,p_coste_materiales:null,p_nota:n},'📝 Nota guardada')}
   else if(a==='real'){if(!MOD||!MOD.id)return;var v=t.dataset.min;MOD.real=v==='ok'?'ok':+v;pintaReal(parte(MOD.id))}
   else if(a==='fin'){modal('<h3>⏹ Terminar en '+esc(p.apartamento).toUpperCase()+'</h3><div class="sum" id="fSum"></div><div id="fReal"></div>'+
+    '<label class="lb" for="mArr">¿Queda arreglado?</label><select class="fi" id="mArr"><option value="si">✅ Sí, queda arreglado</option><option value="no">❌ No, NO se ha podido arreglar</option></select>'+
+    '<div id="mArrNo" hidden><p style="font-size:13px;background:#fff4e5;border-radius:8px;padding:8px;margin-bottom:8px">Recepción y Chio lo sabrán, y si el piso es de un propietario se le manda un informe para que decida. Haz foto del aparato y de su etiqueta.</p><button class="bsub" data-act="foto" data-id="'+id+'" style="margin-bottom:10px">📷 Foto del aparato</button><label class="lb" for="mApa">Aparato: marca y modelo</label><input class="fi" id="mApa" placeholder="Ejemplo: radiador Haverland ES4D 500 W" autocomplete="off"><label class="lb" for="mMot">¿Qué le pasa? ¿Qué hace falta?</label><textarea class="fi" id="mMot" rows="2" placeholder="Ejemplo: no calienta, hay que cambiarlo"></textarea></div>'+
     '<label class="lb">🧾 ¿Has puesto alguna pieza? (enchufe, grifo, bombilla…)</label><ul class="matl" id="fMat"></ul>'+
     '<div class="mrow"><input class="fi" id="mMc" placeholder="Qué es: enchufe" autocomplete="off"><input class="fi" id="mMp" inputmode="decimal" placeholder="€: 5" autocomplete="off"></div>'+
     '<button class="bsub" data-act="matadd" data-id="'+id+'" style="margin-bottom:12px">➕ Añadir pieza</button>'+
@@ -502,9 +504,12 @@ document.addEventListener('click',async function(ev){
   else if(a==='finok'){var co2=$('mMc').value.trim();if(co2||$('mMp').value.trim()){toast('Tienes una pieza sin añadir: pulsa ➕ Añadir pieza o borra lo escrito');return}
     var esc2=realEscrito();if(typeof esc2==='number'&&isNaN(esc2)){toast('Revisa el tiempo: horas de 0 a 10 y minutos de 0 a 59');return}
     var real=esc2||(MOD&&MOD.real);if(largo(p,minAhora(p))&&!real){if(!$('rH'))pintaReal(p);toast('Escribe cuánto has trabajado de verdad (arriba) ⬆️');var rb=$('fReal');if(rb)rb.scrollIntoView({behavior:'smooth',block:'center'});return}
-    var ff=$('mF').value.trim();
+    var ff=$('mF').value.trim(),noArr=!!($('mArr')&&$('mArr').value==='no'),apa=noArr?$('mApa').value.trim():'',mot=noArr?$('mMot').value.trim():'';
+    if(noArr&&!mot){toast('Escribe qué le pasa y qué hace falta');$('mMot').focus();return}
     if(BUSY){toast(ESPERA);return}guardaModal();BUSY=true;$('sync').textContent='Guardando…';
     try{if(typeof real==='number'&&Math.round(real)!==Math.round(minAhora(p)))await rpc('parte_tiempo_real',{p_id:+id,p_minutos:real});
+      if(noArr){await rpc('parte_sin_arreglar',{p_id:+id,p_aparato:apa||null,p_motivo:mot+(ff?' · '+ff:'')});BUSY=false;MODG=null;LDAT='';await load(true);
+        modal('<h3>❌ Apuntado: NO queda arreglado</h3><p class="loc" style="text-align:center;margin-bottom:10px">Recepción y Chio ya lo saben. Gracias.</p><button class="big go" data-act="close">OK</button>');return}
       var r=await rpc('parte_terminar',{p_id:+id,p_nota:ff||null});BUSY=false;MODG=null;LDAT='';await load(true);
       modal('<h3>✅ ¡Terminado! Gracias</h3><div class="sum"><div class="hr"><span>⏱️ Tiempo</span><b>'+dur(+r.minutos)+'</b></div><div class="hr"><span>Piezas</span><b>'+eur(r.materiales)+'</b></div></div><p class="loc" style="text-align:center;margin-bottom:10px">Queda apuntado en '+esc(p.apartamento)+'.</p><button class="big go" data-act="close">OK</button>')}
     catch(e){BUSY=false;$('sync').textContent='Sin guardar';vuelveModal();toast(e.codigo==='sin_conexion'?'No se ha guardado: no hay conexión. Vuelve a pulsar GUARDAR.':'No se ha podido guardar. Avisa a Recepción.')}}
@@ -515,6 +520,7 @@ document.addEventListener('click',async function(ev){
   else if(a==='nuevo'){var eds={};D.apartamentos.forEach(function(x){(eds[x.edificio]=eds[x.edificio]||[]).push(x.id)});modal('<h3>➕ Avería nueva</h3><label class="lb" for="mA">Apartamento</label><select class="fi" id="mA"><option value="">Elige el apartamento…</option>'+Object.keys(eds).map(function(e){return'<optgroup label="'+esc(e)+'">'+eds[e].map(function(x){return'<option>'+esc(x)+'</option>'}).join('')+'</optgroup>'}).join('')+'</select><label class="lb" for="mD">Qué pasa</label><textarea class="fi" id="mD" rows="3" placeholder="Qué está roto o falla"></textarea><select class="fi" id="mU"><option value="0">Puede esperar</option><option value="1">🔴 Urgente: hay que arreglarlo hoy</option></select><button class="bsub" data-act="nuevook">Avisar</button><button class="blink" data-act="close">Cancelar</button>')}
   else if(a==='nuevook'){var ap=$('mA').value,de=$('mD').value.trim(),ur=$('mU').value==='1';if(!ap){toast('Elige el apartamento');return}if(!de){toast('Describe la avería');return}actM('incidencia',{p_apartamento:ap,p_descripcion:de,p_urgente:ur},ur?'🔴 Avería urgente apuntada':'🔧 Avería apuntada')}
 });
+document.addEventListener('change',function(e){var x=e.target;if(x&&x.id==='mArr'&&$('mArrNo'))$('mArrNo').hidden=x.value!=='no'});
 document.addEventListener('change',async function(ev){
   if(ev.target.id!=='fotoIn'||!FOTO_ID)return;var f=ev.target.files&&ev.target.files[0];if(!f)return;
   if(SUBIENDO){toast('⏳ Se está subiendo otra foto. Espera un momento.');return}
