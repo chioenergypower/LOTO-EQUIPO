@@ -158,6 +158,7 @@ nav button.neon{border-color:#ff2fd0;font-weight:700}
   <button data-t="apartamentos">🏠 Apartamentos</button>
   <button data-t="equipo">Limpieza y mantenimiento</button>
   <button data-t="sierra">Nieve y carretera</button>
+  <button data-t="movil">📱 Móvil</button>
 </nav>
 <main id="app"></main>
 <div id="hoja" hidden onclick="if(event.target===this)cerrarAvisos()"></div>
@@ -179,7 +180,7 @@ nav button.neon{border-color:#ff2fd0;font-weight:700}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-15-pellet";
+var APPV="2026-12-15-movil";
 /* Versión nueva: la app NO se recarga mientras haya algo abierto o a medio escribir (el chat, unas instrucciones, un formulario).
    Espera a que esté libre; mientras, sale un aviso arriba para actualizar a mano. */
 var VNUEVA="", ULT_TOQUE=0, ULT_CARGA=0, SIN_CON=false, VOLV=false;
@@ -286,6 +287,15 @@ function subTxt(){
   document.getElementById("sub").textContent="Hola "+D.yo.nombre+" · "+fmt(D.fecha)+" · "+est+" · ICNEA "+(sy?(sy.toDateString()===hoyS?"":fmt(sy)+" ")+hora(sy):"—")+(sy&&Date.now()-sy>36e5?" ⚠️":"");
   if(esChio()&&window.lotoClave&&lotoClave()){var a=document.createElement("a");a.id="mipanel";a.href="../panel/#k="+lotoClave();a.textContent="👑 Mi panel";a.style.cssText="margin-left:8px;color:inherit;font-weight:700;text-decoration:underline";document.getElementById("sub").appendChild(a)}
 }
+var MOV=null;
+/* Quién lleva el móvil de Recepción (Chio 15/12): martes y miércoles José Luis, el resto Santi; se cambia aquí. */
+function movilHtml(){if(!MOV)return '<div class="card">Cargando…</div>';
+  var h='<div class="card" style="text-align:center"><div class="mut">Hoy el móvil de Recepción lo lleva</div><div style="font-size:26px;font-weight:800;margin:4px 0">📱 '+esc(MOV.nombre||MOV.persona)+'</div>';
+  if(MOV.puede_cambiar)h+='<div class="mut" style="margin-bottom:6px">¿No es así? Pulsa quién lo tiene:</div>'+(MOV.opciones||[]).map(function(o){return '<button class="btn" style="margin:3px" '+(o.id===MOV.persona?'disabled':'')+' onclick="movPoner(\''+o.id+'\',null,this)">Lo tiene '+esc(o.nombre)+'</button>'}).join('');
+  h+='<div class="mut" style="margin-top:8px">Quien no lleva el móvil no recibe avisos: Claude y el equipo escriben al que lo lleva.</div></div><h2>Próximos días</h2><div class="card">';
+  (MOV.dias||[]).forEach(function(d,i){if(i===0)return;h+='<div class="li"><span><b>'+esc(fmt(d.fecha+"T12:00:00"))+'</b> · '+esc(d.nombre||d.persona)+'</span>'+(MOV.puede_cambiar?(MOV.opciones||[]).filter(function(o){return o.id!==d.persona}).map(function(o){return '<button class="btn" style="padding:4px 8px;font-size:12px" onclick="movPoner(\''+o.id+'\',\''+d.fecha+'\',this)">→ '+esc(o.nombre)+'</button>'}).join(''):'')+'</div>'});
+  return h+'</div><div class="mut">Por defecto: martes y miércoles José Luis; el resto de días, Santi.</div>'}
+async function movPoner(p,f,b){if(b)b.disabled=true;try{await rpc("rec_movil_poner",{p_persona:p,p_fecha:f});MOV=await rpc("rec_movil",{});alertar("📱 Apuntado. Se lo he dicho a Claude y a Limpieza.");pintar()}catch(e){if(b)b.disabled=false;alertar("No se ha podido guardar: "+msgErr(e))}}
 var CSEQ=0, AUTO=false, FIRMA="", PINT_T=0, APS_T=0, MSL_P=null;
 /* Vuelve a pintar la pestaña dejando abierto, escrito, marcado y colocado todo lo que estaba. */
 function repinta(){var a=document.getElementById("app"),keep=estadoDe(a),y=window.scrollY;pintar();keep();if(Math.abs(window.scrollY-y)>1)window.scrollTo(0,y)}
@@ -296,7 +306,8 @@ async function cargar(auto){
   try{ var d0=await rpc("rec_panel",{p_fecha:null}); if(n!==CSEQ)return; D=d0;
     try{var l0=await rpc("rec_llegados",{});if(n===CSEQ)LLEG=l0}catch(e){if(!auto&&n===CSEQ&&e.codigo!=="sin_conexion")LLEG={}}
     try{var r0=await rpc("rec_riesgo",{});if(n===CSEQ)RIES=r0}catch(e){if(!auto&&n===CSEQ&&e.codigo!=="sin_conexion")RIES=null}
-    try{var c0=await rpc("rec_carga",{});if(n===CSEQ&&c0)CARGA=c0}catch(e){} }
+    try{var c0=await rpc("rec_carga",{});if(n===CSEQ&&c0)CARGA=c0}catch(e){}
+    try{var mv=await rpc("rec_movil",{});if(n===CSEQ&&mv)MOV=mv}catch(e){} }
   catch(e){
     if(n!==CSEQ)return;
     /* Sin cobertura: se deja en pantalla lo que había y se avisa arriba; no se borra nada. */
@@ -568,6 +579,8 @@ function pintar(){
     h+='<h2>Mensajes del equipo (3 días)</h2><div class="card">'+(D.mensajes_equipo.map(function(m){return '<div class="li"><div><b>'+esc(m.de)+'</b>'+(m.apartamento?' · '+esc(m.apartamento):'')+'<div>'+esc(m.texto)+'</div></div><span class="mut">'+hora(m.ts)+'</span></div>'}).join("")||'<span class="mut">Sin mensajes</span>')+'</div>';
     }
   }
+  if(tab==="movil") h+=movilHtml();
+  if(tab==="hoy"&&MOV&&MOV.persona!=="santi") h='<div class="alert i">📱 Hoy el móvil lo lleva <b>'+esc(MOV.nombre)+'</b>. <a href="#" onclick="ir(\'movil\');return false">Cambiar</a></div>'+h;
   if(tab==="sierra"){
     h+='<div class="card"><b>❄️ Sierra Nevada</b><div class="mut">Pide el parte actualizado al asistente (botón 💬) o abre las webs oficiales:</div><div class="li"><span>Estación (pistas, remontes, nieve)</span><a href="https://sierranevada.es/es/" target="_blank" rel="noopener">Abrir</a></div><div class="li"><span>Carreteras DGT (A-395 / GR-420) · teléfono 011</span><a href="https://infocar.dgt.es/etraffic/" target="_blank" rel="noopener">Abrir</a></div><div class="li"><span>AEMET montaña · Sierra Nevada</span><a href="https://www.aemet.es/es/eltiempo/prediccion/montana?w=1&p=nev1" target="_blank" rel="noopener">Abrir</a></div></div>';
     if(PRUEBA) h+='<div class="alert i">⛓️ <b>Cadenas:</b> se avisa al cliente solo si hay previsión de nieve durante su estancia, o riesgo el día que llega o el día que se va. Con nevada la Guardia Civil no deja subir sin cadenas, aunque lleven neumáticos de invierno. Nosotros no salimos a ayudar en carretera.</div><div class="acc"><button class="btn" onclick="preguntar(\'¿Cómo está ahora la carretera para subir? ¿Hacen falta cadenas?\')">🚗 ¿Cómo está la carretera ahora?</button><button class="btn s" onclick="preguntar(\'Dame el parte de nieve y el estado de la carretera de hoy\')">❄️ Parte de nieve completo</button></div><div class="mut" style="margin-top:6px">La carretera se lee de la DGT en el momento (dato oficial).</div>';
