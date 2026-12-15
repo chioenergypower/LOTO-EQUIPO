@@ -148,7 +148,9 @@ a{color:var(--lav)}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-15-movil";
+var APPV="2026-12-15-prolabor";
+/* Nóminas y finiquitos (Prolabor) siempre en «Pagos», aunque lleguen como correo (Chio 15/12) */
+function nomPag(j){[j&&j.pendientes,j&&j.hechos].forEach(function(l){(l||[]).forEach(function(p){if(p.tipo==="email"&&/n[oó]mina|finiquit/i.test(p.titulo||""))p.tipo="pago"})});return j}
 var TABS=[["hoy","Hoy"],["ag","Agenda"],["pagos","Pagos"],["mail","Emails"],["cl","Claude"],["dias","Días"],["rec","Recepción"],["mant","Mant."],["res","Reservas"],["adm","Admin"],["prop","Propietarios"],["gas","Gastos"],["eq","Equipo"],["compra","Compra"]];
 var D=null,TAB="hoy",OPEN={},DRAFT={},BUSY=false,FALLO=null,ULT=0;
 var ADM={piso:"g:todo",gen:null,dat:null,grp:null,carga:false,fallo:0};
@@ -536,7 +538,7 @@ function vPagos(){
   return card("Pendiente de pago"+(pg.length?" · "+eur(t):""),pg.map(pend).join("")||vac("Nada pendiente de pago."),pg.some(function(p){return p.urgente||(p.vence&&p.vence<=D.fecha)})?"rojo":"")+
     card("Pendiente de cobro",cb.map(pend).join("")||vac("Nada pendiente de cobro."))+
     (he.length?card("Ya pagado o cobrado",hechos(he,"hpag")):"")+
-    '<div class="m" style="padding:0 4px">Salen de las facturas y avisos de pago que llegan por correo. Al tocar «Pagado» o «Cobrado» no desaparece: se queda aquí tachado y lo puedes deshacer.</div>'}
+    '<div class="m" style="padding:0 4px">Salen de las facturas y avisos de pago que llegan por correo. Las nóminas y los finiquitos de Prolabor salen siempre aquí. Al tocar «Pagado» o «Cobrado» no desaparece: se queda aquí tachado y lo puedes deshacer.</div>'}
 
 function vMail(){
   var pe=(D.pendientes||[]).filter(function(p){return p.tipo==="email"}),he=(D.hechos||[]).filter(function(p){return p.tipo==="email"});
@@ -740,7 +742,7 @@ function escribiendo(){var a=document.activeElement;return !!(a&&/^(INPUT|TEXTAR
    si ninguna es la de Chio, enseña un código para emparejar el móvil (sin enlace nuevo) y entra sola al autorizarlo. */
 var BUS={hecho:false},PEMP=null,PEMP_MIN=30;
 async function buscaLlave(){if(BUS.hecho)return false;BUS.hecho=true;var ini=lotoClave(),c=window.lotoCandidatas?lotoCandidatas():[];
-  for(var i=0;i<c.length;i++){if(c[i]===ini)continue;lotoProbarClave(c[i]);try{var j=await rpc("chio_panel",{});lotoGuardarClave(c[i]);D=j;FALLO=null;ULT=Date.now();pinta();cargaCh();return true}catch(e){}}
+  for(var i=0;i<c.length;i++){if(c[i]===ini)continue;lotoProbarClave(c[i]);try{var j=await rpc("chio_panel",{});lotoGuardarClave(c[i]);D=nomPag(j);FALLO=null;ULT=Date.now();pinta();cargaCh();return true}catch(e){}}
   lotoProbarClave(ini);return false}
 function pAle(n){var a=new Uint8Array(n);crypto.getRandomValues(a);return a}
 function pNuevo(){var a=pAle(4);var c=("00000"+(((a[0]*16777216)+(a[1]<<16)+(a[2]<<8)+a[3])%1000000)).slice(-6);var s=Array.prototype.map.call(pAle(24),function(b){return("0"+b.toString(16)).slice(-2)}).join("");return{c:c,s:s,t:Date.now()}}
@@ -767,7 +769,7 @@ async function pMira(){if(!PEMP||PEMP.ocupado)return;
     if(j&&(j.estado==="no"||j.estado==="usado")){clearInterval(PEMP.iv);try{localStorage.removeItem("loto_emp_panel")}catch(e){}PEMP=null;emparejaPanel();return}}catch(e){}
   if(PEMP)PEMP.ocupado=false}
 async function carga(silencio){
-  try{var j=await rpc("chio_panel",{});D=j;FALLO=null;ULT=Date.now();if(!BUS.guardada&&window.lotoGuardarClave&&window.lotoClave&&lotoClave()){BUS.guardada=true;lotoGuardarClave(lotoClave())}if(!(silencio&&escribiendo()))pinta();cargaCh();if(TAB==="compra"&&Date.now()-CO.ts>20000)cargaCo();if(TAB==="rec"&&CAL.dat&&Date.now()-CAL.ts>55000)cargaCal(CAL.desde)}
+  try{var j=await rpc("chio_panel",{});D=nomPag(j);FALLO=null;ULT=Date.now();if(!BUS.guardada&&window.lotoGuardarClave&&window.lotoClave&&lotoClave()){BUS.guardada=true;lotoGuardarClave(lotoClave())}if(!(silencio&&escribiendo()))pinta();cargaCh();if(TAB==="compra"&&Date.now()-CO.ts>20000)cargaCo();if(TAB==="rec"&&CAL.dat&&Date.now()-CAL.ts>55000)cargaCal(CAL.desde)}
   catch(e){var c=e.codigo||"";
     if(!D&&(c==="solo_chio"||c==="enlace_no_valido")){if(await buscaLlave())return;emparejaPanel();return}
     FALLO=c==="solo_chio"?"Este panel es solo de Chio.":c==="enlace_no_valido"?'Este móvil todavía no está emparejado.<br><br>Abre <a href="../recepcion/">Recepción</a> con tu enlace de siempre y toca «👑 Mi panel», arriba.':c==="sin_conexion"?"Sin conexión. Toca ↻ para probar otra vez.":"No se ha podido cargar. Toca ↻.";
