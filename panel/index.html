@@ -148,9 +148,10 @@ a{color:var(--lav)}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-15-prolabor";
-/* Nóminas y finiquitos (Prolabor) siempre en «Pagos», aunque lleguen como correo (Chio 15/12) */
-function nomPag(j){[j&&j.pendientes,j&&j.hechos].forEach(function(l){(l||[]).forEach(function(p){if(p.tipo==="email"&&/n[oó]mina|finiquit/i.test(p.titulo||""))p.tipo="pago"})});return j}
+var APPV="2026-12-15-pagos";
+/* Todo lo que Chio tenga que pagar, siempre en «Pagos», aunque llegue como correo (Chio 15/12) */
+var ESPAGO=/n[oó]mina|finiquit|factura (de|del|n[ºo°.])|recibo|cuota|\bpag(ar|o pendiente)|transferencia|domiciliad|impuesto|modelo \d{3}|seguros? sociales|aut[oó]nomos/i;
+function nomPag(j){(j&&j.pendientes||[]).forEach(function(p){if(p.tipo==="email"&&ESPAGO.test(p.titulo||""))p.tipo="pago"});return j}
 var TABS=[["hoy","Hoy"],["ag","Agenda"],["pagos","Pagos"],["mail","Emails"],["cl","Claude"],["dias","Días"],["rec","Recepción"],["mant","Mant."],["res","Reservas"],["adm","Admin"],["prop","Propietarios"],["gas","Gastos"],["eq","Equipo"],["compra","Compra"]];
 var D=null,TAB="hoy",OPEN={},DRAFT={},BUSY=false,FALLO=null,ULT=0;
 var ADM={piso:"g:todo",gen:null,dat:null,grp:null,carga:false,fallo:0};
@@ -538,7 +539,7 @@ function vPagos(){
   return card("Pendiente de pago"+(pg.length?" · "+eur(t):""),pg.map(pend).join("")||vac("Nada pendiente de pago."),pg.some(function(p){return p.urgente||(p.vence&&p.vence<=D.fecha)})?"rojo":"")+
     card("Pendiente de cobro",cb.map(pend).join("")||vac("Nada pendiente de cobro."))+
     (he.length?card("Ya pagado o cobrado",hechos(he,"hpag")):"")+
-    '<div class="m" style="padding:0 4px">Salen de las facturas y avisos de pago que llegan por correo. Las nóminas y los finiquitos de Prolabor salen siempre aquí. Al tocar «Pagado» o «Cobrado» no desaparece: se queda aquí tachado y lo puedes deshacer.</div>'}
+    '<div class="m" style="padding:0 4px">Salen de las facturas y avisos de pago que llegan por correo. Todo lo que tienes que pagar sale siempre aquí: nóminas, finiquitos, facturas, recibos e impuestos. Al tocar «Pagado» o «Cobrado» no desaparece: se queda aquí tachado y lo puedes deshacer.</div>'}
 
 function vMail(){
   var pe=(D.pendientes||[]).filter(function(p){return p.tipo==="email"}),he=(D.hechos||[]).filter(function(p){return p.tipo==="email"});
