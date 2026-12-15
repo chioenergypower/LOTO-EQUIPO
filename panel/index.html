@@ -148,7 +148,7 @@ a{color:var(--lav)}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-15-dias";
+var APPV="2026-12-15-dias2";
 var TABS=[["hoy","Hoy"],["cl","Claude"],["compra","Compra"],["dias","Días"],["rec","Recepción"],["mant","Mant."],["res","Reservas"],["adm","Admin"],["prop","Propietarios"],["gas","Gastos"],["eq","Equipo"],["pagos","Pagos"],["mail","Emails"],["ag","Agenda"]];
 var D=null,TAB="hoy",OPEN={},DRAFT={},BUSY=false,FALLO=null,ULT=0;
 var ADM={piso:"g:todo",gen:null,dat:null,grp:null,carga:false,fallo:0};
@@ -304,7 +304,7 @@ function vEquipoDias(){
   function lista(a){return a&&a.length?esc(a.join(", ")):'<span class="m">nadie</span>'}
   return card("📅 Quién trabaja · 3 semanas",(E.dias||[]).map(function(d){
     var x=dt(d.fecha),k="ed"+d.fecha,np=(d.pisos||[]).length,sinRec=!(d.rec||[]).length;
-    var s='<div class="dia"><div class="dd"><span>'+DS[x.getDay()]+"</span><b>"+x.getDate()+'</b></div><div style="min-width:0"><div>🧹 '+lista(d.limpieza)+'</div><div>🔧 '+lista(d.mant)+'</div><div'+(sinRec&&np?' style="color:var(--rose)"':"")+'>🛎️ '+lista(d.rec)+'</div><div class="m">'+(np?pl(np,"piso","pisos"):"Sin pisos")+"</div></div></div>";
+    var s='<div class="dia"><div class="dd"><span>'+DS[x.getDay()]+"</span><b>"+x.getDate()+'</b></div><div style="min-width:0"><div>🧹 '+lista(d.limpieza)+'</div><div>🔧 '+lista(d.mant)+'</div><div>🛎️ '+(sinRec&&np?'<b style="color:var(--rose)">nadie · falta apuntar a alguien</b>':lista(d.rec))+'</div><div class="m">'+(np?pl(np,"piso","pisos"):"Sin pisos")+"</div></div></div>";
     var b=(d.pisos||[]).length?'<div class="m" style="margin-bottom:6px">'+d.pisos.map(function(p){return (p.hecho?"✅ ":"")+esc(p.piso)+" ("+esc(p.tipo==="salida-entrada"?"sale y entra":p.tipo)+")"}).join(" · ")+"</div>":"";
     if((d.apuntados||[]).length)b+='<div style="margin-bottom:6px"><b>Apuntados por ti</b>'+d.apuntados.map(function(a){return '<div class="row"><span>'+esc(a.nombre)+' <span class="m">'+esc((AREAS.filter(function(z){return z[0]===a.area})[0]||["",a.area])[1])+'</span></span><button class="btn s" data-edq="'+esc(d.fecha)+'" data-per="'+esc(a.persona)+'" data-ar="'+esc(a.area)+'">Quitar</button></div>'}).join("")+"</div>";
     b+='<b>➕ Apuntar a alguien este día</b><div class="f2"><select class="fi" data-d="'+k+'p"><option value="">Persona…</option>'+ps.map(function(p){return '<option value="'+esc(p.id)+'"'+(dv(k+"p")===p.id?" selected":"")+">"+esc(p.nombre)+"</option>"}).join("")+'</select><select class="fi" data-d="'+k+'a">'+AREAS.map(function(z){return '<option value="'+z[0]+'"'+(dv(k+"a")===z[0]?" selected":"")+">"+z[1]+"</option>"}).join("")+'</select><button class="btn" data-edp="'+esc(d.fecha)+'">Apuntar</button></div>';
