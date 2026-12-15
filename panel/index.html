@@ -148,7 +148,7 @@ a{color:var(--lav)}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-15-dias2";
+var APPV="2026-12-15-llave";
 var TABS=[["hoy","Hoy"],["cl","Claude"],["compra","Compra"],["dias","Días"],["rec","Recepción"],["mant","Mant."],["res","Reservas"],["adm","Admin"],["prop","Propietarios"],["gas","Gastos"],["eq","Equipo"],["pagos","Pagos"],["mail","Emails"],["ag","Agenda"]];
 var D=null,TAB="hoy",OPEN={},DRAFT={},BUSY=false,FALLO=null,ULT=0;
 var ADM={piso:"g:todo",gen:null,dat:null,grp:null,carga:false,fallo:0};
@@ -691,9 +691,36 @@ function pinta(){
 function ir(t){TAB=t;try{sessionStorage.setItem("panel_tab",t)}catch(e){}if(t==="compra"&&CO.dat)cargaCo();if(t==="prop"&&PR.dat&&Date.now()-PR.ts>30000)cargaPr();if(t==="eq"&&EQ.dat&&Date.now()-EQ.ts>60000)cargaEq();if(t==="cl"&&CH.dat)cargaCh();if(t==="gas"&&GA.dat&&Date.now()-GA.ts>60000)cargaGa();if(t==="rec"&&CAL.dat&&Date.now()-CAL.ts>60000)cargaCal(CAL.desde);pinta();window.scrollTo(0,0)}
 function escribiendo(){var a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
 
+/* 15/12 (Chio: «no puedo perder la conexión de mi panel nunca»): si la llave no vale, prueba todas las guardadas en el móvil;
+   si ninguna es la de Chio, enseña un código para emparejar el móvil (sin enlace nuevo) y entra sola al autorizarlo. */
+var BUS={hecho:false},PEMP=null,PEMP_MIN=30;
+async function buscaLlave(){if(BUS.hecho)return false;BUS.hecho=true;var ini=lotoClave(),c=window.lotoCandidatas?lotoCandidatas():[];
+  for(var i=0;i<c.length;i++){if(c[i]===ini)continue;lotoProbarClave(c[i]);try{var j=await rpc("chio_panel",{});lotoGuardarClave(c[i]);D=j;FALLO=null;ULT=Date.now();pinta();cargaCh();return true}catch(e){}}
+  lotoProbarClave(ini);return false}
+function pAle(n){var a=new Uint8Array(n);crypto.getRandomValues(a);return a}
+function pNuevo(){var a=pAle(4);var c=("00000"+(((a[0]*16777216)+(a[1]<<16)+(a[2]<<8)+a[3])%1000000)).slice(-6);var s=Array.prototype.map.call(pAle(24),function(b){return("0"+b.toString(16)).slice(-2)}).join("");return{c:c,s:s,t:Date.now()}}
+async function pRpc(fn,o){var r=await fetch(LOTO.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"Content-Type":"application/json",apikey:LOTO.anon},body:JSON.stringify({p_codigo:o.c,p_secreto:o.s})});return await r.json()}
+function pHora(t){var d=new Date(t);return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
+function pPinta(t){$("main").innerHTML='<div class="card" style="text-align:center">'+t+'</div>'}
+async function emparejaPanel(){if(PEMP)return;PEMP={espera:true};var o=null;
+  try{o=JSON.parse(localStorage.getItem("loto_emp_panel")||"null");if(!(o&&o.c&&o.s&&Date.now()-o.t<PEMP_MIN*60000))o=null}catch(e){o=null}
+  if(!o){for(var i=0;i<4&&!o;i++){var n=pNuevo(),j;try{j=await pRpc("acceso_pedir",n)}catch(e){j={error:"sin_conexion"}}
+      if(j&&j.ok)o=n;else if(!j||j.error!=="repetido")break}
+    if(!o){PEMP=null;pPinta('No he podido preparar el código (¿sin conexión?).<br><br><button class="rf" style="background:var(--verde);color:#fff" onclick="location.reload()">Reintentar</button>');return}
+    try{localStorage.setItem("loto_emp_panel",JSON.stringify(o))}catch(e){}}
+  PEMP=o;pPinta('<div style="font-size:18px;font-weight:700">🔑 Este móvil ha perdido el acceso a tu panel</div><div style="margin:10px 0">Escríbele este código a Claude (el del ordenador):</div><div style="font:800 44px/1.2 system-ui;letter-spacing:6px;margin:12px 0">'+o.c.slice(0,3)+" "+o.c.slice(3)+'</div><div class="m">Deja esta pantalla abierta: en cuanto lo autorice, entra sola.<br>El código vale hasta las '+pHora(o.t+PEMP_MIN*60000)+'.</div>');
+  PEMP.iv=setInterval(pMira,4000);pMira()}
+async function pMira(){if(!PEMP||PEMP.ocupado)return;
+  if(Date.now()-PEMP.t>PEMP_MIN*60000){clearInterval(PEMP.iv);try{localStorage.removeItem("loto_emp_panel")}catch(e){}PEMP=null;emparejaPanel();return}
+  PEMP.ocupado=true;
+  try{var j=await pRpc("acceso_recoger",PEMP);
+    if(j&&j.estado==="ok"&&j.k){clearInterval(PEMP.iv);lotoGuardarClave(j.k);try{localStorage.removeItem("loto_emp_panel")}catch(e){}pPinta("✔ Autorizado. Entrando…");location.replace(location.pathname+"?e="+Date.now());return}
+    if(j&&(j.estado==="no"||j.estado==="usado")){clearInterval(PEMP.iv);try{localStorage.removeItem("loto_emp_panel")}catch(e){}PEMP=null;emparejaPanel();return}}catch(e){}
+  if(PEMP)PEMP.ocupado=false}
 async function carga(silencio){
-  try{var j=await rpc("chio_panel",{});D=j;FALLO=null;ULT=Date.now();if(!(silencio&&escribiendo()))pinta();cargaCh();if(TAB==="compra"&&Date.now()-CO.ts>20000)cargaCo();if(TAB==="rec"&&CAL.dat&&Date.now()-CAL.ts>55000)cargaCal(CAL.desde)}
+  try{var j=await rpc("chio_panel",{});D=j;FALLO=null;ULT=Date.now();if(!BUS.guardada){BUS.guardada=true;lotoGuardarClave(lotoClave())}if(!(silencio&&escribiendo()))pinta();cargaCh();if(TAB==="compra"&&Date.now()-CO.ts>20000)cargaCo();if(TAB==="rec"&&CAL.dat&&Date.now()-CAL.ts>55000)cargaCal(CAL.desde)}
   catch(e){var c=e.codigo||"";
+    if(!D&&(c==="solo_chio"||c==="enlace_no_valido")){if(await buscaLlave())return;emparejaPanel();return}
     FALLO=c==="solo_chio"?"Este panel es solo de Chio.":c==="enlace_no_valido"?'Este móvil todavía no está emparejado.<br><br>Abre <a href="../recepcion/">Recepción</a> con tu enlace de siempre y toca «👑 Mi panel», arriba.':c==="sin_conexion"?"Sin conexión. Toca ↻ para probar otra vez.":"No se ha podido cargar. Toca ↻.";
     if(!D)pinta();else if(!silencio)toast(c==="sin_conexion"?"Sin conexión":"No se ha podido actualizar")}}
 async function cargaAdm(p){
