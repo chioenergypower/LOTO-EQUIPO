@@ -43,7 +43,7 @@ begin
       'rec', coalesce((select jsonb_agg(distinct e.nombre) from equipo e where e.id in (
           select unnest(t.personas) from tareas_limpieza t where t.fecha = g.d and t.tipo = 'activar'
           union select u.persona from privado.turnos u where u.fecha = g.d and u.area = 'recepcion')), '[]'),
-      'apuntados', coalesce((select jsonb_agg(jsonb_build_object('id', u.id, 'area', u.area, 'nombre', e.nombre, 'nota', u.nota) order by u.area, e.nombre)
+      'apuntados', coalesce((select jsonb_agg(jsonb_build_object('id', u.id, 'area', u.area, 'persona', u.persona, 'nombre', e.nombre, 'nota', u.nota) order by u.area, e.nombre)
           from privado.turnos u join equipo e on e.id = u.persona where u.fecha = g.d), '[]'),
       'pisos', coalesce((select jsonb_agg(jsonb_build_object('piso', t.apartamento, 'tipo', t.tipo, 'hecho', t.fin is not null or t.activado is not null) order by t.tipo, t.apartamento)
           from tareas_limpieza t where t.fecha = g.d), '[]')) x
@@ -228,6 +228,12 @@ begin
 end $f$;
 
 revoke all on function privado.relevo_sin_claude(), privado.limpiezas_sin_terminar(), privado.pellet_peticion() from public, anon, authenticated;
+
+-- Copo 13/12: lo limpió Yudi el 14/12 (10:00–11:07, «Copo esta listo»); se deja apuntado donde y cuando pasó, para que no salga como sucio.
+update public.tareas_limpieza set fecha = '2026-12-14', personas = '{yudi}', personas_manual = true,
+       inicio = timestamptz '2026-12-14 10:00 Europe/Madrid', fin = timestamptz '2026-12-14 11:07 Europe/Madrid',
+       nota = coalesce(nota, '') || ' · 15/12 Code: el 13/12 no se pudo (mantenimiento poniendo lámparas); lo limpió Yudi el 14/12 10:00–11:07 («Copo esta listo»), sin marcarlo en la app.'
+ where id = 98 and fin is null and not exists (select 1 from public.tareas_limpieza where apartamento = 'Copo' and fecha = '2026-12-14');
 
 select cron.schedule('relevo-sin-claude', '*/10 * * * *', 'select privado.relevo_sin_claude()');
 select cron.schedule('limpiezas-sin-terminar', '5 6-20 * * *', 'select privado.limpiezas_sin_terminar()');
