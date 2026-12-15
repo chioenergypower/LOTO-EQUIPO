@@ -1,0 +1,7 @@
+-- sql/150 y 151 · aplicados el 15/12/2026 (Chio)
+-- 150 (activa_quien_lleva_movil_150_20261215): las activaciones las hace quien lleva el móvil de Recepción ese día
+--   (privado.recepcion_movil(día)); repartir_activaciones y plan_reparto ya no usan la lista fija de activadores.
+-- 151 (movil_jose_luis_60_151_20261215, 151b, 151c, 151d): ajuste nuevo pago_movil = {"jose_luis": {"dia": 60, "desde": "2026-12-15"}}.
+--   Los días que lleva el móvil cobra 60 € EXTRA, además de sus horas de limpieza/mantenimiento.
+--   privado.dias_movil(persona, desde, hasta_excl) da esos días. resumen_mes suma los 60 € a «euros» y añade 'movil'
+--   {dias, euros, precio_dia, lista}; chio_equipo_mes lo pasa al panel; mi_dia da 'movil' {precio, mes, proximos} a su app.
