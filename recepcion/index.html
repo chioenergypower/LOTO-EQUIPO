@@ -179,7 +179,7 @@ nav button.neon{border-color:#ff2fd0;font-weight:700}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-11-edificios";
+var APPV="2026-12-15-pellet";
 /* Versión nueva: la app NO se recarga mientras haya algo abierto o a medio escribir (el chat, unas instrucciones, un formulario).
    Espera a que esté libre; mientras, sale un aviso arriba para actualizar a mano. */
 var VNUEVA="", ULT_TOQUE=0, ULT_CARGA=0, SIN_CON=false, VOLV=false;
@@ -359,7 +359,7 @@ async function empMirar(){
   if(Date.now()-EMP.t>EMP_MIN*60000){clearInterval(EMP.iv);try{localStorage.removeItem("loto_emp")}catch(e){}EMP=null;emparejar();return}
   EMP.ocupado=true;
   try{var j=await empRpc("acceso_recoger",EMP);
-    if(j&&j.estado==="ok"&&j.k){clearInterval(EMP.iv);try{localStorage.setItem("loto_k",j.k);localStorage.removeItem("loto_emp")}catch(e){}
+    if(j&&j.estado==="ok"&&j.k){clearInterval(EMP.iv);try{localStorage.setItem("loto_k",j.k);localStorage.setItem("loto_k_recepcion",j.k);localStorage.removeItem("loto_emp")}catch(e){}
       document.getElementById("app").innerHTML='<div class="alert i">✔ Autorizado. Entrando…</div>';location.replace(location.pathname+"?prueba=1&e="+Date.now());return}
     if(j&&(j.estado==="no"||j.estado==="usado")){clearInterval(EMP.iv);try{localStorage.removeItem("loto_emp")}catch(e){}EMP=null;empMsg("Ese código ya no vale. Pulsa Reintentar y te doy otro.");return}
   }catch(e){}
@@ -740,6 +740,9 @@ function dudaElegida(sel){var U=DUDA;if(!U||!sel.value)return;DUDA=null;var el=d
   if(el.value.trim()===U.txt){var p=U.du.pos-1;el.value=U.txt.slice(0,p)+(p===0?sel.value:sel.value.toLowerCase())+U.txt.slice(p+U.du.len)}
   if(U.sigue)U.sigue()}
 function reducir(file){return new Promise(function(ok,ko){var fr=new FileReader();fr.onerror=function(){ko(new Error('no_se_pudo_leer'))};fr.onload=function(){var im=new Image();im.onerror=function(){ko(new Error('foto_no_valida'))};im.onload=function(){var m=1280,w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,m/Math.max(w,h));var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',0.72))};im.src=fr.result};fr.readAsDataURL(file)})}
+function petsHtml(ps){ps=[].concat(ps||[]).map(function(p){return typeof p==="string"?p:(p.texto||p.nombre||JSON.stringify(p))});
+  var fu=ps.filter(function(p){return p.indexOf("🔥")===0}),ot=ps.filter(function(p){return p.indexOf("🔥")!==0});
+  return fu.map(function(p){return '<div style="background:#ffedd5;border:2px solid #c2410c;border-radius:8px;padding:8px 10px;margin:6px 0;color:#7c2d12;font-weight:600">'+esc(p)+'</div>'}).join("")+(ot.length?'<div>📝 '+esc(ot.join(" · "))+'</div>':'')}
 async function cargarActivar(callado){
   var box=document.getElementById("act"); if(!box)return;
   try{ await cargaRepo(); }catch(e){}
@@ -764,7 +767,7 @@ async function cargarActivar(callado){
         ((su.llamar||[]).length?'<div class="acc" style="margin-top:6px">'+su.llamar.map(function(l){return l.tel?'<a class="btn" style="background:#15803d;text-decoration:none" href="tel:'+esc(String(l.tel).replace(/\s+/g,''))+'">📞 Llamar a '+esc(l.nombre)+'</a>':'<span class="mut">📵 Falta el teléfono de '+esc(l.nombre)+'</span>'}).join("")+'</div>':'')+'</div>':'')+
       ((x.sucio&&x.sucio.limpio&&x.activado)?'<div class="mut">🧽 Estaba sucio: lo limpiaron '+esc(x.sucio.personas)+'.</div>':'')+
       '<div class="mut">'+(x.hora_entrada?'🕐 Entran a las '+esc(x.hora_entrada):'🕐 Hora de entrada sin confirmar')+' · '+(x.limpio?'🧹 Limpio':'🧹 Limpieza sin terminar')+'</div>'+
-      ((x.peticiones&&x.peticiones.length)?'<div>📝 '+esc([].concat(x.peticiones).map(function(p){return typeof p==="string"?p:(p.texto||p.nombre||JSON.stringify(p))}).join(" · "))+'</div>':'')+
+      petsHtml(x.peticiones)+
       (x.reposiciones.length?'<div class="mut">🔄 Puesto hoy: '+x.reposiciones.map(function(r){return esc(r.objeto)+' ('+(+r.precio>0?repoEur(r.precio):'sin precio todavía')+')'}).join(", ")+'</div>':'')+
       (x.partes.length?'<div class="mut">🔧 Partes abiertos: '+x.partes.map(function(p){return (p.urgente?'🔴 ':'')+esc(p.descripcion)}).join(" · ")+'</div>':'')+
       (ck.length?'<div style="background:#fef3c7;border:2px solid #b45309;border-radius:8px;padding:8px 10px;margin:6px 0;color:#1a1d23"><b>📋 Al activar, comprueba:</b>'+ck.map(function(c){return '<div>▫️ '+esc(c)+'</div>'}).join("")+'</div>':'')+
@@ -782,7 +785,7 @@ async function cargarActivar(callado){
     SE.forEach(function(x){
       h+='<div class="card se" style="'+(x.limpio?'border-left:5px solid var(--ok)':'border-left:5px solid var(--warn)')+'"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><b style="font-size:17px">'+esc(x.apartamento)+'</b><span class="tag '+(x.limpio?'s-limpio':'s-limpiando')+'">'+(x.limpio?'✅ Piso listo · '+esc(hora(x.limpio)):'⏳ Limpieza sin terminar')+'</span></div>'+
         '<div class="mut">'+(x.hora_entrada?'🕐 Entran a las '+esc(x.hora_entrada):'🕐 Hora de entrada sin confirmar')+' · '+(x.limpio?'ya se puede dar la entrada':'todavía no se puede dar la entrada')+'</div>'+
-        ((x.peticiones&&x.peticiones.length)?'<div>📝 '+esc([].concat(x.peticiones).map(function(p){return typeof p==="string"?p:(p.texto||p.nombre||JSON.stringify(p))}).join(" · "))+'</div>':'')+
+        petsHtml(x.peticiones)+
         (x.reposiciones.length?'<div class="mut">🔄 Puesto hoy: '+x.reposiciones.map(function(r){return esc(r.objeto)+' ('+(+r.precio>0?repoEur(r.precio):'sin precio todavía')+')'}).join(", ")+'</div>':'')+
         (x.partes.length?'<div class="mut">🔧 Partes abiertos: '+x.partes.map(function(p){return (p.urgente?'🔴 ':'')+esc(p.descripcion)}).join(" · ")+'</div>':'')+
       '</div>';

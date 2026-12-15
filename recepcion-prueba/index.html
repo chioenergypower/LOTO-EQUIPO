@@ -284,7 +284,7 @@ async function empMirar(){
   if(Date.now()-EMP.t>EMP_MIN*60000){clearInterval(EMP.iv);try{localStorage.removeItem("loto_emp")}catch(e){}EMP=null;emparejar();return}
   EMP.ocupado=true;
   try{var j=await empRpc("acceso_recoger",EMP);
-    if(j&&j.estado==="ok"&&j.k){clearInterval(EMP.iv);try{localStorage.setItem("loto_k",j.k);localStorage.removeItem("loto_emp")}catch(e){}
+    if(j&&j.estado==="ok"&&j.k){clearInterval(EMP.iv);try{localStorage.setItem("loto_k",j.k);localStorage.setItem("loto_k_recepcion",j.k);localStorage.removeItem("loto_emp")}catch(e){}
       document.getElementById("app").innerHTML='<div class="alert i">✔ Autorizado. Entrando…</div>';location.replace(location.pathname+"?prueba=1&e="+Date.now());return}
     if(j&&(j.estado==="no"||j.estado==="usado")){clearInterval(EMP.iv);try{localStorage.removeItem("loto_emp")}catch(e){}EMP=null;empMsg("Ese código ya no vale. Pulsa Reintentar y te doy otro.");return}
   }catch(e){}

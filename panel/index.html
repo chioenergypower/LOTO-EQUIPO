@@ -148,12 +148,13 @@ a{color:var(--lav)}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-10-mensajes";
+var APPV="2026-12-15-dias";
 var TABS=[["hoy","Hoy"],["cl","Claude"],["compra","Compra"],["dias","Días"],["rec","Recepción"],["mant","Mant."],["res","Reservas"],["adm","Admin"],["prop","Propietarios"],["gas","Gastos"],["eq","Equipo"],["pagos","Pagos"],["mail","Emails"],["ag","Agenda"]];
 var D=null,TAB="hoy",OPEN={},DRAFT={},BUSY=false,FALLO=null,ULT=0;
 var ADM={piso:"g:todo",gen:null,dat:null,grp:null,carga:false,fallo:0};
 var EQ={dat:null,carga:false,ts:0,fallo:0};
 var CO={dat:null,carga:false,ts:0,fallo:0};
+var ED={dat:null,carga:false,ts:0,fallo:0};
 var PR={dat:null,carga:false,ts:0,fallo:0,enl:{},arch:{},conf:{}};
 var CH={dat:null,carga:false,ts:0,fallo:0};
 var GA={dat:null,carga:false,ts:0,fallo:0,ini:false};
@@ -285,12 +286,35 @@ function vHoy(){
 
 function vDias(){
   var ds=D.dias||[];
-  return card("Próximos 14 días",ds.map(function(d){
+  return vEquipoDias()+card("Próximos 14 días",ds.map(function(d){
     var x=dt(d.fecha),sin=!d.entradas&&!d.salidas;
     var s='<div class="dia'+(d.rojo?" r":"")+'"><div class="dd"><span>'+DS[x.getDay()]+"</span><b>"+x.getDate()+'</b></div><div><div>'+(sin?'<span class="m">Sin movimiento</span>':"<b>"+d.entradas+"</b> entran · <b>"+d.salidas+"</b> salen")+(d.festivo?' <span class="tag sky">'+esc(d.festivo)+"</span>":"")+'</div><div class="m">'+
       (d.rojo?'<span style="color:var(--rose)">'+esc(motivo(d))+"</span>":d.personas?pl(d.personas,"persona","personas")+(d.acaba?" · acaban ≈"+esc(d.acaba):""):"")+"</div></div></div>";
     return d.reparto?det("dia"+d.fecha,s,'<div class="m">'+esc(nombres(d.reparto)).split(" · ").join("<br>")+"</div>"):'<div class="row" style="justify-content:flex-start">'+s+"</div>"}).join(""))+
     '<div class="m" style="padding:0 4px">En rojo: falta gente, se acaba tarde o hay una decisión tuya ese día.</div>'}
+
+/* Quién trabaja cada día (Limpieza sale de las tareas, Mantenimiento de los días de José, Recepción de quien activa y de lo que apuntes) y añadir pisos o tareas */
+var TIPOS_T=[["salida","🧹 Limpieza (sale cliente)"],["salida-entrada","🧹 Sale y entra el mismo día"],["activar","🛎️ Activar (encender)"],["apagar","🌙 Apagar"],["obra","🔧 Otra tarea"]];
+var AREAS=[["limpieza","🧹 Limpieza"],["mantenimiento","🔧 Mantenimiento"],["recepcion","🛎️ Recepción"]];
+async function cargaEd(){ED.carga=true;try{ED.dat=await rpc("chio_equipo_dias",{p_desde:null,p_dias:21});ED.ts=Date.now();ED.fallo=0}catch(e){ED.fallo=Date.now()}ED.carga=false;if(TAB==="dias"&&!escribiendo())pinta()}
+function vEquipoDias(){
+  var E=ED.dat;if(!E){if(puede(ED))cargaEd();return card("📅 Quién trabaja",vac(ED.fallo?"No se ha podido cargar. Toca ↻.":"Cargando…"))}
+  if(Date.now()-ED.ts>120000&&puede(ED))cargaEd();
+  var ps=E.personas||[],pisos=E.pisos||[];
+  function lista(a){return a&&a.length?esc(a.join(", ")):'<span class="m">nadie</span>'}
+  return card("📅 Quién trabaja · 3 semanas",(E.dias||[]).map(function(d){
+    var x=dt(d.fecha),k="ed"+d.fecha,np=(d.pisos||[]).length,sinRec=!(d.rec||[]).length;
+    var s='<div class="dia"><div class="dd"><span>'+DS[x.getDay()]+"</span><b>"+x.getDate()+'</b></div><div style="min-width:0"><div>🧹 '+lista(d.limpieza)+'</div><div>🔧 '+lista(d.mant)+'</div><div'+(sinRec&&np?' style="color:var(--rose)"':"")+'>🛎️ '+lista(d.rec)+'</div><div class="m">'+(np?pl(np,"piso","pisos"):"Sin pisos")+"</div></div></div>";
+    var b=(d.pisos||[]).length?'<div class="m" style="margin-bottom:6px">'+d.pisos.map(function(p){return (p.hecho?"✅ ":"")+esc(p.piso)+" ("+esc(p.tipo==="salida-entrada"?"sale y entra":p.tipo)+")"}).join(" · ")+"</div>":"";
+    if((d.apuntados||[]).length)b+='<div style="margin-bottom:6px"><b>Apuntados por ti</b>'+d.apuntados.map(function(a){return '<div class="row"><span>'+esc(a.nombre)+' <span class="m">'+esc((AREAS.filter(function(z){return z[0]===a.area})[0]||["",a.area])[1])+'</span></span><button class="btn s" data-edq="'+esc(d.fecha)+'" data-per="'+esc(a.persona)+'" data-ar="'+esc(a.area)+'">Quitar</button></div>'}).join("")+"</div>";
+    b+='<b>➕ Apuntar a alguien este día</b><div class="f2"><select class="fi" data-d="'+k+'p"><option value="">Persona…</option>'+ps.map(function(p){return '<option value="'+esc(p.id)+'"'+(dv(k+"p")===p.id?" selected":"")+">"+esc(p.nombre)+"</option>"}).join("")+'</select><select class="fi" data-d="'+k+'a">'+AREAS.map(function(z){return '<option value="'+z[0]+'"'+(dv(k+"a")===z[0]?" selected":"")+">"+z[1]+"</option>"}).join("")+'</select><button class="btn" data-edp="'+esc(d.fecha)+'">Apuntar</button></div>';
+    if(d.fecha>=D.fecha)b+='<div style="margin-top:10px"><b>➕ Añadir un piso o una tarea</b></div><div class="f2"><select class="fi" data-d="'+k+'f"><option value="">Piso…</option>'+pisos.map(function(p){return '<option value="'+esc(p)+'"'+(dv(k+"f")===p?" selected":"")+">"+esc(p)+"</option>"}).join("")+'</select><select class="fi" data-d="'+k+'t">'+TIPOS_T.map(function(z){return '<option value="'+z[0]+'"'+(dv(k+"t")===z[0]?" selected":"")+">"+z[1]+"</option>"}).join("")+'</select></div><div class="f2"><input class="fi" data-d="'+k+'n" placeholder="Nota (ej.: llevar 5 toallas)" value="'+esc(dv(k+"n"))+'"><button class="btn" data-edt="'+esc(d.fecha)+'">Añadir</button></div><div class="m">Se reparte sola a la pareja con menos trabajo y Recepción recibe el aviso.</div>';
+    return det(k,s,b)}).join("")+'<div class="m" style="padding:4px 2px">🧹 Limpieza sale de los pisos repartidos · 🔧 José los días que le tocan · 🛎️ Recepción: quien activa ese día y a quien apuntes tú. En rojo: hay pisos y nadie de Recepción apuntado.</div>')}
+async function edHacer(fn,p,okTxt,btn){
+  if(BUSY)return false;BUSY=true;ocupa(btn);var ok=false;
+  try{var r=await rpc(fn,p);ok=!!(r&&r.ok);if(ok&&okTxt)toast(okTxt)}
+  catch(e){var c=String((e&&(e.codigo||e.message))||"");toast(e.codigo==="sin_conexion"?"Sin conexión: no se ha guardado":c.indexOf("ya_hay_tarea")>=0?"Ese piso ya tiene una tarea ese día":c.indexOf("fecha_pasada")>=0?"Ese día ya ha pasado":"No se ha podido guardar")}
+  BUSY=false;libre(btn);if(ok){await cargaEd();pinta()}return ok}
 
 function vRec(){
   var r=D.recepcion,h="",pl0=(D.entradas||[]).filter(function(e){return !e.llegado});
@@ -806,7 +830,10 @@ document.addEventListener("click",async function(e){
     return}
   if(ds.ir){ir(ds.ir);return}
   if(ds.t){ir(ds.t);return}
-  if(b.id==="rf"){b.textContent="↻ …";ADM.fallo=EQ.fallo=CH.fallo=GA.fallo=RE.fallo=CAL.fallo=CO.fallo=PR.fallo=0;await carga();if(TAB==="compra")cargaCo();if(TAB==="prop")cargaPr();if(TAB==="adm"){await cargaAdm("");if(ADM.piso==="r:")cargaRe(RE.pide);else cargaAdm(ADM.piso)}if(TAB==="eq")cargaEq();if(TAB==="gas")cargaGa();if(TAB==="rec")cargaCal(CAL.desde);return}
+  if(b.id==="rf"){b.textContent="↻ …";ED.fallo=0;if(TAB==="dias")cargaEd();ADM.fallo=EQ.fallo=CH.fallo=GA.fallo=RE.fallo=CAL.fallo=CO.fallo=PR.fallo=0;await carga();if(TAB==="compra")cargaCo();if(TAB==="prop")cargaPr();if(TAB==="adm"){await cargaAdm("");if(ADM.piso==="r:")cargaRe(RE.pide);else cargaAdm(ADM.piso)}if(TAB==="eq")cargaEq();if(TAB==="gas")cargaGa();if(TAB==="rec")cargaCal(CAL.desde);return}
+  if(ds.edp){var kp="ed"+ds.edp,pe=dv(kp+"p");if(!pe){toast("Elige la persona");return}if(await edHacer("chio_turno",{p_fecha:ds.edp,p_persona:pe,p_area:dv(kp+"a")||"limpieza"},"Apuntado",b)){delete DRAFT[kp+"p"]}return}
+  if(ds.edq){await edHacer("chio_turno",{p_fecha:ds.edq,p_persona:ds.per,p_area:ds.ar,p_quitar:true},"Quitado",b);return}
+  if(ds.edt){var kt="ed"+ds.edt,pf=dv(kt+"f");if(!pf){toast("Elige el piso");return}if(await edHacer("chio_tarea_nueva",{p_fecha:ds.edt,p_piso:pf,p_tipo:dv(kt+"t")||"salida",p_nota:dv(kt+"n").trim()||null},"Añadido: ya está en Limpieza y Recepción",b)){delete DRAFT[kt+"f"];delete DRAFT[kt+"n"];await carga()}return}
   if(ds.pe){if(ds.c2&&!seguro(b))return;var k="pe"+ds.pe,tx=String(dv(k)).trim();if(ds.ac==="resp"){if(ds.op)tx=ds.op+(tx?" · "+tx:"");else if(!tx){toast("Escribe tu respuesta");return}}if(await hacer("pendiente",{id:+ds.pe,accion:ds.ac,texto:tx},"Guardado",b))delete DRAFT[k];return}
   if(ds.co){coHacer("comprado",{id:+ds.co,si:true},"Comprado",b);return}
   if(ds.cu){coHacer("comprado",{id:+ds.cu,si:false},"Vuelve a la lista",b);return}

@@ -64,7 +64,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .nb{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px;border:none;background:none;color:var(--mt);font-size:10px;font-weight:500}.nb.act{color:var(--ac)}.nb .ni{font-size:18px}
 .tab{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;align-items:start}.grid .apt{margin-bottom:0;min-width:0}
-#shiftEl,#pendEl,#camEl,.stats,#tMat,#tHrs,#tMsg,#tSem{max-width:640px;margin-left:auto;margin-right:auto}
+#shiftEl,#pendEl,#faltEl,#camEl,.stats,#tMat,#tHrs,#tMsg,#tSem{max-width:640px;margin-left:auto;margin-right:auto}
 @media(min-width:700px){body{font-size:15px}.bnav{border:1px solid var(--bd);border-bottom:none;border-radius:var(--r) var(--r) 0 0}.nb{font-size:12px}.nb .ni{font-size:20px}}
 .fc{background:var(--card);border-radius:var(--r);padding:14px;box-shadow:var(--sh);margin:12px 0}.fc h3{font-size:15px;margin-bottom:10px}
 .fi{width:100%;padding:10px;border:1.5px solid var(--bd);border-radius:var(--rs);font-family:var(--fb);font-size:14px;background:var(--bg);color:var(--fg);margin-bottom:8px}
@@ -184,7 +184,7 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 <div id="app" hidden>
   <div class="bar"><div><h2 id="uName"></h2><div class="dt" id="uDate"></div><div id="uComp" style="font-size:15px;margin-top:4px"></div></div><span class="st" id="sync">Al día</span></div>
   <div class="tab" id="tHoy"><details class="guia" id="guiaEl"><summary>❓ Ayuda</summary><ol><li>Pulsa <b>Comenzar jornada</b> (si se te olvida, empieza sola al pulsar <b>Empiezo</b> en tu primer piso).</li><li>Lo que <b>brilla en rosa</b> es lo siguiente que tienes que pulsar.</li><li>Haz el piso de <b>👉 EMPIEZA AQUÍ</b>: <b>Empiezo</b> al entrar, <b>Terminado</b> al salir.</li><li>La app te pone sola el siguiente.</li><li>Si algo está roto: <b>Avisar de algo</b>.</li></ol><p class="loc">🔒 Enlace solo tuyo.</p></details>
-<div id="manBan"></div><div id="iniEl"></div><div id="shiftEl"></div><div id="refEl"></div><div id="pendEl"></div><div id="camEl"></div><div id="keyEl"></div><div id="resEl"></div><div id="aptEl"></div></div>
+<div id="manBan"></div><div id="iniEl"></div><div id="shiftEl"></div><div id="refEl"></div><div id="pendEl"></div><div id="faltEl"></div><div id="camEl"></div><div id="keyEl"></div><div id="resEl"></div><div id="aptEl"></div></div>
   <div class="tab" id="tSem" hidden><div id="agEl"><p class="empty">Cargando tu agenda…</p></div></div>
   <div class="tab" id="tMat" hidden>
     <div id="trasEl"></div>
@@ -213,7 +213,7 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-12-sin-arreglar";
+var APPV="2026-12-15-falta";
 var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null,ULT=0,VNUEVA="",ULT_TOQUE=0,LSEQ=0,AGT=0,T0=Date.now(),REFR=false;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra']};
@@ -259,7 +259,7 @@ async function load(silent,auto){
     var s='';try{s=JSON.stringify(D,function(k,v){return k==='ahora'?undefined:v})}catch(e3){}
     var igual=!!(auto&&s&&s===LDAT&&Date.now()-LREN<55000);
     if(!igual){LDAT=s;LREN=Date.now();render()}
-    vuelveSitio();cargaRef(igual);cargaMan(igual);cargaRepo();cargaTras();
+    vuelveSitio();cargaRef(igual);cargaFaltas(igual);cargaMan(igual);cargaRepo();cargaTras();
     if(AG&&Date.now()-AGT>300000)loadAg().then(function(){try{renderMsg()}catch(e2){}})}
   catch(e){
     if(n!==LSEQ)return;
@@ -275,6 +275,19 @@ async function act(fn,args,okMsg){
 }
 
 // Refuerzo y hora de empezar: va aparte de mi_dia para que, si falla, la app siga igual que siempre.
+// Falta por llevar (ropa y cosas que no se pudieron dejar): lista de todos, hasta que alguien la tacha. Va aparte de mi_dia.
+var FL=[],LFL='';
+var FALTA_OBJ=['Toallas grandes','Toallas pequeñas','Alfombrín de baño','Sábanas','Funda nórdica','Nórdico','Fundas de almohada','Trapo de cocina','Papel higiénico','Cafetera'];
+async function cargaFaltas(igual){try{var x=await rpc('faltas_lista');if(Array.isArray(x))FL=x}catch(e){return}var s2=JSON.stringify(FL);if(igual&&s2===LFL)return;var pri=LFL!==s2;LFL=s2;renderFaltas();if(pri&&window.D&&D.tareas&&!MOD)try{render()}catch(e){}}
+function faltaTxt(x){return x.cantidad+' '+x.objeto}
+function renderFaltas(){var el=$('faltEl');if(!el)return;var ab=FL.filter(function(x){return!x.hecho}),he=FL.filter(function(x){return x.hecho});
+  el.innerHTML=FL.length?'<div class="pend" style="border-color:#7c3aed;background:#f5f3ff"><h4 style="color:#6d28d9">👕 FALTA POR LLEVAR'+(ab.length?' ('+ab.length+')':' · todo llevado')+'</h4><p style="font-size:12px;margin-bottom:4px">Si llega la lavandería o lo tienes, llévalo al piso y táchalo aquí.</p>'+
+    FL.map(function(x){return'<label class="chk"'+(x.hecho?' style="opacity:.55;text-decoration:line-through"':'')+'><input type="checkbox" data-flt="'+x.id+'"'+(x.hecho?' checked':'')+'> <span><b>'+esc(x.apartamento)+'</b>: '+esc(faltaTxt(x))+(x.de_hoy?'':' <span style="color:var(--dn);font-size:12px">· desde el '+esc(String(x.dia).slice(8,10)+'/'+String(x.dia).slice(5,7))+'</span>')+(x.hecho&&x.hecho_por?' <span style="font-size:12px">· '+esc(x.hecho_por)+'</span>':'')+'</span></label>'}).join('')+'</div>':''}
+function faltaHtml(){return'<div id="fLst">'+FALTA_OBJ.map(function(o,i){return'<div class="chk" style="justify-content:space-between"><span>'+esc(o)+'</span><span class="cant" style="margin:0"><button type="button" class="cbt" data-act="fcnt" data-d="-1" data-c="fq'+i+'" aria-label="Uno menos">−</button><b id="fq'+i+'" data-n="0" data-o="'+esc(o)+'">0</b><button type="button" class="cbt" data-act="fcnt" data-d="1" data-c="fq'+i+'" aria-label="Uno más">+</button></span></div>'}).join('')+
+  '<div class="chk" style="justify-content:space-between;gap:6px"><input class="fi" id="fOtro" placeholder="Otra cosa (escríbela)" style="margin:0;flex:1"><span class="cant" style="margin:0"><button type="button" class="cbt" data-act="fcnt" data-d="-1" data-c="fqx" aria-label="Uno menos">−</button><b id="fqx" data-n="0">0</b><button type="button" class="cbt" data-act="fcnt" data-d="1" data-c="fqx" aria-label="Uno más">+</button></span></div></div>'}
+function leerFaltas(){var r=[];[].forEach.call(document.querySelectorAll('#fLst b[data-o]'),function(b){var n=+b.dataset.n||0;if(n>0)r.push({objeto:b.dataset.o,cantidad:n})});var ot=($('fOtro')&&$('fOtro').value.trim())||'',nx=+(($('fqx')||{}).dataset||{}).n||0;if(ot)r.push({objeto:ot,cantidad:Math.max(1,nx)});return r}
+var FIN_REP=null;
+function updFin(){var fo=$('finOk'),sf=$('sofaCk');if(fo)fo.disabled=!FIN_REP||(sf&&!sf.checked)}
 async function cargaRef(igual){try{R=await rpc('mi_refuerzo')}catch(e){}var s='';try{s=JSON.stringify(R)}catch(e2){}if(igual&&s&&s===LREF)return;LREF=s;renderRef();try{renderMsg()}catch(e){}}
 function minHasta(x){var n=new Date(now()).toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit',hour12:false}).split(':'),p=String(x).split(':');return(+p[0]*60+ +p[1])-(+n[0]*60+ +n[1])}
 function iniTxt(i){return i.ya_libre?esc(String(i.piso).toUpperCase())+' ya está libre':'El primer piso ('+esc(String(i.piso).toUpperCase())+') queda libre a las '+esc(i.libre)}
@@ -592,6 +605,7 @@ function card(t,bloq){
   h+='<div class="loc">📍 '+esc(t.edificio||'')+' · Planta '+esc(t.planta||'')+' · Puerta '+esc(t.puerta||'')+(t.hora_salida?' · 🕐 Sale '+esc(t.hora_salida):'')+(t.hora_entrada?' · 🕔 Entra '+esc(t.hora_entrada):'')+'</div>';
   h+='<div class="loc" style="font-weight:800;color:var(--t-az);font-size:16px">'+esc(conTxt(t.con))+'</div>';
   cambiosDe(t.apartamento).forEach(function(c){h+='<div class="cambio">🚨 CAMBIO DE ÚLTIMA HORA ('+hm(c.ts)+')<br>'+esc(c.texto)+'</div>'});
+  FL.filter(function(x){return!x.hecho&&x.apartamento===t.apartamento}).forEach(function(x){h+='<div class="cambio" style="background:#f5f3ff;border-color:#7c3aed;color:#5b21b6">👕 Falta por llevar: '+esc(faltaTxt(x))+'</div>'});
   if(t.tipo==='salida-entrada')h+='<div class="pwr" style="background:#b91c1c">🔴 HOY ENTRA OTRO CLIENTE<br><span style="font-size:14px">Tiene que estar listo antes de las '+esc(t.hora_entrada||'17:00')+'</span></div>';
   if(t.tipo==='apagar')h+='<div class="pwr off">🔴 No limpiar — solo apagar (bajar el cuadro de luz)</div>';
   else if(t.energia==='off')h+='<div class="pwr off">🔴 Apagado — bajar el cuadro de luz</div>';
@@ -617,7 +631,7 @@ function card(t,bloq){
   /* Piso sucio al ir a activar (Chio 11/12): aviso a la pareja con menos trabajo y a Claude */
   if(t.tipo==='activar'&&!done&&!t.inicio&&!bloq&&!t.solo_camas)h+='<button class="btn" style="background:#b91c1c;width:100%;margin-top:8px;padding:11px;font-size:15px" data-act="sucio" data-id="'+t.id+'" data-apt="'+esc(t.apartamento)+'">🧽 No está limpio · avisar</button>';
   h+='<button class="btn" style="background:#92400e;width:100%;margin-top:8px;padding:11px;font-size:15px" data-act="llave" data-apt="'+esc(t.apartamento)+'">🔑 No está la llave</button>';
-  h+='<details class="mas" data-k="mas'+t.id+'"><summary>🔧 Avisar de algo (roto, falta algo, daños…)</summary><div class="tr"><button class="btn binc" data-act="inc" data-apt="'+esc(t.apartamento)+'">🔧 Algo roto</button><button class="btn brep" data-act="rep" data-apt="'+esc(t.apartamento)+'">✅ Repongo</button><button class="btn bmsg" data-act="msg" data-apt="'+esc(t.apartamento)+'">💬</button></div><div class="tr"><button class="btn bdan" data-act="dano" data-apt="'+esc(t.apartamento)+'">⚠️ Daños del cliente</button></div></details></div>';
+  h+='<details class="mas" data-k="mas'+t.id+'"><summary>🔧 Avisar de algo (roto, falta algo, daños, objeto olvidado…)</summary><div class="tr"><button class="btn binc" data-act="inc" data-apt="'+esc(t.apartamento)+'">🔧 Algo roto</button><button class="btn brep" data-act="rep" data-apt="'+esc(t.apartamento)+'">✅ Repongo</button><button class="btn bmsg" data-act="msg" data-apt="'+esc(t.apartamento)+'">💬</button></div><div class="tr"><button class="btn bdan" data-act="dano" data-apt="'+esc(t.apartamento)+'">⚠️ Daños del cliente</button></div><div class="tr"><button class="btn" style="background:#ede9fe;color:#5b21b6" data-act="falta" data-apt="'+esc(t.apartamento)+'">👕 Falta algo</button><button class="btn" style="background:#e0f2fe;color:#075985" data-act="olv" data-apt="'+esc(t.apartamento)+'">🧳 Objeto olvidado</button></div></details></div>';
   return h;
 }
 setInterval(function(){
@@ -783,10 +797,13 @@ document.addEventListener('focusin',function(e){var x=e.target;if(!x||!/^(TEXTAR
 function tareaDe(id){return D.tareas.filter(function(t){return t.id===+id})[0]}
 function finishFlow(id){
   var t=tareaDe(id),falta=t.peticiones.filter(function(r){return t.peticiones_hechas.indexOf(r)<0}),sofa=t.sofa_cama>0&&!t.sofa_ok;
-  if(!falta.length&&!sofa){doFinish(id);return}
-  modal((falta.length?'<h3 style="color:var(--dn)">⚠️ '+esc(t.apartamento)+': peticiones sin hacer</h3><p style="font-size:13px;color:var(--mt);margin-bottom:8px">El cliente ha pedido esto. Marca lo que ya está puesto:</p>'+falta.map(function(r,i){return'<label class="chk"><input type="checkbox" id="fa'+i+'" data-falta="'+esc(r)+'"> '+esc(r)+'</label>'}).join(''):'<h3 style="color:var(--t-mo)">🛋️ '+esc(t.apartamento)+'</h3>')
+  var rq=['salida','salida-entrada','entrada'].indexOf(t.tipo)>=0&&!t.solo_camas;
+  if(!falta.length&&!sofa&&!rq){doFinish(id);return}
+  FIN_REP=rq?null:'si';
+  modal((falta.length?'<h3 style="color:var(--dn)">⚠️ '+esc(t.apartamento)+': peticiones sin hacer</h3><p style="font-size:13px;color:var(--mt);margin-bottom:8px">El cliente ha pedido esto. Marca lo que ya está puesto:</p>'+falta.map(function(r,i){return'<label class="chk"><input type="checkbox" id="fa'+i+'" data-falta="'+esc(r)+'"> '+esc(r)+'</label>'}).join(''):'<h3>'+(sofa?'🛋️ ':'✅ ')+esc(t.apartamento)+'</h3>')
     +(sofa?'<p style="font-size:14px;font-weight:700;margin:12px 0 4px">Este piso tiene sofá cama. Su ropa se deja siempre preparada:</p><label class="chk" style="font-size:16px;font-weight:700"><input type="checkbox" id="sofaCk" data-sofa> 🛋️ Ropa del sofá cama dejada</label><p style="font-size:12px;color:var(--mt);margin-top:6px">Sin marcarlo no se puede terminar el piso.</p>':'')
-    +'<button class="bsub" id="finOk" data-act="finreq" data-id="'+id+'"'+(sofa?' disabled':'')+' style="margin-top:14px;background:var(--ok)">Guardar y terminar</button><button class="blink" data-act="close">Volver</button>');
+    +(rq?'<p style="font-size:15px;font-weight:800;margin:14px 0 6px">📦 ¿Está todo repuesto?</p><p style="font-size:12px;color:var(--mt);margin-bottom:6px">Toallas, sábanas, nórdico, trapos, cafetera… todo en su sitio.</p><div class="tr"><button type="button" class="btn" id="repSi" data-act="repsi" style="background:#dcfce7;color:#166534">✅ Sí, todo puesto</button><button type="button" class="btn" id="repNo" data-act="repno" style="background:#fef3c7;color:#92400e">⚠️ Falta algo</button></div><div id="fBox" hidden><p style="font-size:13px;margin:8px 0 2px">Pon cuántos faltan. Lo verá quien trabaje (hoy o mañana) para llevarlo:</p>'+faltaHtml()+'</div>':'')
+    +'<button class="bsub" id="finOk" data-act="finreq" data-id="'+id+'"'+(rq||sofa?' disabled':'')+' style="margin-top:14px;background:var(--ok)">Guardar y terminar</button><button class="blink" data-act="close">Volver</button>');
 }
 async function doFinish(id,sofa){var t=tareaDe(id),m=t.inicio?mins(t.inicio):0;var ok=await act('tarea',{p_id:+id,p_accion:sofa?'terminar_sofa':'terminar'});if(ok)toast(m>t.minutos*1.3?'Habéis tardado más de lo normal. ¿Ha pasado algo? Cuéntaselo a Recepción 💬':OKS[Math.floor(Math.random()*OKS.length)])}
 function endShiftFlow(){
@@ -808,7 +825,8 @@ function endShiftFlow(){
 document.addEventListener('change',function(e){
   var t=e.target;
   if(t.dataset.req){act('peticion',{p_id:+t.dataset.req,p_nombre:t.dataset.n,p_hecha:t.checked},t.checked?'✅ '+t.dataset.n+' confirmado':'')}
-  if(t.hasAttribute('data-sofa')){var fo=$('finOk');if(fo)fo.disabled=!t.checked}
+  if(t.hasAttribute('data-sofa'))updFin();
+  if(t.dataset.flt){var fx=FL.filter(function(x){return x.id===+t.dataset.flt})[0];rpc('falta_hecha',{p_id:+t.dataset.flt,p_hecho:t.checked}).then(function(){if(fx){fx.hecho=t.checked;fx.hecho_por=t.checked?((D.yo&&D.yo.nombre)||''):null}toast(t.checked?'✅ Llevado: '+(fx?fx.apartamento:''):'Vuelve a la lista');cargaFaltas()}).catch(function(er){t.checked=!t.checked;toast(er.codigo==='sin_conexion'?'No se ha guardado: no hay conexión':'No se ha podido guardar')})}
   if(t.hasAttribute('data-llave')){var co=$('camOk');if(co)co.disabled=!t.checked}
   if(t.hasAttribute('data-ck')){var all=[].slice.call(document.querySelectorAll('[data-ck]')).every(function(b){return b.checked});$('ckOk').disabled=!all}
 });
@@ -913,7 +931,20 @@ document.addEventListener('click',async function(e){
   else if(a==='llevadook'){var ln=filesDe('lNuevo')[0];closeModal();if(ln){try{await rpc('reposicion_foto',{p_id:+id,p_tipo:'nuevo',p_datos:await reducir(ln)})}catch(er){toast('La foto no se ha podido subir')}}act('reposicion_llevada',{p_id:+id},'✅ Repuesto')}
   else if(a==='nohay'){var nh=(D.llevar||[]).filter(function(x){return x.id==id})[0]||{};modal('<h3>❌ No hay</h3><p style="font-size:14px;margin-bottom:10px;text-align:center"><b>'+esc(nh.objeto||'')+'</b> para <b>'+esc(nh.apartamento||'')+'</b> entra en la lista de la compra. Cuando se compre, te avisamos para llevarlo.</p><button class="bsub" data-act="nohayok" data-id="'+id+'" style="background:#b91c1c">🛒 Apuntar en la lista de la compra</button><button class="blink" data-act="close">Cancelar</button>')}
   else if(a==='nohayok'){closeModal();act('reposicion_no_hay',{p_id:+id},'🛒 Apuntado en la lista de la compra')}
-  else if(a==='finreq'){var boxes=[].slice.call(document.querySelectorAll('[data-falta]')),sf=$('sofaCk');if(sf&&!sf.checked){toast('Marca la ropa del sofá cama para poder terminar');return}closeModal();for(var i=0;i<boxes.length;i++){if(boxes[i].checked)await act('peticion',{p_id:+id,p_nombre:boxes[i].dataset.falta,p_hecha:true})}
+  else if(a==='repsi'||a==='repno'){FIN_REP=a==='repsi'?'si':'no';$('fBox').hidden=FIN_REP==='si';$('repSi').style.outline=FIN_REP==='si'?'3px solid #166534':'';$('repNo').style.outline=FIN_REP==='no'?'3px solid #92400e':'';updFin()}
+  else if(a==='fcnt'){var fe=$(t.dataset.c);if(fe){var fn2=Math.min(50,Math.max(0,(+fe.dataset.n||0)+(+t.dataset.d)));fe.dataset.n=fn2;fe.textContent=fn2}}
+  else if(a==='falta')modal('<h3>👕 Falta en '+esc(apt)+'</h3><p style="font-size:13px;color:var(--mt);margin-bottom:6px">Pon cuántos faltan. Sale en la lista «Falta por llevar» de todo el equipo hasta que alguien lo lleve y lo tache.</p>'+faltaHtml()+'<button class="bsub" data-act="faltaok" data-apt="'+esc(apt)+'">Apuntar</button><button class="blink" data-act="close">Cancelar</button>');
+  else if(a==='faltaok'){var its=leerFaltas();if(!its.length){toast('Pon cuántos faltan');return}if(await actM('falta_apuntar',{p_apartamento:apt,p_items:its},'👕 Apuntado: lo verá quien trabaje')){closeModal();cargaFaltas()}}
+  else if(a==='olv')modal('<h3>🧳 Objeto olvidado · '+esc(apt)+'</h3><p style="font-size:13px;color:var(--mt);margin-bottom:6px">Haz una foto. Recepción avisa al cliente y se la manda. Guarda el objeto en recepción / almacén.</p><label class="lb" for="oDesc">¿Qué es y dónde estaba?</label><textarea class="fi" id="oDesc" rows="2" placeholder="Ejemplo: cargador blanco en la mesilla"></textarea>'+fotoInput('oFot','📷 Foto del objeto',false)+'<button class="bsub" data-act="olvok" data-apt="'+esc(apt)+'" style="background:#075985">Enviar a Recepción</button><button class="blink" data-act="close">Cancelar</button>');
+  else if(a==='olvok'){var od=$('oDesc').value.trim(),of=filesDe('oFot')[0];if(!od){toast('Escribe qué es');return}if(!of&&!t.dataset.sin){t.dataset.sin='1';toast('Falta la foto. Si no puedes hacerla, pulsa otra vez para enviar sin foto');return}
+    if(BUSY){toast(ESPERA);return}guardaModal();BUSY=true;$('sync').textContent='Guardando…';
+    try{await rpc('olvidado_nuevo',{p_apartamento:apt,p_descripcion:od,p_foto:of?await reducir(of):null});BUSY=false;MODG=null;toast('🧳 Enviado: Recepción avisará al cliente');await load(true)}
+    catch(er){BUSY=false;$('sync').textContent='Sin guardar';toast(er.codigo==='sin_conexion'?'No se ha enviado: no hay conexión. Vuelve a intentarlo.':'No se ha podido enviar. Avisa a Recepción.');vuelveModal()}}
+  else if(a==='finreq'){var boxes=[].slice.call(document.querySelectorAll('[data-falta]')),sf=$('sofaCk');if(sf&&!sf.checked){toast('Marca la ropa del sofá cama para poder terminar');return}
+    if(!FIN_REP){toast('¿Está todo repuesto? Elige una opción');return}
+    var fits=FIN_REP==='no'?leerFaltas():[];if(FIN_REP==='no'&&!fits.length){toast('Pon cuántos faltan (o pulsa «Sí, todo puesto»)');return}
+    if(fits.length){if(BUSY){toast(ESPERA);return}BUSY=true;try{await rpc('falta_apuntar',{p_apartamento:tareaDe(id).apartamento,p_items:fits})}catch(er){BUSY=false;toast(er.codigo==='sin_conexion'?'No se ha guardado: no hay conexión. Vuelve a pulsar.':'No se ha podido guardar. Avisa a Recepción.');return}BUSY=false;cargaFaltas()}
+    closeModal();for(var i=0;i<boxes.length;i++){if(boxes[i].checked)await act('peticion',{p_id:+id,p_nombre:boxes[i].dataset.falta,p_hecha:true})}
     if(boxes.some(function(b){return!b.checked}))await act('mensaje',{p_apartamento:tareaDe(id).apartamento,p_texto:'Terminado SIN poner: '+boxes.filter(function(b){return!b.checked}).map(function(b){return b.dataset.falta}).join(', ')});
     doFinish(id,!!sf)}
   else if(a==='addmat'){var v=$('matI').value.trim(),ty=$('matT').value,ap=$('matA').value;if(!v){toast('Escribe qué es');return}
