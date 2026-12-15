@@ -40,6 +40,10 @@ nav button{flex:0 0 auto;border:0;background:#fff;color:var(--mut);border-radius
 nav button span{font-size:16px;line-height:1}
 nav button.on{background:var(--verdeo);color:#fff}
 nav button i{position:absolute;top:2px;right:3px;width:10px;height:10px;border-radius:50%;background:#e0565b;box-shadow:0 0 0 2px #fff}
+.cue{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.cue button{border:0;border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.16);color:#fff;font-size:13px;cursor:pointer;min-height:34px}
+.cue button.on{background:#fff;color:var(--verdeo);font-weight:600}
+.cue:empty{display:none}
 .pisos{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 2px}
 .pisos button{border:0;border-radius:999px;padding:7px 14px;background:#fff;color:var(--mut);cursor:pointer;box-shadow:var(--som);min-height:36px}
 .pisos button.on{background:var(--verdec);color:var(--verdeo);font-weight:600}
@@ -187,7 +191,7 @@ footer button{border:0;background:none;color:var(--mut);text-decoration:underlin
 </head>
 <body>
 <div class="wrap">
-<header><div><div class="ojo">Loto · Sierra Nevada</div><h1 id="hola">Mi apartamento</h1><div class="sub" id="sub"></div></div><div class="hbt"><button class="inst" id="inst" type="button" hidden>📲 Instalar</button><button class="rf" id="rf" type="button" hidden>↻ Actualizar</button></div></header>
+<header><div><div class="ojo">Loto · Sierra Nevada</div><h1 id="hola">Mi apartamento</h1><div class="sub" id="sub"></div><div class="cue" id="cue"></div></div><div class="hbt"><button class="inst" id="inst" type="button" hidden>📲 Instalar</button><button class="rf" id="rf" type="button" hidden>↻ Actualizar</button></div></header>
 <nav id="nav"></nav>
 <div class="pisos" id="pisos"></div>
 <main id="main"><div class="centro">Cargando…</div></main>
@@ -202,7 +206,7 @@ footer button{border:0;background:none;color:var(--mut);text-decoration:underlin
 <script>
 /* App del propietario (v4, 10/12/2026). Cada móvil tiene su clave propia (localStorage «prop_k»); se entra con el enlace que envía Loto.
    De los huéspedes de Booking/Airbnb solo se ven fechas, canal, personas y dinero; nunca su nombre. */
-var APPV="2026-12-10-v6g";
+var APPV="2026-12-15-v7";
 var K=null,D=null,TAB="inicio",PISO=null,BUSY=false,ULT=0,FALLO=null;
 function est0(){return {dat:null,piso:null,ts:0,carga:false,fallo:0}}
 var AN=est0(),CA=est0(),DO=est0(),FA=est0(),AV=est0(),MP=est0();AN.anio=null;CA.desde=null;
@@ -235,6 +239,11 @@ function toast(t,ms){var x=$("toast");x.textContent=t;x.classList.add("on");clea
 function escribiendo(){var a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
 function lsG(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsS(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}}
+/* Varias cuentas en el mismo móvil (v7, 15/12): «prop_ks» guarda una llave por propietario; «prop_k» es la que se ve ahora */
+function ksG(){var a=[];try{a=JSON.parse(lsG("prop_ks")||"[]")}catch(e){}if(!Array.isArray(a))a=[];var k=lsG("prop_k");if(k&&a.indexOf(k)<0)a.unshift(k);return a.filter(function(x,i){return /^[A-Za-z0-9]{32,100}$/.test(x)&&a.indexOf(x)===i}).slice(0,10)}
+function ksS(a){lsS("prop_ks",a&&a.length?JSON.stringify(a):null)}
+function ksQuita(k){var a=ksG().filter(function(x){return x!==k});ksS(a);if(lsG("prop_k")===k)lsS("prop_k",a[0]||null);return a}
+var CU=[];
 function azar(){var a=new Uint8Array(24);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(b){return b.toString(16).padStart(2,"0")}).join("")}
 function descarga(blob,nombre){var u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},30000);window.__descargas=(window.__descargas||[]).concat(nombre)}
 function num(x){return n2(x).toFixed(2).replace(".",",")}
@@ -243,7 +252,7 @@ function slug(s){return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").re
 
 async function rpc(fn,args){
   /* prop_unirse(p_inv, p_secreto) no lleva p_k: si se manda, la base no encuentra la función y el enlace no entra */
-  var body=fn==="prop_unirse"?Object.assign({},args):Object.assign({p_k:K},args||{});
+  var body=fn==="prop_unirse"||fn==="prop_cual"?Object.assign({},args):Object.assign({p_k:K},args||{});
   if(window.PROP_RPC)return window.PROP_RPC(fn,body);
   var r;
   try{r=await fetch(window.LOTO.url+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"Content-Type":"application/json",apikey:window.LOTO.anon},body:JSON.stringify(body)})}
@@ -268,7 +277,7 @@ function pintaInst(){var no=!D||instalada();$("inst").hidden=no;$("inst2").hidde
 async function instalar(){
   if(instalada()){toast("Ya la tienes instalada en tu móvil ✓");return}
   if(BIP){var e=BIP;BIP=null;try{e.prompt();var r=await e.userChoice;if(r&&r.outcome==="accepted"){toast("¡Listo! Ya la tienes en tu móvil",4500);return}}catch(x){}}
-  if(esIOS()&&K){try{history.replaceState(null,"",location.pathname+location.search+"#k="+K)}catch(x){}}
+  if(esIOS()&&K){var ko=ksG().filter(function(x){return x!==K});try{history.replaceState(null,"",location.pathname+location.search+"#k="+K+(ko.length?"&ks="+ko.join("."):""))}catch(x){}}
   var t=pasosInst();
   HOJA.modo="inst";$("hoja").hidden=false;$("hoja").innerHTML='<div class="pan"><button class="x" id="hx" aria-label="Cerrar">✕</button><h2>📲 Instalar en el móvil</h2><div class="m" style="margin-bottom:6px">Así la tienes siempre a mano, como cualquier otra app. Son tres toques:</div>'+t+'<div class="acc"><button class="btn" id="hx2">Entendido</button></div></div>'}
 function pasosInst(){var an=/android/i.test(navigator.userAgent||""),t;
@@ -282,32 +291,55 @@ setInterval(async function(){if(window.PROP_RPC||document.hidden||BUSY||escribie
     if(m&&m[1]!==APPV&&!Object.keys(DRAFT).some(function(k){return DRAFT[k]}))location.replace(location.pathname+location.search)}catch(e){}},600000);
 
 /* ── Entrar ── */
-function pantalla(t,txt){$("inst").hidden=true;$("inst2").hidden=true;$("nav").innerHTML="";$("pisos").innerHTML="";$("rf").hidden=true;$("pie").hidden=true;$("fab").hidden=true;$("main").innerHTML='<div class="centro"><b>'+t+"</b>"+txt+"</div>"}
+function pantalla(t,txt){$("cue").innerHTML="";$("inst").hidden=true;$("inst2").hidden=true;$("nav").innerHTML="";$("pisos").innerHTML="";$("rf").hidden=true;$("pie").hidden=true;$("fab").hidden=true;$("main").innerHTML='<div class="centro"><b>'+t+"</b>"+txt+"</div>"}
 async function arranca(){
-  var mk=/[#&]k=([a-f0-9]{48})(?:&|$)/.exec(location.hash||"");
-  if(mk){if(!lsG("prop_k"))lsS("prop_k",mk[1]);if(!/[#&]i=/.test(location.hash)){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}}
+  var mk=/[#&]k=([a-f0-9]{48})(?:&|$)/.exec(location.hash||""),mks=/[#&]ks=([A-Za-z0-9.]+)/.exec(location.hash||"");
+  if(mk){if(!lsG("prop_k"))lsS("prop_k",mk[1]);var l0=ksG();if(l0.indexOf(mk[1])<0)l0.push(mk[1]);if(mks)mks[1].split(".").forEach(function(x){if(l0.indexOf(x)<0)l0.push(x)});ksS(l0);if(!/[#&]i=/.test(location.hash)){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}}
   var m=/[#&]i=([a-f0-9]{32,100})/.exec(location.hash||"");
   K=lsG("prop_k");
   if(m){
     try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
-    if(!K){K=azar()}
     pantalla("Entrando…","");
+    /* ¿Este móvil ya tiene llave de ese propietario? Entonces se usa esa; si no, llave nueva (las otras cuentas se quedan) */
+    var ks=ksG(),nuevo=true;
+    if(ks.length){try{var q=await rpc("prop_cual",{p_inv:m[1],p_ks:ks});if(q&&q.i>=0&&ks[q.i]){K=ks[q.i];nuevo=false}}
+      catch(e){if(e&&e.codigo==="sin_conexion"){pantalla("Sin conexión","Vuelve a abrir el enlace cuando tengas internet.");return}}}
+    if(nuevo)K=azar();
     var r;try{r=await rpc("prop_unirse",{p_inv:m[1],p_secreto:K})}catch(e){if(e&&e.codigo==="sin_conexion")pantalla("Sin conexión","Vuelve a abrir el enlace cuando tengas internet.");else pantalla("No se ha podido entrar","Vuelve a abrir el enlace. Si sigue igual, pide a Loto un enlace nuevo.");return}
-    if(r&&r.ok){lsS("prop_k",K);lsS("prop_guia",null)}
-    else{var er=r&&r.error;if(!lsG("prop_k"))K=null;
-      if(!K){pantalla(er==="caducado"?"Este enlace ha caducado":er==="lleno"?"Este enlace ya se ha usado en todos los móviles":"Este enlace no vale","Pide a Loto un enlace nuevo y ábrelo en este móvil.");return}}
+    if(r&&r.ok){lsS("prop_k",K);if(nuevo){ks.push(K);ksS(ks);lsS("prop_guia",null);lsS("prop_piso",null)}}
+    else{var er=r&&r.error;K=lsG("prop_k");
+      if(!K){pantalla(er==="caducado"?"Este enlace ha caducado":er==="lleno"?"Este enlace ya se ha usado en todos los móviles":"Este enlace no vale","Pide a Loto un enlace nuevo y ábrelo en este móvil.");return}
+      setTimeout(function(){toast(er==="caducado"?"Ese enlace ha caducado: pide a Loto uno nuevo.":er==="lleno"?"Ese enlace ya se ha usado en todos los móviles.":"Ese enlace no vale: pide a Loto uno nuevo.",6000)},1200)}
   }
+  await entra()}
+
+async function entra(){
+  K=lsG("prop_k");
+  if(!K){var q0=ksG();if(q0.length){K=q0[0];lsS("prop_k",K)}}
   if(!K){pantalla("Tu apartamento con Loto","Para entrar, abre en este móvil el enlace que te ha enviado Loto.");return}
   var e;try{e=await rpc("prop_entrar",{})}catch(x){pantalla("Sin conexión","No se ha podido entrar. Comprueba internet y vuelve a abrir la app.");return}
-  if(!e||e.estado!=="ok"){lsS("prop_k",null);K=null;pantalla("Este móvil ya no tiene acceso","Pide a Loto un enlace nuevo y ábrelo en este móvil.");return}
+  if(!e||e.estado!=="ok"){var resto=ksQuita(K);K=null;if(resto.length){await entra();return}pantalla("Este móvil ya no tiene acceso","Pide a Loto un enlace nuevo y ábrelo en este móvil.");return}
   try{var t0=sessionStorage.getItem("prop_tab");if(t0&&TABS.some(function(t){return t[0]===t0}))TAB=t0}catch(x){}
   PISO=lsG("prop_piso");if(!e.pisos||e.pisos.indexOf(PISO)<0)PISO=e.pisos&&e.pisos[0];
+  CU=[{k:K,nombre:e.nombre}];cuentas();
   await carga();
   if(D&&lsG("prop_guia")!=="1")setTimeout(function(){guia(0)},600)}
 
+/* Las otras cuentas de este móvil (solo su nombre, para el botón de cambiar) */
+async function cuentas(){var yo=K,y0=(CU[0]&&CU[0].nombre)||"",ts=ksG(),l=[];
+  for(var i=0;i<ts.length;i++){if(ts[i]===yo){l.push({k:yo,nombre:y0});continue}
+    try{var e=await rpc("prop_entrar",{p_k:ts[i]});if(e&&e.estado==="ok")l.push({k:ts[i],nombre:e.nombre});else if(e)ksQuita(ts[i])}catch(x){}}
+  if(K!==yo)return;CU=l;pintaCue()}
+function pintaCue(){$("cue").innerHTML=D&&CU.length>1?CU.map(function(c){return '<button type="button" data-cue="'+esc(c.k)+'"'+(c.k===K?' class="on"':"")+">"+esc(c.nombre)+"</button>"}).join(""):""}
+async function cambiaCuenta(k){if(k===K||BUSY)return;
+  if(Object.keys(DRAFT).some(function(x){return DRAFT[x]})&&!CONF.cue){CONF.cue=1;toast("Tienes algo escrito sin enviar. Toca otra vez para cambiar.",4500);setTimeout(function(){CONF.cue=0},5000);return}
+  CONF.cue=0;lsS("prop_k",k);lsS("prop_piso",null);D=null;FALLO=null;AN=est0();CA=est0();DO=est0();FA=est0();AV=est0();MP=est0();AN.anio=null;CA.desde=null;OPEN={};DRAFT={};SEL={e:null,s:null};
+  $("hoja").hidden=true;pantalla("Cambiando…","");window.scrollTo(0,0);await entra()}
+
 async function carga(silencio){
-  try{D=await rpc("prop_inicio",{});FALLO=null;ULT=Date.now()}
-  catch(e){if(e.codigo==="sin_acceso"){lsS("prop_k",null);K=null;pantalla("Este móvil ya no tiene acceso","Pide a Loto un enlace nuevo y ábrelo en este móvil.");return}
+  var k0=K,d0;
+  try{d0=await rpc("prop_inicio",{});if(K!==k0)return;D=d0;FALLO=null;ULT=Date.now()}
+  catch(e){if(K!==k0)return;if(e.codigo==="sin_acceso"){var rs=ksQuita(K);K=null;if(rs.length){await entra();return}pantalla("Este móvil ya no tiene acceso","Pide a Loto un enlace nuevo y ábrelo en este móvil.");return}
     FALLO="No se ha podido actualizar. Toca ↻ para volver a intentarlo.";if(!D){pantalla("Sin conexión",FALLO);$("rf").hidden=false;return}}
   if(silencio){AN.ts=0;CA.ts=0}
   AV.fallo=0;cargaX(AV,"prop_avisos",{});
@@ -318,7 +350,7 @@ function nuevosAv(){return AV.dat?(AV.dat.avisos||[]).filter(function(a){return 
 function puntos(){var p={};if(D){if(D.por_firmar)p.docs=1;if(nuevosAv())p.piso=1}return p}
 function pinta(){
   if(!D)return;
-  $("hola").textContent="Hola";$("sub").textContent=(D.pisos||[]).map(function(x){return x.piso}).join(" · ")||"con Loto";
+  $("hola").textContent="Hola";pintaCue();$("sub").textContent=(D.pisos||[]).map(function(x){return x.piso}).join(" · ")||"con Loto";
   var h=new Date();$("rf").hidden=false;$("rf").textContent="↻ Actualizar";$("rf").title="Al día a las "+String(h.getHours()).padStart(2,"0")+":"+String(h.getMinutes()).padStart(2,"0");pintaInst();
   $("pie").hidden=false;$("fab").hidden=false;
   var ps=(D.pisos||[]).map(function(x){return x.piso});
@@ -868,6 +900,7 @@ document.addEventListener("click",async function(e){
   if(e.target&&e.target.id==="visor"){cierraVisor();return}
   var b=e.target.closest&&e.target.closest("button,a[data-ir]");if(!b)return;var ds=b.dataset;if(b.tagName==="A")e.preventDefault();
   if(b.id==="gsig"){guia(GI+1);return}if(b.id==="gant"){guia(GI-1);return}if(b.id==="gfin"){finGuia();return}if(b.id==="verguia"){guia(0);return}
+  if(ds.cue){cambiaCuenta(ds.cue);return}
   if(b.id==="fab"||ds.hoja){abreHoja();return}
   if(b.id==="hx"||b.id==="hx2"){$("hoja").hidden=true;return}
   if(b.id==="inst"||b.id==="inst2"||ds.inst){instalar();return}
@@ -886,7 +919,9 @@ document.addEventListener("click",async function(e){
   if(ds.piso){PISO=ds.piso;lsS("prop_piso",PISO);SEL={e:null,s:null};VER=null;pinta();return}
   if(b.id==="rf"){b.textContent="↻ …";AN.fallo=CA.fallo=DO.fallo=FA.fallo=AV.fallo=MP.fallo=0;AN.dat=CA.dat=DO.dat=FA.dat=MP.dat=null;await carga();return}
   if(b.id==="salir"){if(!CONF.salir){CONF.salir=1;b.textContent="¿Seguro? Toca otra vez para salir";setTimeout(function(){CONF.salir=0;if(b.isConnected)b.textContent="Salir de este móvil"},5000);return}
-    lsS("prop_k",null);lsS("prop_piso",null);K=null;D=null;pantalla("Has salido","Para volver a entrar, abre otra vez el enlace que te envió Loto.");return}
+    var sale=(CU.filter(function(c){return c.k===K})[0]||{}).nombre,resto=ksQuita(K);lsS("prop_piso",null);K=null;D=null;CONF.salir=0;
+    if(resto.length){CU=[];await entra();toast("Has salido de "+(sale||"esa cuenta")+" en este móvil.",4500);return}
+    pantalla("Has salido","Para volver a entrar, abre otra vez el enlace que te envió Loto.");return}
   if(ds.cm){CA.dat=null;CA.desde=ds.cm;VER=null;cargaX(CA,"prop_calendario",{p_piso:PISO,p_desde:ds.cm});pinta();return}
   if(ds.dia){tocaDia(ds.dia);return}
   if(ds.cerrarver){VER=null;pinta();return}
