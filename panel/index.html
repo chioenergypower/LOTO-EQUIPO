@@ -148,10 +148,12 @@ a{color:var(--lav)}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-15-pagos";
-/* Todo lo que Chio tenga que pagar, siempre en «Pagos», aunque llegue como correo (Chio 15/12) */
-var ESPAGO=/n[oó]mina|finiquit|factura (de|del|n[ºo°.])|recibo|cuota|\bpag(ar|o pendiente)|transferencia|domiciliad|impuesto|modelo \d{3}|seguros? sociales|aut[oó]nomos/i;
-function nomPag(j){(j&&j.pendientes||[]).forEach(function(p){if(p.tipo==="email"&&ESPAGO.test(p.titulo||""))p.tipo="pago"});return j}
+var APPV="2026-12-15-pagos2";
+/* Todo lo que Chio tenga que pagar, siempre en «Pagos», aunque llegue como correo (Chio 15/12). Lo domiciliado se cobra solo: no. */
+/* Domiciliado (se cobra solo): Prolabor, luz, Digi, teléfono, internet, agua, gas… (Chio 15/12) */
+var DOMIC=/domiciliad|se (la |lo )?cobra sol|\bluz\b|electricidad|endesa|iberdrola|naturgy|repsol|\bdigi\b|movistar|vodafone|orange|yoigo|tel[eé]fono|internet|fibra|\bagua\b|\bgas\b|prolabor · factura/i;
+var ESPAGO=/n[oó]mina|finiquit|factura (de|del|n[ºo°.])|recibo|cuota|\bpag(ar|o pendiente)|transferencia|impuesto|modelo \d{3}|seguros? sociales|aut[oó]nomos/i;
+function nomPag(j){(j&&j.pendientes||[]).forEach(function(p){if(p.tipo==="email"&&ESPAGO.test(p.titulo||"")&&!DOMIC.test((p.titulo||"")+" "+(p.detalle||"")))p.tipo="pago"});return j}
 var TABS=[["hoy","Hoy"],["ag","Agenda"],["pagos","Pagos"],["mail","Emails"],["cl","Claude"],["dias","Días"],["rec","Recepción"],["mant","Mant."],["res","Reservas"],["adm","Admin"],["prop","Propietarios"],["gas","Gastos"],["eq","Equipo"],["compra","Compra"]];
 var D=null,TAB="hoy",OPEN={},DRAFT={},BUSY=false,FALLO=null,ULT=0;
 var ADM={piso:"g:todo",gen:null,dat:null,grp:null,carga:false,fallo:0};
