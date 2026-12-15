@@ -1,0 +1,8 @@
+-- sql/149 · aplicado el 15/12/2026 (migraciones panel_dias_hoy_agenda_149_20261215 y panel_grupos_ids_149b_20261215)
+-- Chio 15/12: Días más claro; Recepción = quien lleva el móvil ese día (no quien tiene apuntadas las activaciones);
+--   nada en rojo porque los pisos que salen y entran no se activan; grupos de cada día (nombres, pisos, ids).
+-- chio_turno(... p_con): apuntar «con quién» → se une a los pisos de esa persona ese día (no empezados); aviso en la app
+--   de las dos (privado.avisar) y nota a Claude recepción. Al quitar, sale de esos pisos.
+-- chio_tarea_nueva(... p_personas): elegir el grupo o la persona; quien lo lleve recibe el aviso en su app.
+-- Columnas nuevas: privado.chio_agenda.oculto y privado.chio_pendientes.oculto (timestamptz). Lo hecho/visto se queda
+--   tachado en el panel hasta que Chio lo quita (chio_hacer 'agenda_quitar' / 'pendiente_quitar'): se oculta, no se borra.
