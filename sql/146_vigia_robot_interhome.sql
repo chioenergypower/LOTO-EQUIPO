@@ -1,0 +1,7 @@
+-- sql/146 · aplicado el 15/12/2026 como migración vigia_robot_interhome_146_20261215
+-- Chio 15/12: si el robot de Interhome se para (reloj apagado, >15 min sin pasar o 3 fallos seguidos):
+--   tarjeta urgente en el panel (privado.chio_pendientes, origen 'vigia-interhome') + aviso al móvil de Chio + nota a Claude recepción.
+--   Cuando vuelve a funcionar, la tarjeta se cierra sola y avisa «vuelve a funcionar».
+-- Reloj: cron 'interhome-vigia' cada 5 min.  Probar sin avisar: select privado.interhome_vigilar(true);
+-- Apagar: select cron.unschedule('interhome-vigia');
+-- (El texto completo de la función está en la migración de Supabase.)

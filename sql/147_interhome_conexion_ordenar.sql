@@ -1,0 +1,8 @@
+-- sql/147 · aplicado el 15/12/2026 como migración interhome_conexion_ordenar_147_20261215
+-- Chio 15/12: los correos de Interhome ya resueltos salen de la bandeja de entrada de lototurismo.
+--  · public.correo_token_guardar(p_llave, p_token, p_cuenta 'lotoreservas'|'lototurismo') → Vault 'ms_refresh_<cuenta>'
+--  · public.interhome_token_leer() / interhome_token_renovar(text): solo service_role
+-- Función nueva interhome-bandeja (fuente: infra/interhome-bandeja/index.ts): pregunta a interhome-correo («revisar»,
+--   solo lectura) qué sigue pendiente y mueve lo resuelto a la carpeta «Interhome hechos». Nunca borra del todo.
+-- Reloj: cron 'interhome-bandeja' a los minutos 17 y 47.  Apagar: select cron.unschedule('interhome-bandeja');
+-- Conectar (lo hace Chio): herramientas/conectar-lototurismo-ordenar.ps1 (antes Code deja la llave de un uso en %TEMP%).
