@@ -206,7 +206,7 @@ footer button{border:0;background:none;color:var(--mut);text-decoration:underlin
 <script>
 /* App del propietario (v4, 10/12/2026). Cada móvil tiene su clave propia (localStorage «prop_k»); se entra con el enlace que envía Loto.
    De los huéspedes de Booking/Airbnb solo se ven fechas, canal, personas y dinero; nunca su nombre. */
-var APPV="2026-12-15-v7";
+var APPV="2026-12-15-v7b";
 var K=null,D=null,TAB="inicio",PISO=null,BUSY=false,ULT=0,FALLO=null;
 function est0(){return {dat:null,piso:null,ts:0,carga:false,fallo:0}}
 var AN=est0(),CA=est0(),DO=est0(),FA=est0(),AV=est0(),MP=est0();AN.anio=null;CA.desde=null;
@@ -354,7 +354,7 @@ function pinta(){
   var h=new Date();$("rf").hidden=false;$("rf").textContent="↻ Actualizar";$("rf").title="Al día a las "+String(h.getHours()).padStart(2,"0")+":"+String(h.getMinutes()).padStart(2,"0");pintaInst();
   $("pie").hidden=false;$("fab").hidden=false;
   var ps=(D.pisos||[]).map(function(x){return x.piso});
-  $("pisos").innerHTML=ps.length>1&&TAB!=="inicio"&&TAB!=="docs"?ps.map(function(p){return '<button type="button" data-piso="'+esc(p)+'"'+(p===PISO?' class="on"':"")+">"+esc(p)+"</button>"}).join(""):"";
+  $("pisos").innerHTML=ps.length>1&&TAB!=="inicio"?ps.map(function(p){return '<button type="button" data-piso="'+esc(p)+'"'+(p===PISO?' class="on"':"")+">"+esc(p)+"</button>"}).join(""):"";
   var pu=puntos();$("nav").innerHTML=TABS.map(function(t){return '<button type="button" data-t="'+t[0]+'"'+(TAB===t[0]?' class="on"':"")+"><span>"+t[2]+"</span>"+t[1]+(pu[t[0]]?"<i></i>":"")+"</button>"}).join("");
   $("main").innerHTML=(FALLO?card("",'<div class="m">'+FALLO+"</div>","aviso"):"")+({inicio:vInicio,cal:vCal,cuentas:vCuentas,fac:vFac,hac:vHac,docs:vDocs,piso:vPiso})[TAB]();
   if(GI>=0)setTimeout(function(){guiaPon(GI)},40)}
@@ -688,7 +688,8 @@ var TIPOS={gasto:"Gasto tuyo",factura_canal:"Factura de Booking / Airbnb",contra
 function docRow(d){return '<div class="row"><span><b>'+esc(d.titulo||TIPOS[d.tipo]||"Documento")+"</b>"+(d.nuevo?' <span class="tag ojo">Nuevo</span>':"")+'<div class="m">'+(d.piso?esc(d.piso)+" · ":"")+(d.firmado?"✔ Firmado el "+fdl(d.firmado):d.tipo==="gasto"?gcat(d.categoria)+" · "+eur(d.importe):"Subido el "+fdl(d.creado))+'</div></span><button class="btn s cl" data-ab="'+d.id+'">Abrir</button></div>'}
 function vDocs(){
   var w=espera(DO,undefined,"prop_documentos",{},"Documentos");if(w)return w;
-  var ds=DO.dat.docs||[],h="";
+  /* Con varios pisos (p. ej. Amanecer y Edén) cada piso va aparte: sus documentos, su liquidación y sus facturas */
+  var ds=(DO.dat.docs||[]).filter(function(d){return !d.piso||(D.pisos||[]).length<2||d.piso===PISO}),h="";
   ds.filter(function(d){return d.para_firmar&&!d.firmado}).forEach(function(d){
     h+=card("✍️ Para firmar",'<div><b>'+esc(d.titulo)+'</b></div><div class="acc"><button class="btn s cl" data-ab="'+d.id+'">📄 Leer el documento</button></div>'+
       '<label class="fl"><span>Nombre y apellidos</span><input class="fi" data-d="fn'+d.id+'" autocomplete="name" value="'+esc(dv("fn"+d.id))+'"></label>'+
@@ -708,7 +709,7 @@ function vDocs(){
     var inner=anios[a].map(function(m,im){var l=listos.filter(function(d){return d.mes===m});
       return dd("dm"+m,"📆",Fmes(m),pl(l.length+2,"documento","documentos"),"",
         '<div class="row n"><span><b>Liquidación de '+fmes(m)+'</b><div class="m">Lo cobrado y lo que recibes</div></span><a class="btn s cl" href="../factura/#liq='+m+"&piso="+encodeURIComponent(PISO)+'" target="_blank" rel="noopener">Abrir</a></div>'+
-        '<div class="row"><span><b>Facturas a tus huéspedes</b><div class="m">Todas las del mes, en PDF</div></span><a class="btn s cl" href="../factura/#mes='+m+'" target="_blank" rel="noopener">Abrir</a></div>'+l.map(docRow).join(""),ia===0&&im===0)}).join("");
+        '<div class="row"><span><b>Facturas a tus huéspedes</b><div class="m">Todas las del mes, en PDF</div></span><a class="btn s cl" href="../factura/#mes='+m+((D.pisos||[]).length>1?"&piso="+encodeURIComponent(PISO):"")+'" target="_blank" rel="noopener">Abrir</a></div>'+l.map(docRow).join(""),ia===0&&im===0)}).join("");
     h+=dd("da"+a,"📚","Año "+a,pl(anios[a].length,"mes","meses"),"",inner,ia===0)});
   return h}
 async function abrir(id,b){
