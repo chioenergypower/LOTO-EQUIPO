@@ -206,7 +206,7 @@ footer button{border:0;background:none;color:var(--mut);text-decoration:underlin
 <script>
 /* App del propietario (v4, 10/12/2026). Cada móvil tiene su clave propia (localStorage «prop_k»); se entra con el enlace que envía Loto.
    De los huéspedes de Booking/Airbnb solo se ven fechas, canal, personas y dinero; nunca su nombre. */
-var APPV="2026-12-15-v7b";
+var APPV="2026-12-15-v7c";
 var K=null,D=null,TAB="inicio",PISO=null,BUSY=false,ULT=0,FALLO=null;
 function est0(){return {dat:null,piso:null,ts:0,carga:false,fallo:0}}
 var AN=est0(),CA=est0(),DO=est0(),FA=est0(),AV=est0(),MP=est0();AN.anio=null;CA.desde=null;
@@ -295,21 +295,26 @@ function pantalla(t,txt){$("cue").innerHTML="";$("inst").hidden=true;$("inst2").
 async function arranca(){
   var mk=/[#&]k=([a-f0-9]{48})(?:&|$)/.exec(location.hash||""),mks=/[#&]ks=([A-Za-z0-9.]+)/.exec(location.hash||"");
   if(mk){if(!lsG("prop_k"))lsS("prop_k",mk[1]);var l0=ksG();if(l0.indexOf(mk[1])<0)l0.push(mk[1]);if(mks)mks[1].split(".").forEach(function(x){if(l0.indexOf(x)<0)l0.push(x)});ksS(l0);if(!/[#&]i=/.test(location.hash)){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}}
-  var m=/[#&]i=([a-f0-9]{32,100})/.exec(location.hash||"");
+  /* Un enlace puede llevar varias invitaciones separadas por «.» (v7c: un solo enlace para todos los pisos de un propietario, p. ej. Philippe) */
+  var m=/[#&]i=([a-f0-9]{32,100}(?:\.[a-f0-9]{32,100}){0,5})(?:&|$)/.exec(location.hash||"");
   K=lsG("prop_k");
   if(m){
     try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
     pantalla("Entrando…","");
-    /* ¿Este móvil ya tiene llave de ese propietario? Entonces se usa esa; si no, llave nueva (las otras cuentas se quedan) */
-    var ks=ksG(),nuevo=true;
-    if(ks.length){try{var q=await rpc("prop_cual",{p_inv:m[1],p_ks:ks});if(q&&q.i>=0&&ks[q.i]){K=ks[q.i];nuevo=false}}
-      catch(e){if(e&&e.codigo==="sin_conexion"){pantalla("Sin conexión","Vuelve a abrir el enlace cuando tengas internet.");return}}}
-    if(nuevo)K=azar();
-    var r;try{r=await rpc("prop_unirse",{p_inv:m[1],p_secreto:K})}catch(e){if(e&&e.codigo==="sin_conexion")pantalla("Sin conexión","Vuelve a abrir el enlace cuando tengas internet.");else pantalla("No se ha podido entrar","Vuelve a abrir el enlace. Si sigue igual, pide a Loto un enlace nuevo.");return}
-    if(r&&r.ok){lsS("prop_k",K);if(nuevo){ks.push(K);ksS(ks);lsS("prop_guia",null);lsS("prop_piso",null)}}
-    else{var er=r&&r.error;K=lsG("prop_k");
-      if(!K){pantalla(er==="caducado"?"Este enlace ha caducado":er==="lleno"?"Este enlace ya se ha usado en todos los móviles":"Este enlace no vale","Pide a Loto un enlace nuevo y ábrelo en este móvil.");return}
-      setTimeout(function(){toast(er==="caducado"?"Ese enlace ha caducado: pide a Loto uno nuevo.":er==="lleno"?"Ese enlace ya se ha usado en todos los móviles.":"Ese enlace no vale: pide a Loto uno nuevo.",6000)},1200)}
+    var invs=m[1].split("."),prim=null,er=null,alguno=false;
+    for(var ii=0;ii<invs.length;ii++){
+      /* ¿Este móvil ya tiene llave de ese propietario? Entonces se usa esa; si no, llave nueva (las otras cuentas se quedan) */
+      var ks=ksG(),nuevo=true,k1=null;
+      if(ks.length){try{var q=await rpc("prop_cual",{p_inv:invs[ii],p_ks:ks});if(q&&q.i>=0&&ks[q.i]){k1=ks[q.i];nuevo=false}}
+        catch(e){if(e&&e.codigo==="sin_conexion"){pantalla("Sin conexión","Vuelve a abrir el enlace cuando tengas internet.");return}}}
+      if(nuevo)k1=azar();
+      var r;try{r=await rpc("prop_unirse",{p_inv:invs[ii],p_secreto:k1})}catch(e){if(e&&e.codigo==="sin_conexion")pantalla("Sin conexión","Vuelve a abrir el enlace cuando tengas internet.");else pantalla("No se ha podido entrar","Vuelve a abrir el enlace. Si sigue igual, pide a Loto un enlace nuevo.");return}
+      if(r&&r.ok){alguno=true;if(!prim)prim=k1;if(nuevo){ks.push(k1);ksS(ks);lsS("prop_guia",null);lsS("prop_piso",null)}}
+      else er=er||(r&&r.error)||"no_vale"}
+    if(prim)lsS("prop_k",prim);
+    K=lsG("prop_k");
+    if(!K){pantalla(er==="caducado"?"Este enlace ha caducado":er==="lleno"?"Este enlace ya se ha usado en todos los móviles":"Este enlace no vale","Pide a Loto un enlace nuevo y ábrelo en este móvil.");return}
+    if(er)setTimeout(function(){toast(er==="caducado"?(alguno?"Parte del":"Ese")+" enlace ha caducado: pide a Loto uno nuevo.":er==="lleno"?"Ese enlace ya se ha usado en todos los móviles.":"Ese enlace no vale entero: pide a Loto uno nuevo.",6000)},1200)
   }
   await entra()}
 
