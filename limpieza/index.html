@@ -175,6 +175,26 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 .toast{z-index:10000}
 :root{--t-az:#1d4ed8;--t-na:#b45309;--t-mo:#6d28d9;--t-gr:#374151;--t-ve:#047857;--t-ro:#b91c1c}
 @media(prefers-color-scheme:dark){:root{--t-az:#93c5fd;--t-na:#fbbf24;--t-mo:#c4b5fd;--t-gr:#d1d5db;--t-ve:#6ee7b7;--t-ro:#fca5a5}}
+/* Colores pastel (Chio 15/12): lo de cada día suave, lo importante fuerte. Solo con el móvil en modo claro. */
+@media(prefers-color-scheme:light){
+:root{--bg:#faf6f2;--fg:#2d2a3a;--mt:#7a7487;--ac:#6c63c9;--acl:#ecebfb;--acd:#4f46b0;--ok:#2f8a66;--okl:#e2f5ec;--wn:#b4690e;--wnl:#fff1dc;--dn:#d6334f;--dnl:#fde6ea;--info:#2f7bb0;--infol:#e3f1fb;--bd:#ece6ef;--sh:0 2px 8px rgba(120,100,150,.10)}
+.bar{background:linear-gradient(120deg,#d9d4fb,#f6d9ea);color:#2d2a3a}.bar .st{background:rgba(255,255,255,.65);color:#4f46b0}
+#ptr{background:#d9d4fb;color:#2d2a3a}
+.shift{background:linear-gradient(135deg,#e5e1fd,#f3e4f7);color:#2d2a3a}.shift .sbtn{background:#6c63c9;color:#fff}.shift .sbtn.end{background:#d6334f;color:#fff}
+.apt{border-left-width:6px}
+.btn{color:#2d2a3a}.binc{background:#ffe4c4}.brep{background:#dfe3ff}.bmsg{background:#d8eefa}.bgrey{background:#eee8f0}
+.bstart{background:#2f8a66;color:#fff}.bstop{background:#d6334f;color:#fff}.bdan{background:#c0263f;color:#fff}
+.camw{background:#eef0ff;border-color:#8a83d9}.res span{background:#fff}
+.nb.act{color:#6c63c9;font-weight:800}
+.aqui{background:#e9f8f0;border-color:#2f8a66}
+.pend{background:#fff4e0;border-color:#e08a16}
+.reqs{background:#fff4e0;border-color:#e08a16}
+.pwr.off{background:#c0263f}.pwr.on{background:#2f8a66}.pwr.router{background:#2f7bb0}
+.chip,.badge{font-weight:800}
+.mini{background:#2f8a66}.mini.no{background:#d6334f}
+.bsub{background:#6c63c9}
+.btn[data-act="sucio"]{background:#fde6ea!important;color:#b0203c!important;border:2px solid #eaa1b0}.btn[data-act="llave"]{background:#fff1dc!important;color:#8a4b0f!important;border:2px solid #f0c48a}
+}
 </style>
 </head>
 <body>
@@ -213,7 +233,7 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-15-falta";
+var APPV="2026-12-15-pastel";
 var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null,ULT=0,VNUEVA="",ULT_TOQUE=0,LSEQ=0,AGT=0,T0=Date.now(),REFR=false;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra']};
@@ -279,6 +299,7 @@ async function act(fn,args,okMsg){
 var FL=[],LFL='';
 var FALTA_OBJ=['Toallas grandes','Toallas pequeñas','Alfombrín de baño','Sábanas','Funda nórdica','Nórdico','Fundas de almohada','Trapo de cocina','Papel higiénico','Cafetera'];
 async function cargaFaltas(igual){try{var x=await rpc('faltas_lista');if(Array.isArray(x))FL=x}catch(e){return}var s2=JSON.stringify(FL);if(igual&&s2===LFL)return;var pri=LFL!==s2;LFL=s2;renderFaltas();if(pri&&window.D&&D.tareas&&!MOD)try{render()}catch(e){}}
+function hoyDM(){return new Date(now()).toLocaleDateString('es-ES',{timeZone:'Europe/Madrid',day:'2-digit',month:'2-digit'})}
 function faltaTxt(x){return x.cantidad+' '+x.objeto}
 function renderFaltas(){var el=$('faltEl');if(!el)return;var ab=FL.filter(function(x){return!x.hecho}),he=FL.filter(function(x){return x.hecho});
   el.innerHTML=FL.length?'<div class="pend" style="border-color:#7c3aed;background:#f5f3ff"><h4 style="color:#6d28d9">👕 FALTA POR LLEVAR'+(ab.length?' ('+ab.length+')':' · todo llevado')+'</h4><p style="font-size:12px;margin-bottom:4px">Si llega la lavandería o lo tienes, llévalo al piso y táchalo aquí.</p>'+
@@ -935,8 +956,8 @@ document.addEventListener('click',async function(e){
   else if(a==='fcnt'){var fe=$(t.dataset.c);if(fe){var fn2=Math.min(50,Math.max(0,(+fe.dataset.n||0)+(+t.dataset.d)));fe.dataset.n=fn2;fe.textContent=fn2}}
   else if(a==='falta')modal('<h3>👕 Falta en '+esc(apt)+'</h3><p style="font-size:13px;color:var(--mt);margin-bottom:6px">Pon cuántos faltan. Sale en la lista «Falta por llevar» de todo el equipo hasta que alguien lo lleve y lo tache.</p>'+faltaHtml()+'<button class="bsub" data-act="faltaok" data-apt="'+esc(apt)+'">Apuntar</button><button class="blink" data-act="close">Cancelar</button>');
   else if(a==='faltaok'){var its=leerFaltas();if(!its.length){toast('Pon cuántos faltan');return}if(await actM('falta_apuntar',{p_apartamento:apt,p_items:its},'👕 Apuntado: lo verá quien trabaje')){closeModal();cargaFaltas()}}
-  else if(a==='olv')modal('<h3>🧳 Objeto olvidado · '+esc(apt)+'</h3><p style="font-size:13px;color:var(--mt);margin-bottom:6px">Haz una foto. Recepción avisa al cliente y se la manda. Guarda el objeto en recepción / almacén.</p><label class="lb" for="oDesc">¿Qué es y dónde estaba?</label><textarea class="fi" id="oDesc" rows="2" placeholder="Ejemplo: cargador blanco en la mesilla"></textarea>'+fotoInput('oFot','📷 Foto del objeto',false)+'<button class="bsub" data-act="olvok" data-apt="'+esc(apt)+'" style="background:#075985">Enviar a Recepción</button><button class="blink" data-act="close">Cancelar</button>');
-  else if(a==='olvok'){var od=$('oDesc').value.trim(),of=filesDe('oFot')[0];if(!od){toast('Escribe qué es');return}if(!of&&!t.dataset.sin){t.dataset.sin='1';toast('Falta la foto. Si no puedes hacerla, pulsa otra vez para enviar sin foto');return}
+  else if(a==='olv')modal('<h3>🧳 Objeto olvidado · '+esc(apt)+'</h3><p style="font-size:13px;color:var(--mt);margin-bottom:6px">Haz una foto. Recepción avisa al cliente y se la manda.</p><label class="lb" for="oDesc">¿Qué es y dónde estaba?</label><textarea class="fi" id="oDesc" rows="2" placeholder="Ejemplo: cargador blanco en la mesilla"></textarea>'+fotoInput('oFot','📷 Foto del objeto',false)+'<div style="background:#fff4e0;border:2px solid #d97706;border-radius:10px;padding:10px;margin:6px 0 10px;font-size:14px">🛍️ Mételo en una <b>bolsa de basura</b> y pégale un papel con:<div style="font-family:var(--fd);font-size:20px;font-weight:800;text-align:center;margin:6px 0;letter-spacing:1px">'+esc(String(apt).toUpperCase())+' · '+hoyDM()+'</div><label class="chk" style="border:none;padding:4px 0 0"><input type="checkbox" id="oBolsa"> Hecho: en la bolsa y con el papel</label></div><button class="bsub" data-act="olvok" data-apt="'+esc(apt)+'" style="background:#075985">Enviar a Recepción</button><button class="blink" data-act="close">Cancelar</button>');
+  else if(a==='olvok'){var od=$('oDesc').value.trim(),of=filesDe('oFot')[0];if(!od){toast('Escribe qué es');return}if(!$('oBolsa').checked){toast('Mételo en una bolsa con el papel (piso y fecha) y márcalo');return}if(!of&&!t.dataset.sin){t.dataset.sin='1';toast('Falta la foto. Si no puedes hacerla, pulsa otra vez para enviar sin foto');return}
     if(BUSY){toast(ESPERA);return}guardaModal();BUSY=true;$('sync').textContent='Guardando…';
     try{await rpc('olvidado_nuevo',{p_apartamento:apt,p_descripcion:od,p_foto:of?await reducir(of):null});BUSY=false;MODG=null;toast('🧳 Enviado: Recepción avisará al cliente');await load(true)}
     catch(er){BUSY=false;$('sync').textContent='Sin guardar';toast(er.codigo==='sin_conexion'?'No se ha enviado: no hay conexión. Vuelve a intentarlo.':'No se ha podido enviar. Avisa a Recepción.');vuelveModal()}}
