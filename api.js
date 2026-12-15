@@ -12,6 +12,8 @@
     if (m) { K = m[1]; try { localStorage.setItem(KA, K); if (!localStorage.getItem("loto_k")) localStorage.setItem("loto_k", K); } catch (e) {} }
     else { try { K = localStorage.getItem(KA) || localStorage.getItem("loto_k"); } catch (e) {} }
   } catch (e) {}
+  // Pide al navegador que no borre lo guardado (Safari lo borra a los 7 días sin usar si no se le pide).
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
   window.lotoClave = function () { return K; };
   window.lotoGuardarClave = function (k) { try { localStorage.setItem(KA, k); } catch (e) {} K = k; };
   window.lotoProbarClave = function (k) { K = k; };

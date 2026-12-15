@@ -1,0 +1,7 @@
+-- sql/148 · aplicado el 15/12/2026 (migración acceso_chio_sin_claude_148_20261215)
+-- Chio: «no quiero que nunca me pida código, porque si tú no estás mi panel no funciona».
+-- Si el Panel pierde la llave, pide un código (acceso_pedir) y llama a public.acceso_chio_pedir(código):
+--   la base manda un aviso al móvil de Chio (ntfy, canal en Vault 'ntfy_chio') con el botón «✅ Sí, soy yo».
+--   El botón llama a public.acceso_chio_confirmar(código, firma) → privado.acceso_autorizar(código,'chio') → el Panel entra solo.
+-- Firma = HMAC del código con el secreto 'reloj_clave' (privado._acceso_firma). Un aviso cada 45 s como mucho (ajustes.acceso_chio_ultimo).
+-- Sin tablas ni columnas nuevas. Quien no tenga el móvil de Chio no puede confirmar.

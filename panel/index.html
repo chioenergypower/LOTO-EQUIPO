@@ -148,7 +148,7 @@ a{color:var(--lav)}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-15-llave";
+var APPV="2026-12-15-soyyo";
 var TABS=[["hoy","Hoy"],["cl","Claude"],["compra","Compra"],["dias","Días"],["rec","Recepción"],["mant","Mant."],["res","Reservas"],["adm","Admin"],["prop","Propietarios"],["gas","Gastos"],["eq","Equipo"],["pagos","Pagos"],["mail","Emails"],["ag","Agenda"]];
 var D=null,TAB="hoy",OPEN={},DRAFT={},BUSY=false,FALLO=null,ULT=0;
 var ADM={piso:"g:todo",gen:null,dat:null,grp:null,carga:false,fallo:0};
@@ -708,8 +708,12 @@ async function emparejaPanel(){if(PEMP)return;PEMP={espera:true};var o=null;
       if(j&&j.ok)o=n;else if(!j||j.error!=="repetido")break}
     if(!o){PEMP=null;pPinta('No he podido preparar el código (¿sin conexión?).<br><br><button class="rf" style="background:var(--verde);color:#fff" onclick="location.reload()">Reintentar</button>');return}
     try{localStorage.setItem("loto_emp_panel",JSON.stringify(o))}catch(e){}}
-  PEMP=o;pPinta('<div style="font-size:18px;font-weight:700">🔑 Este móvil ha perdido el acceso a tu panel</div><div style="margin:10px 0">Escríbele este código a Claude (el del ordenador):</div><div style="font:800 44px/1.2 system-ui;letter-spacing:6px;margin:12px 0">'+o.c.slice(0,3)+" "+o.c.slice(3)+'</div><div class="m">Deja esta pantalla abierta: en cuanto lo autorice, entra sola.<br>El código vale hasta las '+pHora(o.t+PEMP_MIN*60000)+'.</div>');
+  PEMP=o;pPinta('<div style="font-size:18px;font-weight:700">🔑 Hay que confirmar que eres tú</div><div style="margin:12px 0;font-size:16px">Te llega ahora un aviso al móvil: toca <b>«✅ Sí, soy yo»</b> y el panel entra solo.</div><div id="pAv" class="m">Mandando el aviso…</div><button class="rf" id="pOtra" style="background:var(--verde);color:#fff;margin:14px 0 6px;min-height:44px;padding:10px 18px">📲 Mandar el aviso otra vez</button><div class="m" style="margin-top:14px">Código de esta pantalla: <b>'+o.c.slice(0,3)+" "+o.c.slice(3)+'</b> · vale hasta las '+pHora(o.t+PEMP_MIN*60000)+'</div>');
+  $("pOtra").onclick=pAviso;pAviso();
   PEMP.iv=setInterval(pMira,4000);pMira()}
+async function pAviso(){var el=$("pAv");if(!PEMP||!PEMP.c)return;if(el)el.textContent="Mandando el aviso…";var j=null;
+  try{var r=await fetch(LOTO.url+"/rest/v1/rpc/acceso_chio_pedir",{method:"POST",headers:{"Content-Type":"application/json",apikey:LOTO.anon},body:JSON.stringify({p_codigo:PEMP.c})});j=await r.json()}catch(e){}
+  if(!el)return;el.textContent=j&&j.ok?"✔ Aviso enviado a tu móvil.":j&&j.motivo==="espera"?"Ya te lo he mandado hace un momento: mira tus avisos.":"No he podido mandar el aviso (¿sin conexión?). Prueba otra vez."}
 async function pMira(){if(!PEMP||PEMP.ocupado)return;
   if(Date.now()-PEMP.t>PEMP_MIN*60000){clearInterval(PEMP.iv);try{localStorage.removeItem("loto_emp_panel")}catch(e){}PEMP=null;emparejaPanel();return}
   PEMP.ocupado=true;
