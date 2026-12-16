@@ -179,7 +179,7 @@ label.lb{display:block;font-size:13px;font-weight:700;color:var(--fg);margin:4px
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-16-fotos2";
+var APPV="2026-12-17-router";
 var D=null,J=null,BUSY=false,MOD=null,FIL='Todos',VIS='hoy';try{VIS=localStorage.getItem('mant-vis')||'hoy'}catch(e){}
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var EST={pendiente:['Pendiente','pen'],asignado:['Asignado','pen'],en_curso:['En curso','cur'],terminado:['Terminado','fin']};
@@ -309,6 +309,8 @@ function runBanner(){
 // R-14.14 (Chio 15/11 01:03): se pregunta en CADA parte, por separado, si el reloj pasa del tiempo estimado (o de 1 hora si no hay estimación).
 function limite(p){return +p.estimado>0?+p.estimado:60}
 function largo(p,m){return m>limite(p)}
+/* Routers principales (Chio 15/12): estos pisos dan WiFi a otros; su router no se apaga nunca. Igual que apartamentos.router_principal. */
+var ROUTERS={'Edén':'Atardecer','Horizonte':'Alpino, Hamsa, Sierra de Mariola, Terralta','Loto':'Alma, Ganesh, Lakhasmi, Luz, Valle','Nieve':'Blessed, Cielo, Laguna, Montaña, Nordkapp, Sunset','Nirvana':'Copo, Luna','Luna':'Sol','Silencio':'Amanecer'};
 function pintaReal(p){var el=$('fReal');if(!el||!p||!MOD)return;var m=minAhora(p);
   if(!largo(p,m)){el.innerHTML='';MOD.real=null;return}
   // Chio 15/11 01:09: José escribe él mismo las horas y los minutos (ej. 0 h 29 min, 1 h 34 min).
@@ -500,8 +502,9 @@ document.addEventListener('click',async function(ev){
     '<button class="bsub" data-act="matadd" data-id="'+id+'" style="margin-bottom:12px">➕ Añadir pieza</button>'+
     '<label class="lb" for="mF">¿Qué has hecho? <span style="font-weight:500;color:var(--mt)">(no hace falta)</span></label><textarea class="fi" id="mF" rows="2" placeholder="Ejemplo: cambiado el enchufe del salón"></textarea>'+
     '<p style="font-size:13px;color:var(--mt);margin-bottom:10px">Guarda el tique de la compra y mándale una foto a Recepción por WhatsApp.</p>'+
+    (ROUTERS[p.apartamento]?'<label class="chk" style="font-weight:700;margin-bottom:10px;display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="mRt" style="width:22px;height:22px;flex:none"> <span>📶 Router encendido y cuadro de luz conectado<br><span style="font-weight:500;font-size:13px">Da WiFi a: '+ROUTERS[p.apartamento]+'</span></span></label>':'')+
     '<button class="big go" data-act="finok" data-id="'+id+'">✅ GUARDAR Y TERMINAR</button><button class="blink" data-act="close" style="font-size:15px">Volver (el reloj sigue)</button>',+id);pintaFin(p);pintaMats(p);pintaReal(p)}
-  else if(a==='finok'){var co2=$('mMc').value.trim();if(co2||$('mMp').value.trim()){toast('Tienes una pieza sin añadir: pulsa ➕ Añadir pieza o borra lo escrito');return}
+  else if(a==='finok'){if($('mRt')&&!$('mRt').checked){toast('Marca que el router queda encendido');return}var co2=$('mMc').value.trim();if(co2||$('mMp').value.trim()){toast('Tienes una pieza sin añadir: pulsa ➕ Añadir pieza o borra lo escrito');return}
     var esc2=realEscrito();if(typeof esc2==='number'&&isNaN(esc2)){toast('Revisa el tiempo: horas de 0 a 10 y minutos de 0 a 59');return}
     var real=esc2||(MOD&&MOD.real);if(largo(p,minAhora(p))&&!real){if(!$('rH'))pintaReal(p);toast('Escribe cuánto has trabajado de verdad (arriba) ⬆️');var rb=$('fReal');if(rb)rb.scrollIntoView({behavior:'smooth',block:'center'});return}
     var ff=$('mF').value.trim(),noArr=!!($('mArr')&&$('mArr').value==='no'),apa=noArr?$('mApa').value.trim():'',mot=noArr?$('mMot').value.trim():'';

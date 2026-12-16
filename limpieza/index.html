@@ -249,7 +249,7 @@ h1,h2,h3,.sec2>summary,.mday,.cant b{font-variant-numeric:lining-nums tabular-nu
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-16-fotos2";
+var APPV="2026-12-17-router";
 var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null,ULT=0,VNUEVA="",ULT_TOQUE=0,LSEQ=0,AGT=0,T0=Date.now(),REFR=false;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra']};
@@ -325,7 +325,9 @@ function faltaHtml(){return'<div id="fLst">'+FALTA_OBJ.map(function(o,i){return'
   '<div class="chk" style="justify-content:space-between;gap:6px"><input class="fi" id="fOtro" placeholder="Otra cosa (escríbela)" style="margin:0;flex:1"><span class="cant" style="margin:0"><button type="button" class="cbt" data-act="fcnt" data-d="-1" data-c="fqx" aria-label="Uno menos">−</button><b id="fqx" data-n="0">0</b><button type="button" class="cbt" data-act="fcnt" data-d="1" data-c="fqx" aria-label="Uno más">+</button></span></div></div>'}
 function leerFaltas(){var r=[];[].forEach.call(document.querySelectorAll('#fLst b[data-o]'),function(b){var n=+b.dataset.n||0;if(n>0)r.push({objeto:b.dataset.o,cantidad:n})});var ot=($('fOtro')&&$('fOtro').value.trim())||'',nx=+(($('fqx')||{}).dataset||{}).n||0;if(ot)r.push({objeto:ot,cantidad:Math.max(1,nx)});return r}
 var FIN_REP=null;
-function updFin(){var fo=$('finOk'),sf=$('sofaCk');if(fo)fo.disabled=!FIN_REP||(sf&&!sf.checked)}
+/* Routers principales (Chio 15/12): estos pisos dan WiFi a otros; su router no se apaga nunca. Igual que apartamentos.router_principal. */
+var ROUTERS={'Edén':'Atardecer','Horizonte':'Alpino, Hamsa, Sierra de Mariola, Terralta','Loto':'Alma, Ganesh, Lakhasmi, Luz, Valle','Nieve':'Blessed, Cielo, Laguna, Montaña, Nordkapp, Sunset','Nirvana':'Copo, Luna','Luna':'Sol','Silencio':'Amanecer'};
+function updFin(){var fo=$('finOk'),sf=$('sofaCk'),rt=$('routerCk');if(fo)fo.disabled=!FIN_REP||(sf&&!sf.checked)||(rt&&!rt.checked)}
 async function cargaRef(igual){try{R=await rpc('mi_refuerzo')}catch(e){}var s='';try{s=JSON.stringify(R)}catch(e2){}if(igual&&s&&s===LREF)return;LREF=s;renderRef();try{renderMsg()}catch(e){}}
 function minHasta(x){var n=new Date(now()).toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit',hour12:false}).split(':'),p=String(x).split(':');return(+p[0]*60+ +p[1])-(+n[0]*60+ +n[1])}
 function iniTxt(i){return i.ya_libre?esc(String(i.piso).toUpperCase())+' ya está libre':'El primer piso ('+esc(String(i.piso).toUpperCase())+') queda libre a las '+esc(i.libre)}
@@ -544,7 +546,7 @@ function renderImp(){
   T.filter(function(t){return t.tipo==='salida-entrada'}).forEach(function(t){L.push('🔴 <b>'+esc(t.apartamento)+'</b>: sale '+esc(t.hora_salida||'hasta 11:00')+' y ENTRA cliente a las '+esc(t.hora_entrada||'17:00')+' → tiene que estar listo antes')});
   T.filter(function(t){return /LIBRE/i.test(t.nota||'')}).forEach(function(t){L.push('🟢 <b>'+esc(t.apartamento)+'</b> está LIBRE: se puede limpiar a primera hora')});
   T.filter(function(t){return t.tipo==='activar'}).forEach(function(t){L.push('⚡ Activar <b>'+esc(t.apartamento)+'</b>'+(t.hora_entrada?' (entran a las '+esc(t.hora_entrada)+')':''))});
-  T.filter(function(t){return t.tipo==='apagar'||t.energia==='off'}).forEach(function(t){L.push('🔌 <b>'+esc(t.apartamento)+'</b>: dejarlo APAGADO al terminar')});
+  T.filter(function(t){return t.tipo==='apagar'||t.energia==='off'}).forEach(function(t){L.push('🔌 <b>'+esc(t.apartamento)+'</b>: '+(ROUTERS[t.apartamento]?'apagar luces y calefacción, pero dejar el ROUTER encendido':'dejarlo APAGADO al terminar'))});
   T.forEach(function(t){var f=(t.peticiones||[]).filter(function(r){return(t.peticiones_hechas||[]).indexOf(r)<0});if(f.length)L.push('🛏️ <b>'+esc(t.apartamento)+'</b>: el cliente ha pedido '+esc(f.join(', ')))});
   T.filter(function(t){return t.sofa_cama>0}).forEach(function(t){L.push('🛋️ <b>'+esc(t.apartamento)+'</b>: dejar la ropa del sofá cama')});
   (D.llevar||[]).forEach(function(x){L.push(x.compra?'🛒 <b>'+esc(x.objeto)+'</b> para '+esc(x.apartamento)+': en la lista de la compra':'📦 Llevar <b>'+esc(x.objeto)+'</b> a '+esc(x.apartamento))});
@@ -662,8 +664,10 @@ function card(t,bloq){
   cambiosDe(t.apartamento).forEach(function(c){h+='<div class="cambio">🚨 CAMBIO DE ÚLTIMA HORA ('+hm(c.ts)+')<br>'+esc(c.texto)+'</div>'});
   FL.filter(function(x){return!x.hecho&&x.apartamento===t.apartamento}).forEach(function(x){h+='<div class="cambio" style="background:#f4f4f9;border-color:#5c5a8a;color:#4a4878">👕 Falta por llevar: '+esc(faltaTxt(x))+'</div>'});
   if(t.tipo==='salida-entrada')h+='<div class="pwr" style="background:#a23a22">🔴 HOY ENTRA OTRO CLIENTE<br><span style="font-size:14px">Tiene que estar listo antes de las '+esc(t.hora_entrada||'17:00')+'</span></div>';
-  if(t.tipo==='apagar')h+='<div class="pwr off">🔴 No limpiar — solo apagar (bajar el cuadro de luz)</div>';
-  else if(t.energia==='off')h+='<div class="pwr off">🔴 Apagado — bajar el cuadro de luz</div>';
+  var rtr=ROUTERS[t.apartamento];
+  if(t.tipo==='apagar')h+='<div class="pwr off">🔴 No limpiar — solo apagar '+(rtr?'luces y calefacción (NO bajar el cuadro)':'(bajar el cuadro de luz)')+'</div>';
+  else if(t.energia==='off')h+='<div class="pwr off">🔴 Apagado — '+(rtr?'luces y calefacción (NO bajar el cuadro)':'bajar el cuadro de luz')+'</div>';
+  if(rtr)h+='<div class="pwr router">📶 Router encendido y cuadro de luz conectado<br><span style="font-size:14px">Da WiFi a: '+rtr+'</span></div>';
   if(t.energia==='on')h+='<div class="pwr on">🟢 Dejar encendido</div>';
   if(t.energia==='router')h+='<div class="pwr router">📶 Router — dejarlo encendido</div>';
   var ll=D.llevar.filter(function(x){return x.apartamento===t.apartamento});
@@ -866,22 +870,25 @@ function tareaDe(id){return D.tareas.filter(function(t){return t.id===+id})[0]}
 function finishFlow(id){
   var t=tareaDe(id),falta=t.peticiones.filter(function(r){return t.peticiones_hechas.indexOf(r)<0}),sofa=t.sofa_cama>0&&!t.sofa_ok;
   var rq=['salida','salida-entrada','entrada'].indexOf(t.tipo)>=0&&!t.solo_camas;
-  if(!falta.length&&!sofa&&!rq){doFinish(id);return}
+  var rtr=t.solo_camas?'':ROUTERS[t.apartamento];
+  if(!falta.length&&!sofa&&!rq&&!rtr){doFinish(id);return}
   FIN_REP=rq?null:'si';
   modal((falta.length?'<h3 style="color:var(--dn)">⚠️ '+esc(t.apartamento)+': peticiones sin hacer</h3><p style="font-size:13px;color:var(--mt);margin-bottom:8px">El cliente ha pedido esto. Marca lo que ya está puesto:</p>'+falta.map(function(r,i){return'<label class="chk"><input type="checkbox" id="fa'+i+'" data-falta="'+esc(r)+'"> '+esc(r)+'</label>'}).join(''):'<h3>'+(sofa?'🛋️ ':'✅ ')+esc(t.apartamento)+'</h3>')
     +(sofa?'<p style="font-size:14px;font-weight:700;margin:12px 0 4px">Este piso tiene sofá cama. Su ropa se deja siempre preparada:</p><label class="chk" style="font-size:16px;font-weight:700"><input type="checkbox" id="sofaCk" data-sofa> 🛋️ Ropa del sofá cama dejada</label><p style="font-size:12px;color:var(--mt);margin-top:6px">Sin marcarlo no se puede terminar el piso.</p>':'')
     +(rq?'<p style="font-size:15px;font-weight:800;margin:14px 0 6px">📦 ¿Está todo repuesto?</p><p style="font-size:12px;color:var(--mt);margin-bottom:6px">Toallas, sábanas, nórdico, trapos, cafetera… todo en su sitio.</p><div class="tr"><button type="button" class="btn" id="repSi" data-act="repsi" style="background:#e8f1df;color:#2f4a36">✅ Sí, todo puesto</button><button type="button" class="btn" id="repNo" data-act="repno" style="background:#fbf2cf;color:#6b4a00">⚠️ Falta algo</button></div><div id="fBox" hidden><p style="font-size:13px;margin:8px 0 2px">Pon cuántos faltan. Lo verá quien trabaje (hoy o mañana) para llevarlo:</p>'+faltaHtml()+'</div>':'')
-    +'<button class="bsub" id="finOk" data-act="finreq" data-id="'+id+'"'+(rq||sofa?' disabled':'')+' style="margin-top:14px;background:var(--ok)">Guardar y terminar</button><button class="blink" data-act="close">Volver</button>');
+    +(rtr?'<label class="chk" style="font-size:16px;font-weight:700;margin-top:12px"><input type="checkbox" id="routerCk" data-sofa> 📶 Router encendido y cuadro de luz conectado</label><p style="font-size:12px;color:var(--mt)">Da WiFi a: '+rtr+'</p>':'')
+    +'<button class="bsub" id="finOk" data-act="finreq" data-id="'+id+'"'+(rq||sofa||rtr?' disabled':'')+' style="margin-top:14px;background:var(--ok)">Guardar y terminar</button><button class="blink" data-act="close">Volver</button>');
 }
 async function doFinish(id,sofa){var t=tareaDe(id),m=t.inicio?mins(t.inicio):0;var ok=await act('tarea',{p_id:+id,p_accion:sofa?'terminar_sofa':'terminar'});if(ok)toast(m>t.minutos*1.3?'Habéis tardado más de lo normal. ¿Ha pasado algo? Cuéntaselo a Recepción 💬':OKS[Math.floor(Math.random()*OKS.length)])}
 function endShiftFlow(){
   var items=[];
   D.tareas.forEach(function(t){
     if(t.solo_camas)return;
-    if(t.tipo==='apagar'){items.push('🔴 ¿'+t.apartamento+' ha quedado APAGADO? (hoy no se limpia)');return}
+    var rtr=ROUTERS[t.apartamento];if(rtr)items.push('📶 ¿'+t.apartamento+': router encendido y cuadro de luz conectado? (da WiFi a '+rtr+')');
+    if(t.tipo==='apagar'){items.push('🔴 ¿'+t.apartamento+(rtr?': luces y calefacción apagadas?':' ha quedado APAGADO?')+' (hoy no se limpia)');return}
     if(!t.fin)items.push('⏱ ¿'+t.apartamento+' está terminado? (sigue abierto)');
-    if(t.energia==='off')items.push('🔴 ¿'+t.apartamento+' ha quedado APAGADO?');
-    if(t.energia==='router')items.push('📶 ¿El router de '+t.apartamento+' ha quedado ENCENDIDO?');
+    if(t.energia==='off')items.push('🔴 ¿'+t.apartamento+(rtr?': luces y calefacción apagadas?':' ha quedado APAGADO?'));
+    if(t.energia==='router'&&!rtr)items.push('📶 ¿El router de '+t.apartamento+' ha quedado ENCENDIDO?');
     t.peticiones.forEach(function(r){items.push('🛏️ ¿'+r+' puesto en '+t.apartamento+'?')});
     if(t.sofa_cama>0)items.push('🛋️ ¿Ropa del sofá cama dejada en '+t.apartamento+'?');
   });
@@ -985,10 +992,10 @@ document.addEventListener('click',async function(e){
   else if(a==='volverok'){closeModal();act('jornada_pausa',{p_accion:'volver',p_motivo:t.dataset.m},'▶ En marcha. Recepción ya lo sabe.')}
   else if(a==='endok'){closeModal();act('jornada',{p_accion:'terminar'},'¡Gran trabajo hoy! 🎉')}
   else if(a==='start'&&!t.dataset.ok){var ab=D.tareas.filter(function(x){return x.inicio&&!x.fin&&x.id!==+id})[0];if(ab){modal('<h3 style="color:var(--wn)">⚠️ '+esc(ab.apartamento)+' sigue abierto</h3><p style="text-align:center;margin-bottom:12px">Lo empezaste y no le diste a <b>Terminado</b>. ¿Lo has terminado?</p><button class="bsub" style="padding:15px;margin-bottom:8px;background:var(--ok)" data-act="startcierra" data-ab="'+ab.id+'" data-id="'+id+'">✅ Sí, está terminado. Empiezo '+esc(tareaDe(id).apartamento)+'</button><button class="bsub" style="padding:15px;margin-bottom:8px" data-act="start" data-ok="1" data-id="'+id+'">⏸️ No, lo dejo a medias y empiezo este</button><button class="blink" data-act="close">Volver</button>');return}closeModal();act('tarea',{p_id:+id,p_accion:'empezar'},'⏱ En marcha')}
-  else if(a==='startcierra'){closeModal();var abT=tareaDe(t.dataset.ab);if(abT&&abT.sofa_cama>0&&!abT.sofa_ok){toast('Antes, confirma la ropa del sofá cama de '+abT.apartamento);finishFlow(abT.id);return}if(await act('tarea',{p_id:+t.dataset.ab,p_accion:'terminar'},'✅ Cerrado'))act('tarea',{p_id:+id,p_accion:'empezar'},'⏱ En marcha')}
+  else if(a==='startcierra'){closeModal();var abT=tareaDe(t.dataset.ab);if(abT&&abT.sofa_cama>0&&!abT.sofa_ok){toast('Antes, confirma la ropa del sofá cama de '+abT.apartamento);finishFlow(abT.id);return}if(abT&&!abT.solo_camas&&ROUTERS[abT.apartamento]){toast('Antes, confirma el router de '+abT.apartamento);finishFlow(abT.id);return}if(await act('tarea',{p_id:+t.dataset.ab,p_accion:'terminar'},'✅ Cerrado'))act('tarea',{p_id:+id,p_accion:'empezar'},'⏱ En marcha')}
   else if(a==='start'){closeModal();act('tarea',{p_id:+id,p_accion:'empezar'},'⏱ En marcha')}
   else if(a==='stop'){closeModal();finishFlow(id)}
-  else if(a==='apagado')act('tarea',{p_id:+id,p_accion:'terminar'},'🔴 Apagado confirmado');
+  else if(a==='apagado'){var apT=tareaDe(id);if(apT&&ROUTERS[apT.apartamento])finishFlow(+id);else act('tarea',{p_id:+id,p_accion:'terminar'},'🔴 Apagado confirmado')}
   else if(a==='reset')act('tarea',{p_id:+id,p_accion:'reiniciar'},'Reabierto');
   else if(a==='camasini'){var tc=tareaDe(id);modal('<h3>🔑 Lo primero: la llave</h3><p class="mapt">📍 '+esc(tc.apartamento)+'</p><p style="font-size:15px;margin:8px 0">Antes de hacer las camas, mete la <b>llave del cliente dentro del cajetín</b>. Así tus compañeros saben dónde está la llave para entrar.</p><label class="chk" style="font-size:16px;font-weight:700"><input type="checkbox" id="llaveCk" data-llave> 🔑 Llave del cliente dentro del cajetín</label><p style="font-size:12px;color:var(--mt);margin-top:6px">Las llaves de limpieza te las llevas tú. Sin marcarlo no se pueden empezar las camas.</p><button class="bsub" id="camOk" data-act="camasiniok" data-id="'+id+'" disabled style="margin-top:14px;background:var(--ok)">▶ Empiezo camas</button><button class="blink" data-act="close">Volver</button>')}
   else if(a==='camasiniok'){var lk=$('llaveCk');if(lk&&!lk.checked){toast('Marca la llave del cajetín para poder empezar');return}closeModal();act('tarea',{p_id:+id,p_accion:'camas_empezar_llave'},'🛏️ Camas en marcha')}
@@ -1008,6 +1015,7 @@ document.addEventListener('click',async function(e){
     try{await rpc('olvidado_nuevo',{p_apartamento:apt,p_descripcion:od,p_foto:of?await reducir(of):null});BUSY=false;MODG=null;toast('🧳 Enviado: Recepción avisará al cliente');await load(true)}
     catch(er){BUSY=false;$('sync').textContent='Sin guardar';toast(er.codigo==='sin_conexion'?'No se ha enviado: no hay conexión. Vuelve a intentarlo.':'No se ha podido enviar. Avisa a Recepción.');vuelveModal()}}
   else if(a==='finreq'){var boxes=[].slice.call(document.querySelectorAll('[data-falta]')),sf=$('sofaCk');if(sf&&!sf.checked){toast('Marca la ropa del sofá cama para poder terminar');return}
+    var rk=$('routerCk');if(rk&&!rk.checked){toast('Marca que el router queda encendido');return}
     if(!FIN_REP){toast('¿Está todo repuesto? Elige una opción');return}
     var fits=FIN_REP==='no'?leerFaltas():[];if(FIN_REP==='no'&&!fits.length){toast('Pon cuántos faltan (o pulsa «Sí, todo puesto»)');return}
     if(fits.length){if(BUSY){toast(ESPERA);return}BUSY=true;try{await rpc('falta_apuntar',{p_apartamento:tareaDe(id).apartamento,p_items:fits})}catch(er){BUSY=false;toast(er.codigo==='sin_conexion'?'No se ha guardado: no hay conexión. Vuelve a pulsar.':'No se ha podido guardar. Avisa a Recepción.');return}BUSY=false;cargaFaltas()}
