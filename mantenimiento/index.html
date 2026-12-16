@@ -179,7 +179,7 @@ label.lb{display:block;font-size:13px;font-weight:700;color:var(--fg);margin:4px
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-15-miel";
+var APPV="2026-12-16-fotos2";
 var D=null,J=null,BUSY=false,MOD=null,FIL='Todos',VIS='hoy';try{VIS=localStorage.getItem('mant-vis')||'hoy'}catch(e){}
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var EST={pendiente:['Pendiente','pen'],asignado:['Asignado','pen'],en_curso:['En curso','cur'],terminado:['Terminado','fin']};
@@ -188,7 +188,7 @@ var LSEQ=0,ULT=0,ULT_TOQUE=Date.now(),T0=Date.now(),REFR=false,VNUEVA="",VV=fals
 var ESPERA='⏳ Se está guardando otra cosa. Espera un momento y vuelve a pulsar.';
 ['pointerdown','touchstart','keydown','input','wheel'].forEach(function(e){document.addEventListener(e,function(){ULT_TOQUE=Date.now()},{passive:true,capture:true})});
 /* Una llamada que se queda colgada (mala cobertura) se corta sola: 45 s, o 2 min si lleva foto. */
-(function(){var r0=window.rpc;window.rpc=function(fn,args){var ms=/foto/.test(fn)?120000:45000;return new Promise(function(ok,ko){var fin=false,tm=setTimeout(function(){if(fin)return;fin=true;var e=new Error('sin_conexion');e.codigo='sin_conexion';ko(e)},ms);r0(fn,args).then(function(v){if(fin)return;fin=true;clearTimeout(tm);ok(v)},function(e){if(fin)return;fin=true;clearTimeout(tm);ko(e)})})}})();
+(function(){var r0=window.rpc;window.rpc=function(fn,args){var ms=/foto|parte_nuevo/.test(fn)?120000:45000;return new Promise(function(ok,ko){var fin=false,tm=setTimeout(function(){if(fin)return;fin=true;var e=new Error('sin_conexion');e.codigo='sin_conexion';ko(e)},ms);r0(fn,args).then(function(v){if(fin)return;fin=true;clearTimeout(tm);ok(v)},function(e){if(fin)return;fin=true;clearTimeout(tm);ko(e)})})}})();
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove('show')},3000)}
 function fecha(ts){var d=new Date(ts);return d.getDate()+' '+MON[d.getMonth()].slice(0,3)}
@@ -327,9 +327,9 @@ setInterval(function(){if(!D)return;[].forEach.call(document.querySelectorAll('[
 function reducir(file){return new Promise(function(ok,ko){
   var fr=new FileReader();fr.onerror=function(){ko(new Error('no_se_pudo_leer'))};
   fr.onload=function(){var im=new Image();im.onerror=function(){ko(new Error('foto_no_valida'))};
-    im.onload=function(){var m=1280,w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,m/Math.max(w,h));
+    im.onload=function(){var m=1600,w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,m/Math.max(w,h));
       var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
-      c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',0.72))};
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);var d=c.toDataURL('image/jpeg',0.82);if(d.length>1400000)d=c.toDataURL('image/jpeg',0.7);ok(d)};
     im.src=fr.result};
   fr.readAsDataURL(file)})}
 var FOTO_ID=null;
@@ -517,8 +517,12 @@ document.addEventListener('click',async function(ev){
   else if(a==='verfotos'){modal('<h3>🖼️ Fotos · '+esc(p.apartamento)+'</h3><p class="loc">Cargando…</p><button class="blink" data-act="close">Cerrar</button>');
     try{var fs=await rpc('parte_fotos',{p_id:+id});if(!MOD)return;modal('<h3>🖼️ Fotos · '+esc(p.apartamento)+'</h3>'+(fs.length?fs.map(function(f){return'<figure style="margin:0 0 12px"><img src="'+esc(f.datos)+'" alt="Foto del arreglo" style="width:100%;border-radius:10px;display:block"><figcaption class="loc">'+esc(f.por||'')+' · '+fecha(f.creado)+'</figcaption></figure>'}).join(''):'<p class="empty">Sin fotos.</p>')+'<button class="blink" data-act="close">Cerrar</button>')}
     catch(e){closeModal();toast('No se han podido cargar las fotos')}}
-  else if(a==='nuevo'){var eds={};D.apartamentos.forEach(function(x){(eds[x.edificio]=eds[x.edificio]||[]).push(x.id)});modal('<h3>➕ Avería nueva</h3><label class="lb" for="mA">Apartamento</label><select class="fi" id="mA"><option value="">Elige el apartamento…</option>'+Object.keys(eds).map(function(e){return'<optgroup label="'+esc(e)+'">'+eds[e].map(function(x){return'<option>'+esc(x)+'</option>'}).join('')+'</optgroup>'}).join('')+'</select><label class="lb" for="mD">Qué pasa</label><textarea class="fi" id="mD" rows="3" placeholder="Qué está roto o falla"></textarea><select class="fi" id="mU"><option value="0">Puede esperar</option><option value="1">🔴 Urgente: hay que arreglarlo hoy</option></select><button class="bsub" data-act="nuevook">Avisar</button><button class="blink" data-act="close">Cancelar</button>')}
-  else if(a==='nuevook'){var ap=$('mA').value,de=$('mD').value.trim(),ur=$('mU').value==='1';if(!ap){toast('Elige el apartamento');return}if(!de){toast('Describe la avería');return}actM('incidencia',{p_apartamento:ap,p_descripcion:de,p_urgente:ur},ur?'🔴 Avería urgente apuntada':'🔧 Avería apuntada')}
+  else if(a==='nuevo'){var eds={};D.apartamentos.forEach(function(x){(eds[x.edificio]=eds[x.edificio]||[]).push(x.id)});modal('<h3>➕ Avería nueva</h3><label class="lb" for="mA">Apartamento</label><select class="fi" id="mA"><option value="">Elige el apartamento…</option>'+Object.keys(eds).map(function(e){return'<optgroup label="'+esc(e)+'">'+eds[e].map(function(x){return'<option>'+esc(x)+'</option>'}).join('')+'</optgroup>'}).join('')+'</select><label class="lb" for="mD">Qué pasa</label><textarea class="fi" id="mD" rows="3" placeholder="Qué está roto o falla"></textarea><select class="fi" id="mU"><option value="0">Puede esperar</option><option value="1">🔴 Urgente: hay que arreglarlo hoy</option></select><label class="lb" for="mF">📷 Fotos (mínimo 2: de cerca y de lejos)</label><input class="fi" type="file" id="mF" accept="image/*" multiple><button class="bsub" data-act="nuevook">Avisar</button><button class="blink" data-act="close">Cancelar</button>')}
+  else if(a==='nuevook'){var ap=$('mA').value,de=$('mD').value.trim(),ur=$('mU').value==='1';if(!ap){toast('Elige el apartamento');return}if(!de){toast('Describe la avería');return}
+    /* Chio 16/12 (R-16.12-PARTES-MANTENIMIENTO-2-FOTOS-OBLIGATORIAS): todo parte con al menos 2 fotos, que van con el parte. */
+    var fl=$('mF')&&$('mF').files?[].slice.call($('mF').files):[];if(fl.length<2){toast('📷 Faltan fotos: mínimo 2 (llevas '+fl.length+')');return}
+    if(BUSY){toast(ESPERA);return}var fts=[];try{for(var q=0;q<fl.length&&q<10;q++){toast('📷 Preparando foto '+(q+1)+'…');fts.push(await reducir(fl[q]))}}catch(e){toast('📷 Una foto no vale: vuelve a hacerla.');return}
+    actM('parte_nuevo',{p_apartamento:ap,p_descripcion:de,p_urgente:ur,p_fotos:fts,p_via:null},ur?'🔴 Avería urgente apuntada':'🔧 Avería apuntada')}
 });
 document.addEventListener('change',function(e){var x=e.target;if(x&&x.id==='mArr'&&$('mArrNo'))$('mArrNo').hidden=x.value!=='no'});
 document.addEventListener('change',async function(ev){

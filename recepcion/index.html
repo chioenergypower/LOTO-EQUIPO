@@ -82,6 +82,12 @@ a{color:var(--acc)}
 #chat form input{flex:1}
 .mic{width:44px;flex:none;border-radius:9px;border:1px solid var(--line);background:var(--bg);font-size:18px;cursor:pointer}
 .mic.on{background:var(--bad);color:#fff}
+#adjBar{display:flex;flex-wrap:wrap;gap:6px;padding:6px 8px 0;border-top:1px solid var(--line)}
+#adjBar[hidden]{display:none}
+#adjBar .adj{display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:4px 6px;font-size:13px;max-width:100%}
+#adjBar .adj img{width:42px;height:42px;object-fit:cover;border-radius:6px}
+#adjBar .adj button{border:none;background:none;font-size:16px;cursor:pointer;padding:0 2px}
+.fotosReq{font-size:12px;color:var(--mut);margin-top:4px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:0 8px 6px}
 .card,.piso,.alert{overflow-wrap:anywhere}
 .li>span.mut{white-space:nowrap;flex:none}
@@ -174,19 +180,21 @@ nav button.neon{border-color:#e0a21a;font-weight:700}
     <button>¿Está limpio Nordkapp?</button>
     <button>Parte de nieve y carretera</button>
   </div>
-  <form id="f"><button type="button" class="mic" id="mic" title="Dictar">🎤</button><input id="q" placeholder="Escribe o dicta tu pregunta…" autocomplete="off"><button class="btn">➤</button></form>
+  <div id="adjBar" hidden></div>
+  <input type="file" id="adjIn" accept="image/*,application/pdf" multiple hidden>
+  <form id="f"><button type="button" class="mic" id="adj" title="Mandar foto o PDF a Claude" aria-label="Mandar foto o PDF">📎</button><button type="button" class="mic" id="mic" title="Dictar">🎤</button><input id="q" placeholder="Escribe o dicta tu pregunta…" autocomplete="off"><button class="btn">➤</button></form>
 </section>
 
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-15-miel";
+var APPV="2026-12-16-adjuntos";
 /* Versión nueva: la app NO se recarga mientras haya algo abierto o a medio escribir (el chat, unas instrucciones, un formulario).
    Espera a que esté libre; mientras, sale un aviso arriba para actualizar a mano. */
 var VNUEVA="", ULT_TOQUE=0, ULT_CARGA=0, SIN_CON=false, VOLV=false;
 ["pointerdown","keydown","input"].forEach(function(ev){document.addEventListener(ev,function(){ULT_TOQUE=Date.now()},true)});
 /* Una llamada que se queda colgada (mala cobertura) se corta sola al minuto (2 min y medio si lleva foto). */
-(function(){var r0=window.rpc;window.rpc=function(fn,args){var ms=60000;try{for(var k in (args||{}))if(typeof args[k]==="string"&&args[k].length>20000)ms=150000}catch(e){}return new Promise(function(ok,ko){var fin=false,tm=setTimeout(function(){if(fin)return;fin=true;var e=new Error("sin_conexion");e.codigo="sin_conexion";ko(e)},ms);r0(fn,args).then(function(v){if(fin)return;fin=true;clearTimeout(tm);ok(v)},function(e){if(fin)return;fin=true;clearTimeout(tm);ko(e)})})}})();
+(function(){var r0=window.rpc;window.rpc=function(fn,args){var ms=60000;try{for(var k in (args||{}))if((typeof args[k]==="string"&&args[k].length>20000)||Array.isArray(args[k]))ms=150000}catch(e){}return new Promise(function(ok,ko){var fin=false,tm=setTimeout(function(){if(fin)return;fin=true;var e=new Error("sin_conexion");e.codigo="sin_conexion";ko(e)},ms);r0(fn,args).then(function(v){if(fin)return;fin=true;clearTimeout(tm);ok(v)},function(e){if(fin)return;fin=true;clearTimeout(tm);ko(e)})})}})();
 function escribiendo(){var ae=document.activeElement;return !!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))}
 /* Algo A MEDIAS de verdad (escribiendo, un formulario con texto, una ficha de reserva, una confirmación, el chat…): no se repinta ni se recarga. */
 function ocupadoFuerte(){
@@ -273,7 +281,7 @@ try{_tg=JSON.parse(sessionStorage.getItem("loto_tab")||"null");sessionStorage.re
 var ENSAYO=/[?&]prueba(=|&|$)/.test(location.search); /* ensayo (?prueba=1): habla con el asistente de prueba, que no envía ni guarda nada, y deja entrar con código */
 var PRUEBA=true; /* lo nuevo (agenda, buscador, chat, fichas…) ya es para todos: OK de Chio, 06/12/2026 */
 var NOMBRES={limpio:"🟢 Limpio",listo_para_entrar:"🟢 Listo · entra hoy",libre:"⚪ Libre",ocupado:"🔵 Ocupado",por_limpiar:"🔴 Por limpiar",limpiando:"🟠 Limpiando",bloqueado:"⛔ Cerrado",por_activar:"🟡 Por activar",sucio:"🧽 Sucio · limpiando"};
-var ERR={enlace_no_valido:"Tu enlace no es válido. Pide uno nuevo a Chio.",solo_recepcion:"Este enlace no es de recepción.",falta_email:"🔴 Sin email no hay reserva.",faltan_datos:"Faltan nombre o teléfono.",fechas_no_validas:"Revisa las fechas.",faltan_datos_factura:"🔴 Pasa de 400 €: faltan los datos para la factura (apellidos, DNI/NIF o pasaporte, dirección, código postal, ciudad y país).",supera_plazas:"🔴 Supera las plazas de la Junta de ese piso.",no_disponible:"🔴 Ese piso ya no está libre en esas fechas.",bajo_minimo:"🔴 Ese piso es de un propietario: no se puede reservar por menos de 140 € en total (Edén y Santa Fe 180 €, Blossom 160 €).",sin_conexion:"Sin conexión. Reintenta.",no_se_puede:"Esa reserva ya está pagada o anulada, o no se puede marcar.",material_no_existe:"Eso ya estaba marcado como comprado.",falta_texto:"Escribe qué hay que comprar."};
+var ERR={faltan_2_fotos:"📷 Faltan fotos: todo parte necesita al menos 2 (una de cerca y otra de lejos).",foto_muy_grande:"📷 Una foto pesa demasiado. Vuelve a hacerla.",foto_no_valida:"📷 Una de las fotos no se puede leer. Vuelve a hacerla.",maximo_10_fotos:"📷 Como mucho 10 fotos por parte.",enlace_no_valido:"Tu enlace no es válido. Pide uno nuevo a Chio.",solo_recepcion:"Este enlace no es de recepción.",falta_email:"🔴 Sin email no hay reserva.",faltan_datos:"Faltan nombre o teléfono.",fechas_no_validas:"Revisa las fechas.",faltan_datos_factura:"🔴 Pasa de 400 €: faltan los datos para la factura (apellidos, DNI/NIF o pasaporte, dirección, código postal, ciudad y país).",supera_plazas:"🔴 Supera las plazas de la Junta de ese piso.",no_disponible:"🔴 Ese piso ya no está libre en esas fechas.",bajo_minimo:"🔴 Ese piso es de un propietario: no se puede reservar por menos de 140 € en total (Edén y Santa Fe 180 €, Blossom 160 €).",sin_conexion:"Sin conexión. Reintenta.",no_se_puede:"Esa reserva ya está pagada o anulada, o no se puede marcar.",material_no_existe:"Eso ya estaba marcado como comprado.",falta_texto:"Escribe qué hay que comprar."};
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function fmt(d){if(!d)return"";var x=new Date(d);return x.toLocaleDateString("es-ES",{weekday:"short",day:"numeric",month:"short"})}
 function hora(d){return d?new Date(d).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}):""}
@@ -568,7 +576,7 @@ function pintar(){
   if(tab==="equipo"){
     var aps=D.pisos.map(function(p){return '<option>'+esc(p.apartamento)+'</option>'}).join("");
     h+=cargaHtml();
-    h+='<div class="card"><b>🔧 Avisar avería a mantenimiento</b><label>Apartamento</label><select id="pa">'+aps+'</select><label>Qué pasa</label><textarea id="pd" rows="2"></textarea><label style="display:flex;gap:6px;align-items:center;color:var(--fg)"><input type="checkbox" id="pu" style="width:auto"> 🔴 Urgente (hay cliente dentro / entra hoy)</label><div style="margin-top:8px"><button class="btn" onclick="nuevoParte()">Crear parte</button></div></div>';
+    h+='<div class="card"><b>🔧 Avisar avería a mantenimiento</b><label>Apartamento</label><select id="pa">'+aps+'</select><label>Qué pasa</label><textarea id="pd" rows="2"></textarea><label for="pfo">📷 Fotos (mínimo 2, que se vea bien qué pasa)</label><input type="file" accept="image/*" multiple id="pfo"><div class="fotosReq">Haz una de cerca y otra de lejos. Sin 2 fotos no se puede crear el parte.</div><label style="display:flex;gap:6px;align-items:center;color:var(--fg)"><input type="checkbox" id="pu" style="width:auto"> 🔴 Urgente (hay cliente dentro / entra hoy)</label><div style="margin-top:8px"><button class="btn" onclick="nuevoParte()">Crear parte</button></div></div>';
     if(!PRUEBA)h+='<div class="card"><b>'+(PRUEBA?'✉️ Mensaje a un compañero':'🧹 Mensaje a limpieza')+'</b><div class="mut">Solo apartamento, hora y peticiones. Nunca datos del cliente.</div>'+(PRUEBA?'<label>Para</label><select id="mp"><option value="limpieza">🧹 Todo el equipo de limpieza</option></select>':'')+'<label>Apartamento</label><select id="ma"><option value="">—</option>'+aps+'</select><label>Mensaje</label><textarea id="mt" rows="2" placeholder="Ej.: Iris entra a las 15:00, dejar cuna."></textarea><div style="margin-top:8px"><button class="btn" onclick="nuevoMensaje()">'+(PRUEBA?'Enviar':'Enviar a limpieza')+'</button></div></div>';
     if(PRUEBA){
       h+='<div class="avisos ag2" onclick="ir(\'mensajes\')"><span>✉️ Para escribir a un compañero o ver lo que os han escrito: pestaña 💬 Mensajes'+(MSN?' · <span class="nvo">'+MSN+(MSN>1?' nuevos':' nuevo')+'</span>':'')+'</span><span>Abrir ›</span></div>';
@@ -736,7 +744,9 @@ async function nuevaNota(){try{await rpc("rec_nota",{p_texto:document.getElement
 async function responder(id){var t=document.getElementById("r"+id).value;if(!t.trim())return;try{await rpc("rec_nota_responder",{p_id:id,p_respuesta:t});cargar()}catch(e){alert2(document.getElementById("app"),msgErr(e))}}
 function quitarNota(id,b){if(!confirmar(b.closest(".li"),"¿Quitarla de la lista?"))return;notaHecha(id)}
 async function notaHecha(id){try{await rpc("rec_nota_hecha",{p_id:id});cargar()}catch(e){}}
-async function nuevoParte(){var t=document.getElementById("pd").value.trim();if(!t)return;try{var n=await rpc("rec_parte",{p_apartamento:document.getElementById("pa").value,p_descripcion:t,p_urgente:document.getElementById("pu").checked});var urg=document.getElementById("pu").checked;document.getElementById("pd").value="";alertar(urg?"🔴 Parte urgente #"+n+" creado. José Luis lo ve ya en su app. Si en 15 minutos no contesta, sale el aviso en 💬 Mensajes.":"✔ Parte #"+n+" creado. Mantenimiento ya lo tiene.",urg?7000:3500);cargar()}catch(e){alert2(document.getElementById("app"),msgErr(e))}}
+/* Partes: mínimo 2 fotos (Chio 16/12, R-16.12-PARTES-MANTENIMIENTO-2-FOTOS-OBLIGATORIAS). Se reducen y se mandan con el parte, todo de una vez. */
+async function fotosParte(files){var fs=[].slice.call(files||[]).filter(function(f){return /^image\//.test(f.type)||!f.type});if(fs.length<2)throw new Error("Faltan fotos: mínimo 2 (llevas "+fs.length+"). Haz una de cerca y otra de lejos.");var out=[];for(var i=0;i<fs.length&&i<10;i++)out.push(await reducir(fs[i]));return out}
+async function nuevoParte(){var t=document.getElementById("pd").value.trim();if(!t){alert2(document.getElementById("app"),"Escribe qué pasa");return}var fi=document.getElementById("pfo");try{var fotos=await fotosParte(fi&&fi.files);var n=await rpc("parte_nuevo",{p_apartamento:document.getElementById("pa").value,p_descripcion:t,p_urgente:document.getElementById("pu").checked,p_fotos:fotos,p_via:"recepcion"});var urg=document.getElementById("pu").checked;document.getElementById("pd").value="";if(fi)fi.value="";alertar(urg?"🔴 Parte urgente #"+n+" creado. José Luis lo ve ya en su app. Si en 15 minutos no contesta, sale el aviso en 💬 Mensajes.":"✔ Parte #"+n+" creado. Mantenimiento ya lo tiene.",urg?7000:3500);cargar()}catch(e){alert2(document.getElementById("app"),msgErr(e))}}
 async function nuevoMensaje(){var t=document.getElementById("mt").value.trim();if(!t)return;try{await rpc("rec_mensaje",{p_para:"limpieza",p_apartamento:document.getElementById("ma").value,p_texto:t});alertar("✅ Enviado a limpieza");document.getElementById("mt").value="";cargar()}catch(e){alert2(document.getElementById("app"),msgErr(e))}}
 /* Reposiciones (Chio 08/12): precios de la lista de la base (si no carga, vale esta), cantidad con + y −, y desplegable si escriben «cuchillo» o «sartén» sin decir cuál.
    La cantidad es type=number A PROPÓSITO: ocupadoFuerte() no cuenta los number como «algo escrito»; con otro tipo, el «1» dejaría la pestaña sin actualizarse sola. */
@@ -752,7 +762,7 @@ function pintaDuda(box,inp,du,sigue){var e=document.getElementById(box),i=docume
 function dudaElegida(sel){var U=DUDA;if(!U||!sel.value)return;DUDA=null;var el=document.getElementById(U.inp),b=document.getElementById(U.box);if(b){b.hidden=true;b.innerHTML=""}if(!el)return;
   if(el.value.trim()===U.txt){var p=U.du.pos-1;el.value=U.txt.slice(0,p)+(p===0?sel.value:sel.value.toLowerCase())+U.txt.slice(p+U.du.len)}
   if(U.sigue)U.sigue()}
-function reducir(file){return new Promise(function(ok,ko){var fr=new FileReader();fr.onerror=function(){ko(new Error('no_se_pudo_leer'))};fr.onload=function(){var im=new Image();im.onerror=function(){ko(new Error('foto_no_valida'))};im.onload=function(){var m=1280,w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,m/Math.max(w,h));var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',0.72))};im.src=fr.result};fr.readAsDataURL(file)})}
+function reducir(file){return new Promise(function(ok,ko){var fr=new FileReader();fr.onerror=function(){ko(new Error('no_se_pudo_leer'))};fr.onload=function(){var im=new Image();im.onerror=function(){ko(new Error('foto_no_valida'))};im.onload=function(){var m=1600,w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,m/Math.max(w,h));var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);var d=c.toDataURL('image/jpeg',0.82);if(d.length>1400000)d=c.toDataURL('image/jpeg',0.7);ok(d)};im.src=fr.result};fr.readAsDataURL(file)})}
 function petsHtml(ps){ps=[].concat(ps||[]).map(function(p){return typeof p==="string"?p:(p.texto||p.nombre||JSON.stringify(p))});
   var fu=ps.filter(function(p){return p.indexOf("🔥")===0}),ot=ps.filter(function(p){return p.indexOf("🔥")!==0});
   return fu.map(function(p){return '<div style="background:#ffedd5;border:2px solid #c2410c;border-radius:8px;padding:8px 10px;margin:6px 0;color:#7c2d12;font-weight:600">'+esc(p)+'</div>'}).join("")+(ot.length?'<div>📝 '+esc(ot.join(" · "))+'</div>':'')}
@@ -790,7 +800,7 @@ async function cargarActivar(callado){
         '<div id="su'+i+'" hidden class="card" style="margin-top:8px;border:2px solid #b91c1c"><b>🧽 '+esc(x.apartamento)+' no está limpio</b><div class="mut">Se avisa al momento a la pareja de limpieza con menos trabajo hoy y a Claude. Te diremos quién va.</div><textarea id="sun'+i+'" rows="2" placeholder="¿Qué has visto? (opcional)"></textarea><div class="acc"><button class="btn" style="background:#b91c1c" onclick="pisoSucio('+x.id+','+i+',this)">🚨 Avisar a limpieza</button></div></div>':'')+
       (ck.length?'<div id="ck'+i+'" hidden class="card" style="margin-top:8px;border:2px solid #b45309"><b>📋 Antes de dar por activado '+esc(x.apartamento)+'</b><div class="mut">Marca cada punto cuando lo hayas comprobado.</div>'+ck.map(function(c){return '<label style="display:flex;gap:10px;align-items:center;padding:9px 0;font-size:16px;border-bottom:1px solid #e5e7eb"><input type="checkbox" style="width:22px;height:22px;flex:none;margin:0" onchange="ckMira('+i+')"> <span>'+esc(c)+'</span></label>'}).join("")+'<div class="acc"><button class="btn" id="ckb'+i+'" disabled onclick="activar('+x.id+',true)">✅ Todo comprobado · Activado</button></div></div>':'')+
       '<div id="rep'+i+'" hidden class="card" style="margin-top:8px"><b>🔄 ¿Qué has puesto en '+esc(x.apartamento)+'?</b><select id="rs'+i+'"><option value="">Elige…</option>'+REPO.map(function(r){return '<option value="'+esc(r[0])+'">'+esc(r[0])+' · '+repoEur(r[1])+'</option>'}).join("")+'</select><input id="ro'+i+'" placeholder="Si es otra cosa, escríbela aquí">'+cantHtml("rc"+i)+'<div id="rd'+i+'" hidden></div><div class="mut">El precio lo pone el programa. Si no está en la lista, queda apuntado sin precio y se le pone después.</div><label>📷 Foto (opcional)</label><input type="file" accept="image/*" id="rf'+i+'"><div class="acc"><button class="btn" onclick="reponer('+i+',\''+esc(x.apartamento)+'\')">Apuntar</button></div></div>'+
-      '<div id="inc'+i+'" hidden class="card" style="margin-top:8px"><b>🔧 Incidencia en '+esc(x.apartamento)+'</b><textarea id="id'+i+'" rows="3" placeholder="¿Qué está roto o no funciona?"></textarea><label>📷 Fotos</label><input type="file" accept="image/*" multiple id="if'+i+'"><div class="acc"><button class="btn s" onclick="incidencia('+i+',\''+esc(x.apartamento)+'\',false)">Enviar a mantenimiento (puede esperar)</button><button class="btn" style="background:#b91c1c;color:#fff" onclick="incidencia('+i+',\''+esc(x.apartamento)+'\',true)">🔴 URGENTE · avisar a mantenimiento ya</button></div></div>'+
+      '<div id="inc'+i+'" hidden class="card" style="margin-top:8px"><b>🔧 Incidencia en '+esc(x.apartamento)+'</b><textarea id="id'+i+'" rows="3" placeholder="¿Qué está roto o no funciona?"></textarea><label>📷 Fotos (mínimo 2)</label><input type="file" accept="image/*" multiple id="if'+i+'"><div class="fotosReq">Una de cerca y otra de lejos. Sin 2 fotos no se envía.</div><div class="acc"><button class="btn s" onclick="incidencia('+i+',\''+esc(x.apartamento)+'\',false)">Enviar a mantenimiento (puede esperar)</button><button class="btn" style="background:#b91c1c;color:#fff" onclick="incidencia('+i+',\''+esc(x.apartamento)+'\',true)">🔴 URGENTE · avisar a mantenimiento ya</button></div></div>'+
     '</div>';
   });
   if(SE.length){
@@ -862,8 +872,7 @@ async function reponer(i,apt){var box=document.getElementById("rep"+i),se=docume
   finally{delete box.dataset.busy}}
 async function incidencia(i,apt,urg){var d=document.getElementById("id"+i).value.trim(),fs=[].slice.call(document.getElementById("if"+i).files);var box=document.getElementById("inc"+i);
   if(!d){alert2(box,"Escribe qué pasa");return}
-  try{var pid=+box.dataset.pid||0;if(!pid){pid=await rpc("incidencia_v2",{p_apartamento:apt,p_descripcion:d,p_urgente:urg});box.dataset.pid=pid}
-    for(var j=+box.dataset.nf||0;j<fs.length&&j<10;j++){await rpc("parte_foto",{p_id:pid,p_datos:await reducir(fs[j])});box.dataset.nf=j+1}
+  try{var pid=+box.dataset.pid||0;if(!pid){var fotos=await fotosParte(fs);pid=await rpc("parte_nuevo",{p_apartamento:apt,p_descripcion:d,p_urgente:urg,p_fotos:fotos,p_via:null});box.dataset.pid=pid}
     alert2(document.getElementById("act"),urg?"🔴 Parte urgente #"+pid+" enviado. José Luis lo ve ya en su app y Claude avisa por WhatsApp.":"🔧 Parte #"+pid+" enviado a mantenimiento.");cargarActivar()}catch(e){alert2(box,msgErr(e))}}
 /* ── Destello «neón»: lo pendiente importante salta a la vista (pestañas con algo sin cerrar y avisos por atender) ── */
 var ACT_N=0;
@@ -1351,12 +1360,43 @@ async function preguntar(t){
     log.scrollTop=1e9;
   }catch(e){falla("Sin conexión con el asistente. Reintenta.")}
 }
+/* 📎 Fotos y PDF para Claude (Chio 16/12): se guardan en la nube (privado) y le llega a Claude una tarea con el enlace y el texto. */
+var ADJ=[];
+function adjPinta(){var b=document.getElementById("adjBar");if(!b)return;b.hidden=!ADJ.length;b.innerHTML="";
+  ADJ.forEach(function(a,i){var d=document.createElement("div");d.className="adj";
+    if(a.prev){var im=document.createElement("img");im.src=a.prev;im.alt="";d.appendChild(im)}else{var s0=document.createElement("span");s0.textContent="📄";d.appendChild(s0)}
+    var s=document.createElement("span");s.textContent=a.f.name.length>22?a.f.name.slice(0,20)+"…":a.f.name;d.appendChild(s);
+    var x=document.createElement("button");x.type="button";x.textContent="✕";x.setAttribute("aria-label","Quitar");x.onclick=function(){ADJ.splice(i,1);adjPinta()};d.appendChild(x);b.appendChild(d)});
+  if(window.__enc)window.__enc()}
+document.getElementById("adj").onclick=function(){if(ADJ.length>=6){burbuja("Como mucho 6 archivos a la vez.","a");return}var i=document.getElementById("adjIn");i.value="";i.click()};
+document.getElementById("adjIn").onchange=function(){[].slice.call(this.files||[]).forEach(function(f){if(ADJ.length>=6)return;
+  if(!/^image\//.test(f.type)&&f.type!=="application/pdf"){burbuja("«"+f.name+"»: solo fotos o PDF.","a");return}
+  if(f.type==="application/pdf"&&f.size>10485760){burbuja("«"+f.name+"» pesa más de 10 MB: no se puede mandar.","a");return}
+  var a={f:f,prev:null};ADJ.push(a);if(/^image\//.test(f.type)){try{a.prev=URL.createObjectURL(f)}catch(e){}}});adjPinta()};
+function leerB64(f){return new Promise(function(ok,ko){var r=new FileReader();r.onerror=function(){ko(new Error("no_se_pudo_leer"))};r.onload=function(){ok(r.result)};r.readAsDataURL(f)})}
+async function enviarAdjuntos(t){
+  var lista=ADJ.slice(),nf=lista.length;ADJ=[];adjPinta();chat.hidden=false;
+  var it={ts:Date.now(),q:"📎 "+nf+(nf===1?" archivo":" archivos")+" para Claude"+(t?" · "+t:""),a:""};
+  chatHora(burbuja(it.q,"u"),it.ts);var w=burbuja("Subiendo…","a");
+  if(!lotoClave()){w.textContent=SIN_ENLACE;return}
+  CHAT.push(it);chatGuarda();
+  var nota=0,mal=0;
+  for(var i=0;i<lista.length;i++){var f=lista[i].f;w.textContent="Subiendo "+(i+1)+" de "+nf+"…";
+    try{var es=/^image\//.test(f.type),datos=es?await reducir(f):await leerB64(f);
+      var r=await fetch(LOTO.url+"/functions/v1/rec-adjunto",{method:"POST",headers:{"Content-Type":"application/json",apikey:LOTO.anon,Authorization:"Bearer "+LOTO.anon},
+        body:JSON.stringify({k:lotoClave(),nombre:f.name,tipo:es?"image/jpeg":f.type,datos:datos,texto:t,nota:nota||null})});
+      var j=await r.json();if(!j.ok)throw new Error(j.error||"error");if(!nota)nota=j.nota||0}
+    catch(e){mal++}}
+  var ok=nf-mal;
+  it.a=ok?("✅ "+(ok===1?"Enviado":"Enviados "+ok)+" a Claude"+(nota?" (tarea nº "+nota+")":"")+". Lo mira en su próxima revisión y lo que haga te sale en Avisos."+(mal?" ⚠️ "+mal+" no se "+(mal===1?"ha":"han")+" podido subir: vuelve a mandarlo.":"")):"⚠️ No se ha podido enviar. Revisa la cobertura y vuelve a intentarlo.";
+  if(!ok)it.e=1;w.textContent=it.a;chatGuarda();log.scrollTop=1e9;
+  if(ok&&t)preguntar(t+" (Le he mandado a Claude "+ok+(ok===1?" archivo":" archivos")+" con esto: no hace falta que vuelvas a apuntarlo.)")}
 if(ASIS!=="recepcion-asistente")document.getElementById("fab").style.outline="3px dashed #e67e22";
 chatPinta();
 /* Lo que se está escribiendo o dictando tampoco se pierde si la página se recarga. */
 (function(){var q=document.getElementById("q");try{var b=sessionStorage.getItem("loto_chat_b");if(b){q.value=b;if(window.__qaj)window.__qaj()}}catch(e){}
   q.addEventListener("input",function(){try{sessionStorage.setItem("loto_chat_b",q.value)}catch(e){}})})();
-document.getElementById("f").onsubmit=function(e){e.preventDefault();var q=document.getElementById("q");var t=q.value.trim();if(window.__micOff)window.__micOff();if(PRUEBA&&matchMedia("(pointer:coarse)").matches)q.blur();q.value="";try{sessionStorage.removeItem("loto_chat_b")}catch(e){}if(window.__qaj)window.__qaj();if(PRUEBA&&t){var lim=function(){var v=q.value.trim();if(v&&(v===t||(document.activeElement!==q&&t.indexOf(v)>-1))){q.value="";if(window.__qaj)window.__qaj()}};setTimeout(lim,60);setTimeout(lim,300);setTimeout(lim,900)}preguntar(t)};
+document.getElementById("f").onsubmit=function(e){e.preventDefault();var q=document.getElementById("q");var t=q.value.trim();if(window.__micOff)window.__micOff();if(PRUEBA&&matchMedia("(pointer:coarse)").matches)q.blur();q.value="";try{sessionStorage.removeItem("loto_chat_b")}catch(e){}if(window.__qaj)window.__qaj();if(PRUEBA&&t){var lim=function(){var v=q.value.trim();if(v&&(v===t||(document.activeElement!==q&&t.indexOf(v)>-1))){q.value="";if(window.__qaj)window.__qaj()}};setTimeout(lim,60);setTimeout(lim,300);setTimeout(lim,900)}if(ADJ.length)enviarAdjuntos(t);else preguntar(t)};
 document.querySelectorAll(".chips button").forEach(function(b){b.onclick=function(){var q=document.getElementById("q");if(b.textContent.indexOf("…")>-1){q.value=b.textContent;q.focus()}else preguntar(b.textContent)}});
 (function(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition,m=document.getElementById("mic");if(!SR){m.hidden=true;return}
   var rec=new SR();rec.lang="es-ES";rec.interimResults=true;var on=false;
