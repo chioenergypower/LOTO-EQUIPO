@@ -206,7 +206,7 @@ footer button{border:0;background:none;color:var(--mut);text-decoration:underlin
 <script>
 /* App del propietario (v4, 10/12/2026). Cada móvil tiene su clave propia (localStorage «prop_k»); se entra con el enlace que envía Loto.
    De los huéspedes de Booking/Airbnb solo se ven fechas, canal, personas y dinero; nunca su nombre. */
-var APPV="2026-12-15-v7c";
+var APPV="2026-12-16-avalanch";
 var K=null,D=null,TAB="inicio",PISO=null,BUSY=false,ULT=0,FALLO=null;
 function est0(){return {dat:null,piso:null,ts:0,carga:false,fallo:0}}
 var AN=est0(),CA=est0(),DO=est0(),FA=est0(),AV=est0(),MP=est0();AN.anio=null;CA.desde=null;
@@ -534,7 +534,7 @@ function cierraVisor(){VIS=null;$("visor").hidden=true;$("visor").innerHTML=""}
 /* ── Cuentas (mes y año) ── */
 function lineasMes(x){
   var pro=x.forma==="propia",iva=+x.iva||0,t=row("Pagaron los huéspedes",eur(x.total),"n")+(iva?row("IVA 10 % (lo declaras tú)",'<span class="neg">−'+eur(iva)+"</span>"):"")+
-    row("Comisiones Booking / Airbnb",'<span class="neg">−'+eur(x.comision)+"</span>")+row(pro?"Loto (limpieza y llave)":"Servicio de Loto (IVA incl.)",'<span class="neg">−'+eur(x.loto)+"</span>")+
+    row("Comisiones Booking / Airbnb",'<span class="neg">−'+eur(x.comision)+"</span>")+(+x.loto?row(pro?"Loto (limpieza y llave)":"Servicio de Loto (IVA incl.)",'<span class="neg">−'+eur(x.loto)+"</span>"):"")+
     (iva?row("Te vuelve el IVA",'<span class="pos">+'+eur(iva)+"</span>"):"")+row("Tus reservas",eur(x.propietario),"tot");
   (x.propias||[]).forEach(function(p){t+=row("Tu estancia "+fd(p.entrada)+" → "+fd(p.salida),'<span class="neg">−'+eur(p.importe)+"</span>")});
   if(+x.internet)t+=row("Internet del mes",'<span class="neg">−'+eur(x.internet)+"</span>");
@@ -547,7 +547,7 @@ function vMesDd(x,abierto){
   if(x.vacio)return dd("m"+x.mes,"📆",Fmes(x.mes),"Sin reservas","",vac("Este mes no ha salido ninguna reserva."),false);
   var det=x.detalle||[];
   var res=det.map(function(r){var c=colorCanal(r.canal);return '<div class="it"><div><span class="pt" style="background:'+COL[c][1]+'"></span><b>'+fd(r.entrada)+" → "+fd(r.salida)+'</b> <span class="m">· '+canal(r.canal)+"</span></div>"+
-    '<div class="g2"><span>Paga el huésped</span><span>'+eur(r.total)+"</span>"+(+r.iva?"<span>IVA</span><span>−"+eur(r.iva)+"</span>":"")+"<span>Comisión</span><span>−"+eur(r.comision)+"</span><span>Loto</span><span>−"+eur(r.loto)+"</span>"+(+r.iva?"<span>Vuelve el IVA</span><span>+"+eur(r.iva)+"</span>":"")+'<span class="b">Para ti</span><span class="b">'+eur(r.propietario)+"</span></div></div>"}).join("");
+    '<div class="g2"><span>Paga el huésped</span><span>'+eur(r.total)+"</span>"+(+r.iva?"<span>IVA</span><span>−"+eur(r.iva)+"</span>":"")+"<span>Comisión</span><span>−"+eur(r.comision)+"</span>"+(+r.loto?"<span>Loto</span><span>−"+eur(r.loto)+"</span>":"")+(+r.iva?"<span>Vuelve el IVA</span><span>+"+eur(r.iva)+"</span>":"")+'<span class="b">Para ti</span><span class="b">'+eur(r.propietario)+"</span></div></div>"}).join("");
   var fl=(x.facturas_loto||[]).map(function(f){return row("Factura de Loto "+esc(f.numero||""),eur(f.total))}).join("");
   var inner=lineasMes(x)+dd("mr"+x.mes,"🧾","Las "+det.length+" reservas","Una a una","",res||vac("Ninguna."),false)+fl+
     '<div class="acc"><a class="btn s" href="../factura/#liq='+x.mes+"&piso="+encodeURIComponent(PISO)+'" target="_blank" rel="noopener">📄 Liquidación PDF</a><button class="btn s cl" data-csvmes="'+x.mes+'">⬇️ Excel</button></div>';
@@ -609,6 +609,8 @@ function vIva(a){
 /* ── Hacienda (modelo 303, 390 y renta) ── */
 function trimestres(ms){var q=[[],[],[],[]];ms.forEach(function(m){if(!m.vacio)q[Math.floor((+m.mes.slice(5)-1)/3)].push(m)});return q}
 var USO={me_alojo:1,reserva:1,cerrar:1};
+/* sql/161: Suite Avalanch (forma «propia»): lo de Loto no sale en su app */
+function sinLoto(){var J=AN.dat;return !!(J&&(J.meses||[]).some(function(m){return m.forma==="propia"}))}
 function gastosMes(m){var g={loto:+m.loto||0,lotoIva:0,com:+m.comision||0,arr:0,int:+m.internet||0,uso:+m.estancias_prop_eur||0,l:[]};
   if(m.forma!=="propia")g.lotoIva=m.loto_iva!=null?+m.loto_iva:g.loto-n2(g.loto/1.21);g.lotoBase=n2(g.loto-g.lotoIva);
   (m.cargos||[]).forEach(function(c){if(USO[c.tipo])g.uso+=+c.importe||0;else{g.arr+=+c.importe||0;g.l.push(c)}});
@@ -618,12 +620,12 @@ function sumaQ(l){var s={total:0,iva:0,com:0,loto:0,lotoIva:0,otros:0,uso:0};l.f
 function vGastos(ms){
   var lista=ms.filter(function(m){return !m.vacio}).slice().reverse(),t={lotoBase:0,lotoIva:0,com:0,arr:0,int:0,uso:0,ded:0};
   lista.forEach(function(m){var g=gastosMes(m);["lotoBase","lotoIva","com","arr","int","uso","ded"].forEach(function(k){t[k]+=g[k]})});
-  var inner=row("Servicio de Loto (sin IVA)",eur(t.lotoBase),"n")+row("IVA de ese servicio (21 %)",eur(t.lotoIva))+'<div class="m">El IVA lo descuentas en el 303; el resto, en la renta.</div>'+
+  var inner=(t.lotoBase||t.lotoIva?row("Servicio de Loto (sin IVA)",eur(t.lotoBase),"n")+row("IVA de ese servicio (21 %)",eur(t.lotoIva))+'<div class="m">El IVA lo descuentas en el 303; el resto, en la renta.</div>':"")+
     row("Comisiones Booking / Airbnb",eur(t.com))+row("Arreglos y otros cargos",eur(t.arr))+row("Internet",eur(t.int))+row("Gastos que puedes desgravar",eur(t.ded),"fin");
   if(t.uso)inner+='<div class="m">Aparte: '+eur(t.uso)+" de limpiezas de tus estancias y de tus reservas para otras personas. Es uso propio: normalmente no se desgrava (pregúntale a tu asesor).</div>";
   lista.forEach(function(m){var g=gastosMes(m),fl=(m.facturas_loto||[]).map(function(f){return row("Factura de Loto N.º "+esc(f.numero||""),eur(f.total))}).join("");
-    inner+=dd("hg"+m.mes,"📆",Fmes(m.mes),(m.facturas_loto||[]).length?"Con factura de Loto":"Factura de Loto: a primeros del mes siguiente",eur(g.ded),
-      row("Servicio de Loto (IVA incl.)",eur(g.loto),"n")+row("Comisiones Booking / Airbnb",eur(g.com))+g.l.map(function(c){return row(esc(c.concepto),eur(c.importe))+(c.tipo==="arreglo"?arrDet(c):"")}).join("")+
+    inner+=dd("hg"+m.mes,"📆",Fmes(m.mes),!g.loto?"Gastos del mes":(m.facturas_loto||[]).length?"Con factura de Loto":"Factura de Loto: a primeros del mes siguiente",eur(g.ded),
+      (g.loto?row("Servicio de Loto (IVA incl.)",eur(g.loto),"n"):"")+row("Comisiones Booking / Airbnb",eur(g.com))+g.l.map(function(c){return row(esc(c.concepto),eur(c.importe))+(c.tipo==="arreglo"?arrDet(c):"")}).join("")+
       (g.int?row("Internet",eur(g.int)):"")+fl+docsMes("factura_canal",m.mes).map(docRow).join(""),false)});
   inner+='<div class="m" style="margin-top:8px">Para desgravar un gasto hace falta su factura. Las de Loto y las de Booking y Airbnb las tienes aquí y en «Documentos». Tus gastos (IBI, comunidad, seguro…) los puedes subir en «Para tu renta».</div>';
   return dd("hgas","💸","Tus gastos","Lo que puedes desgravar",eur(t.ded),inner,false)}
@@ -648,10 +650,10 @@ function vRenta(an,J){
   var ing=n2(an.total-an.iva),gas=n2(an.com+(an.loto-an.lotoIva)+an.otros),rend=n2(ing-gas-tgp);
   var fl=[];(J.meses||[]).forEach(function(m){(m.facturas_loto||[]).forEach(function(f){fl.push(f.numero)})});var fcn=docsMes("factura_canal").filter(function(d){return String(d.mes||"").slice(0,4)===String(J.anio)});
   var t=row("Ingresos sin IVA",eur(ing),"n")+row("Comisiones Booking / Airbnb",'<span class="neg">−'+eur(an.com)+"</span>")+
-    row("Servicio de Loto (sin IVA)",'<span class="neg">−'+eur(an.loto-an.lotoIva)+"</span>")+row("Internet y arreglos",'<span class="neg">−'+eur(an.otros)+"</span>")+
+    (an.loto?row("Servicio de Loto (sin IVA)",'<span class="neg">−'+eur(an.loto-an.lotoIva)+"</span>"):"")+row("Internet y arreglos",'<span class="neg">−'+eur(an.otros)+"</span>")+
     row("Tus gastos (los que subes tú)",tgp?'<span class="neg">−'+eur(tgp)+"</span>":eur(0))+row("Rendimiento",eur(rend),"fin");
   t+='<div class="it"><b>Las facturas que cuentan</b>'+
-    '<div class="m">🧾 Facturas de Loto: '+(fl.length?esc(fl.join(", ")):"llegan a primeros de cada mes")+"</div>"+
+    (sinLoto()?"":'<div class="m">🧾 Facturas de Loto: '+(fl.length?esc(fl.join(", ")):"llegan a primeros de cada mes")+"</div>")+
     '<div class="m">🧾 Facturas de Booking y Airbnb: '+(fcn.length?fcn.length+" (en «Tus gastos», en su mes)":"las subimos cada mes en cuanto llegan")+"</div>"+
     '<div class="m">🧾 Tus justificantes: '+(gp.length?gp.length:"ninguno todavía")+"</div></div>";
   t+='<div class="it"><b>Sube tus gastos del piso</b><div class="m">Si quieres, ve subiendo aquí los gastos de tu piso: IBI, comunidad, seguro, luz y agua, basura, reparaciones, muebles, asesoría… Quedan guardados con su factura, se restan arriba y salen en el Excel para tu asesor.</div>'+
@@ -674,7 +676,7 @@ function vHac(){
     '<div class="acc"><button class="btn s cl" data-csvhac="1">⬇️ Excel para tu asesor</button></div></section>';
   h+=dd("hqque","❓","¿Qué tengo que presentar?","En 4 pasos","",
     '<div class="it"><b>1 · Alta en el IVA (modelo 036)</b><div class="m">Una sola vez. Súbela en «Facturas».</div></div>'+
-    '<div class="it"><b>2 · Cada trimestre: modelo 303</b><div class="m">El IVA del 10 % de tus reservas, menos el IVA del servicio de Loto.</div></div>'+
+    '<div class="it"><b>2 · Cada trimestre: modelo 303</b><div class="m">El IVA del 10 % de tus reservas'+(sinLoto()?'.':', menos el IVA del servicio de Loto.')+'</div></div>'+
     '<div class="it"><b>3 · En enero: modelo 390</b><div class="m">El resumen del IVA de todo el año.</div></div>'+
     '<div class="it"><b>4 · En la renta</b><div class="m">Lo que ganas con el piso, restando tus gastos (abajo, «Tus gastos» y «Para tu renta», donde puedes subir el IBI, la comunidad…).</div></div>',!OPEN.hqvisto);
   ["1.er","2.º","3.er","4.º"].forEach(function(nm,i){if(!q[i].length)return;var s=sumaQ(q[i]),meses=q[i].map(function(m){return MS[+m.mes.slice(5)-1]}).join(", ");
@@ -682,7 +684,7 @@ function vHac(){
       row("IVA de tus reservas (10 %)",eur(s.iva),"n")+'<div class="m">Es el IVA repercutido: lo pagaron tus huéspedes.</div>'+
       row("IVA del servicio de Loto (21 %)",'<span class="neg">−'+eur(s.lotoIva)+"</span>")+'<div class="m">Es el IVA soportado: lo descuentas con la factura de Loto.</div>'+
       row("A ingresar",eur(s.res),"fin")+'<div class="m">Se presenta '+PLAZO[i]+". Cifras orientativas: confírmalas con tu asesor.</div>",false)});
-  h+=dd("h390","📘","Resumen del año · modelo 390","Se presenta en enero",eur(an.res),row("IVA repercutido (10 %)",eur(an.iva),"n")+row("IVA soportado (Loto, 21 %)",'<span class="neg">−'+eur(an.lotoIva)+"</span>")+row("Resultado del año",eur(an.res),"fin"),false);
+  h+=dd("h390","📘","Resumen del año · modelo 390","Se presenta en enero",eur(an.res),row("IVA repercutido (10 %)",eur(an.iva),"n")+(an.lotoIva?row("IVA soportado (Loto, 21 %)",'<span class="neg">−'+eur(an.lotoIva)+"</span>"):"")+row("Resultado del año",eur(an.res),"fin"),false);
   h+=vGastos(J.meses||[]);
   h+=vNoches(J.meses||[]);
   h+=vRenta(an,J);
@@ -748,7 +750,7 @@ function vPiso(){
   h+=dd("mfijo","💶","Lo que se descuenta","Cada mes y en cada caso","",
     (+fj.internet?row("Internet",eur(fj.internet)+" / mes","n"):row("Cargos fijos","Ninguno","n"))+
     (rp.pct?row("Servicio de Loto",rp.pct+" % por reserva"+(mn?" (mín. "+eur(mn)+")":"")):"")+
-    (co.me_alojo!=null?row("Limpieza cuando te alojas tú",eur(co.me_alojo)):"")+row("Nueva reserva tuya para otra persona",eur(co.reserva!=null?co.reserva:140))+row("Bloquear fechas","Sin coste")+
+    (co.me_alojo!=null?row("Limpieza cuando te alojas tú",+co.me_alojo?eur(co.me_alojo):"Sin coste"):"")+row("Nueva reserva tuya para otra persona",(co.reserva!=null&&!+co.reserva)?"Sin coste":eur(co.reserva!=null?co.reserva:140))+row("Bloquear fechas","Sin coste")+
     '<div class="m">Cada arreglo sale en Cuentas, en su mes, con su fecha, lo que ha costado (mano de obra y material) y sus fotos.</div>',false);
   if(J.ficha){
     var dist=[[f.dormitorios,"dormitorio","dormitorios"],[f.banos,"baño","baños"],[f.aseos,"aseo","aseos"],[f.plazas,"plaza","plazas"],[f.camas_matrimonio,"cama de matrimonio","camas de matrimonio"],[f.camas_individuales,"cama individual","camas individuales"],[f.sofas_cama,"sofá cama","sofás cama"],[f.literas,"litera","literas"]]
