@@ -194,11 +194,11 @@ function pintaLiq(x){
     '<div class="blq"><div><h2>'+(ts.length>1?"Propietarios":"Propietario")+"</h2>"+ts.map(function(t){return "<div><b>"+esc(t.nombre)+"</b> · NIF "+esc(t.nif)+(ts.length>1?" · "+pctTxt(t.pct)+" %":"")+"</div>"}).join("")+
     '</div><div><h2>Intermediaria</h2><div><b>'+esc(x.intermediaria||"Loto Nevada S.L.")+'</b></div><div class="m">Cobra las reservas en tu nombre y te las liquida.</div></div></div>'+
     '<table><thead><tr><th>Estancia</th><th class="n">Para ti</th></tr></thead><tbody>'+
-    det.map(function(d){return "<tr><td>"+fd(d.entrada).slice(0,5)+" – "+fd(d.salida).slice(0,5)+" · "+(+d.noches||0)+" noches"+'<br><span class="en">'+esc(d.canal||"")+" · pagado "+eur(d.total)+" · Loto "+eur(d.loto)+(+d.iva?"":" · sin IVA")+'</span></td><td class="n">'+eur(d.propietario)+"</td></tr>"}).join("")+
+    det.map(function(d){return "<tr><td>"+fd(d.entrada).slice(0,5)+" – "+fd(d.salida).slice(0,5)+" · "+(+d.noches||0)+" noches"+'<br><span class="en">'+esc(d.canal||"")+" · pagado "+eur(d.total)+(+d.loto?" · Loto "+eur(d.loto):"")+(+d.iva?"":" · sin IVA")+'</span></td><td class="n">'+eur(d.propietario)+"</td></tr>"}).join("")+
     "</tbody></table><table><tbody>"+
     r("Cobrado a los huéspedes en tu nombre",eur(x.total))+(iva?r('<span class="en">de ello, IVA del 10 % (lo declaras tú)</span>',eur(iva)):"")+
     r("Comisiones de los canales","−"+eur(x.comision))+
-    r(pro?"Loto (limpieza y llave)":"Servicio de Loto: "+eur(x.loto_base)+" + IVA 21 % "+eur(x.loto_iva)+'<br><span class="en">'+(fl0.length?"Factura n.º "+fl0.map(function(f){return esc(f.numero)}).join(", "):"Factura de Loto: se emite al cerrar el mes")+"</span>","−"+eur(x.loto))+
+    (pro&&!+x.loto?"":r(pro?"Loto (limpieza y llave)":"Servicio de Loto: "+eur(x.loto_base)+" + IVA 21 % "+eur(x.loto_iva)+'<br><span class="en">'+(fl0.length?"Factura n.º "+fl0.map(function(f){return esc(f.numero)}).join(", "):"Factura de Loto: se emite al cerrar el mes")+"</span>","−"+eur(x.loto)))+
     (x.propias||[]).map(function(p){return r("Tu estancia del "+fd(p.entrada)+" al "+fd(p.salida),"−"+eur(p.importe))}).join("")+
     (+x.internet?r("Internet del mes","−"+eur(x.internet)):"")+
     (x.cargos||[]).map(function(c){return r(esc(c.concepto||"Otro cargo"),"−"+eur(c.importe))}).join("")+
