@@ -67,6 +67,13 @@ const nombreCliente = (x: string) => {
   const t = textoLimpio(c, 120);
   return t && !/^\[(correo|teléfono)\]$/.test(t) ? t : null;
 };
+// v9 (Chio 16/12): teléfono del cliente para que recepción le llame o le escriba. Solo cifras y «+», 7–16 cifras.
+const telefonoCliente = (x: string) => {
+  const v = tag(x, "customer_telephone") || tag(x, "customer_phone") || tag(x, "customer_mobile");
+  const t = (v ?? "").replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "");
+  const n = t.replace(/\D/g, "").length;
+  return n >= 7 && n <= 16 ? t : null;
+};
 const HORA = /^\d{1,2}:\d{2}/;
 // Nombres (solo nombres, nunca valores) de las etiquetas de observaciones y horas que trae ICNEA: sirve para comprobar.
 const camposVistos = new Set<string>();
@@ -160,6 +167,8 @@ function leerFicha(x: string, clave: string) {
       : null,
     // v8 (Chio 16/12): nombre del cliente para que recepción busque por nombre. En KOMODIN no (no es un huésped).
     cliente: esKomodin ? null : nombreCliente(x),
+    // v9 (Chio 16/12): teléfono del cliente (solo para Recepción y Claude; nunca en Limpieza).
+    telefono: esKomodin ? null : telefonoCliente(x),
   };
 }
 
