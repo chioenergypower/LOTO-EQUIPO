@@ -70,6 +70,8 @@ const nombreCliente = (x: string) => {
 // v9 (Chio 16/12): teléfono del cliente para que recepción le llame o le escriba. Solo cifras y «+», 7–16 cifras.
 const telefonoCliente = (x: string) => {
   const v = tag(x, "customer_telephone") || tag(x, "customer_phone") || tag(x, "customer_mobile");
+  // Solo para comprobar (nunca el número): ¿viene vacío, con cifras o con otra cosa?
+  camposVistos.add(!v ? "telefono:vacio" : /\d{6}/.test(v.replace(/\D/g, "")) ? "telefono:con_cifras" : "telefono:sin_cifras_" + v.replace(/[\w]/g, "x").slice(0, 12));
   const t = (v ?? "").replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "");
   const n = t.replace(/\D/g, "").length;
   return n >= 7 && n <= 16 ? t : null;
