@@ -143,7 +143,7 @@ details.mas{margin-top:8px}details.mas summary{font-size:14px;font-weight:700;co
 .md{font-size:14px;margin:4px 0}.mc{font-size:13px;font-weight:600;margin:4px 0}.ml{font-size:11px;color:var(--mt);margin:2px 0 6px}
 .mbs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.mbt{border:1px solid var(--bd);background:none;color:inherit;border-radius:10px;padding:10px 4px;font-size:13px;font-weight:600}.mbt.ok{background:var(--ok);border-color:var(--ok);color:#fff}.mbt.no{color:#dc2626}.mbt.stop{background:#dc2626;border-color:#dc2626;color:#fff}.mbt.mw{grid-column:1/-1}.mbt.ok,.mbt.stop{font-size:15px;padding:13px 4px}
 .mclk{font-size:14px;margin:8px 0 0;padding:8px 10px;border-radius:10px;background:var(--wnl)}.mclk.on{background:var(--infol)}.mclk b{font-size:16px}
-.mrun{background:#166534;color:#fff;border-radius:var(--r);padding:12px;margin:0 0 10px;text-align:center}.mrun b{display:block;font-size:15px}.mrun span{display:block;font-size:24px;font-weight:800;margin:4px 0 8px}.mrun p{font-size:13px;margin:0 0 8px}.mrun button{width:100%;border:0;border-radius:10px;padding:13px;font-size:16px;font-weight:800;background:#fff;color:#991b1b}
+.mrun{background:#166534;color:#fff;border-radius:var(--r);padding:12px;margin:0 0 10px;text-align:center}.mrun b{display:block;font-size:15px}.mrun span{display:block;font-size:24px;font-weight:800;margin:4px 0 8px}.mrun p{font-size:13px;margin:0 0 8px}.mrun button{width:100%;border:0;border-radius:10px;padding:13px;font-size:16px;font-weight:800;background:#fff;color:#991b1b}.mrun small{display:block;font-size:13px;opacity:.9;margin:2px 0 0}.mrun .mrp{margin-top:8px;background:transparent;color:#fff;border:2px solid rgba(255,255,255,.7);padding:10px}.mrun.pz{background:#fff7e6;color:#5b3a00;border:2px solid #e0a63a}.mrun.pz small{margin-bottom:8px}.mrb{display:flex;gap:8px}.mrb button{flex:1}.mrun.pz .mrv{background:#3d6b45;color:#fff}.mrun.pz button:not(.mrv){background:#991b1b;color:#fff}
 .mfil{display:grid;grid-template-columns:1fr 84px;gap:6px;margin-bottom:6px}.mfil .fi{margin:0}.mml{list-style:none;margin:0 0 10px;padding:0}.mml li{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;padding:6px 0;border-bottom:1px solid var(--bd)}.mml .blink{width:auto;padding:4px 0;color:#dc2626}
 .mest{border-radius:10px;padding:8px 10px;margin:6px 0;font-size:13px;font-weight:700;background:var(--okl);color:var(--ok)}.mest small{display:block;font-weight:400;font-size:12px;margin-top:2px;color:var(--fg)}
 .mest.ventana{background:var(--wnl);color:var(--wn)}.mest.ocupado,.mest.bloq{background:var(--dnl);color:var(--dn)}
@@ -206,7 +206,7 @@ h1,h2,h3,.sec2>summary,.mday,.cant b{font-variant-numeric:lining-nums tabular-nu
 .toast{background:#2f4a36;color:#fff}
 .chip,.badge{font-weight:800}
 .mday{background:#e8f1df}.mday.noche{background:#2f4a36;color:#fff}
-.manb{background:#8f2f1c}.mrun{background:#2f4a36}.mrun button{color:#8f2f1c}
+.manb{background:#8f2f1c}.mrun{background:#2f4a36}.mrun button{color:#8f2f1c}.mrun.pz{background:#fff7e6;color:#5b3a00}.mrun .mrp{color:#fff}.mrun.pz .mrv{color:#fff}.mrun.pz button:not(.mrv){color:#fff}
 .cambio{background:#a23a22}
 .ifo button{background:#fff;border-color:var(--bd)}
 .btn[data-act="sucio"]{background:#fbe6dc!important;color:#a23a22!important;border:2px solid #e9b6a3}.btn[data-act="llave"]{background:#fbf2cf!important;color:#6b4a00!important;border:2px solid #e9d28a}
@@ -248,7 +248,7 @@ h1,h2,h3,.sec2>summary,.mday,.cant b{font-variant-numeric:lining-nums tabular-nu
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-15-movil";
+var APPV="2026-12-16-mant-fijo";
 var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null,ULT=0,VNUEVA="",ULT_TOQUE=0,LSEQ=0,AGT=0,T0=Date.now(),REFR=false;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra']};
@@ -399,7 +399,7 @@ function manAcc(p){var a=manPisoDe(p.apartamento),h='';
   if(a.acceso_edificio)h+='<div>Edificio: '+esc(a.acceso_edificio)+'</div>';
   if(a.parking)h+='<div>Parking: '+esc(a.parking)+'</div>';
   return'<div class="macc"><b>🔑 Cómo entrar</b>'+(h||'<div>No hay código guardado de este piso. Pregunta a Recepción.</div>')+'</div>'}
-function manTags(p){return(p.urgente?'<span class="mtag r">🔴 Urgente</span>':'')+(p.en_curso?'<span class="mtag g">'+(p.inicio?'⏱️ En marcha · lo llevas tú':'⏸ Lo llevas tú')+'</span>':p.otro?'<span class="mtag">🔧 En curso por '+esc(p.otro)+'</span>':'<span class="mtag">⚪ Sin empezar</span>')+(p.para_jose?'<span class="mtag">🙅 Pasado a '+esc(M.jose||'mantenimiento')+'</span>':'')+(p.entra?'<span class="mtag">🧳 Entra '+esc(p.entra)+'</span>':'')+(p.compra?'<span class="mtag">🛒 Compra pedida</span>':'')+(p.respuesta==='no_puedo'&&!p.en_curso&&!p.para_jose?'<span class="mtag">❌ Dijiste que no podías</span>':'')}
+function manTags(p){return(p.urgente?'<span class="mtag r">🔴 Urgente</span>':'')+(p.en_curso?'<span class="mtag g">'+(p.inicio?'⏱️ En marcha · lo llevas tú':'⏸ En pausa · lo llevas tú')+'</span>':p.otro?'<span class="mtag">🔧 En curso por '+esc(p.otro)+'</span>':'<span class="mtag">⚪ Sin empezar</span>')+(p.para_jose?'<span class="mtag">🙅 Pasado a '+esc(M.jose||'mantenimiento')+'</span>':'')+(p.entra?'<span class="mtag">🧳 Entra '+esc(p.entra)+'</span>':'')+(p.compra?'<span class="mtag">🛒 Compra pedida</span>':'')+(p.respuesta==='no_puedo'&&!p.en_curso&&!p.para_jose?'<span class="mtag">❌ Dijiste que no podías</span>':'')}
 // Chio 10/12: «réplica de la app de José»: Empezar · Terminar · Material utilizado · Fotos · Hay que comprar algo · Notas · No puedo ahora.
 function manMin(p){return(+p.minutos||0)+(p.en_curso&&p.inicio?Math.max(0,mins(p.inicio)):0)}
 function manDur(m){m=Math.max(0,Math.round(m));return m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min'}
@@ -408,15 +408,31 @@ function manPrecio(v){v=String(v==null?'':v).replace(',','.').trim();if(!v)retur
 function manMatTxt(p){return(p.mats||[]).map(function(x){return esc(x.concepto)+(+x.precio?' ('+manEur(x.precio)+')':'')}).join(' · ')}
 function manInfo(p){var ms=manMatTxt(p),ns=(p.notas||[]).filter(function(x){return!/^🛒/.test(x.texto||'')});return(ms?'<p class="mc">🧰 '+ms+'</p>':'')+ns.map(function(x){return'<p class="ml">📝 '+esc(x.por||'')+': '+esc(x.texto||'')+'</p>'}).join('')}
 function manMain(p){var id=' data-id="'+p.id+'"',m=manMin(p);
-  if(p.en_curso&&p.inicio)return'<div class="mclk on">⏱️ Trabajando: <b data-mclk="'+p.id+'">'+manDur(m)+'</b></div><div class="mbs"><button class="mbt stop mw" data-act="manok"'+id+'>⏹ TERMINAR</button><button class="mbt mw" data-act="manpausa"'+id+'>⏸ Me voy, vuelvo otro día</button></div>';
-  var med=p.en_curso&&m>=1;return(med?'<div class="mclk">⏸ A medias: llevas <b>'+manDur(m)+'</b></div>':'')+'<div class="mbs"><button class="mbt ok" data-act="manvoy"'+id+'>▶ '+(med?'SEGUIR':'EMPEZAR')+'</button><button class="mbt stop" data-act="manok"'+id+'>⏹ TERMINAR</button></div>'}
+  if(p.en_curso&&p.inicio)return'<div class="mclk on">⏱️ Trabajando: <b data-mclk="'+p.id+'">'+manDur(m)+'</b></div><div class="mbs"><button class="mbt stop mw" data-act="manok"'+id+'>⏹ TERMINAR</button><button class="mbt mw" data-act="manpausa"'+id+'>⏸ PAUSAR</button></div>';
+  var med=!!p.en_curso;return(med?'<div class="mclk">⏸ En pausa'+(m>=1?': llevas <b>'+manDur(m)+'</b>':'')+'</div>':'')+'<div class="mbs"><button class="mbt ok" data-act="manvoy"'+id+'>▶ '+(med?'REANUDAR':'EMPEZAR')+'</button><button class="mbt stop" data-act="manok"'+id+'>⏹ TERMINAR</button></div>'}
 function manExtra(p){var id=' data-id="'+p.id+'"';return'<button class="mbt" data-act="manfoto"'+id+'>📷 Añadir fotos</button><button class="mbt" data-act="manmat"'+id+'>🧰 Material usado</button><button class="mbt" data-act="mannota"'+id+'>📝 Nota</button>'}
 function manFila(){return'<div class="mfil"><input class="fi mq" maxlength="120" placeholder="Qué y cuántos" aria-label="Material: qué y cuántos"><input class="fi mp" type="text" inputmode="decimal" maxlength="8" placeholder="€" aria-label="Precio en euros"></div>'}
-function manRun(P){var r=P.filter(function(p){return p.en_curso&&p.inicio})[0];if(!r)return'';var m=manMin(r);return'<div class="mrun"><b>🔧 Estás trabajando en '+manPiso(r)+'</b><span data-mclk="'+r.id+'">'+manDur(m)+'</span>'+(m>240?'<p>⚠️ El reloj lleva mucho tiempo. Si ya has terminado, pulsa TERMINAR y pon el tiempo de verdad.</p>':'')+'<button data-act="manok" data-id="'+r.id+'">⏹ TERMINAR</button></div>'}
+// Chio 16/12: lo empezado NO desaparece hasta que pulse TERMINAR y confirme. Arriba (en «Hoy» y en «Mant.») salen
+// el que está en marcha y también los que están en pausa, cada uno con REANUDAR y TERMINAR.
+function manRun(P){var h='';P.filter(function(p){return p.en_curso}).sort(function(a,b){return(b.inicio?1:0)-(a.inicio?1:0)}).forEach(function(r){var m=manMin(r);
+  if(r.inicio)h+='<div class="mrun" data-pid="'+r.id+'"><b>🔧 Estás trabajando en '+manPiso(r)+'</b><small>'+esc(String(r.descripcion||'').slice(0,90))+'</small><span data-mclk="'+r.id+'">'+manDur(m)+'</span>'+(m>240?'<p>⚠️ El reloj lleva mucho tiempo. Si ya has terminado, pulsa TERMINAR y pon el tiempo de verdad.</p>':'')+'<button data-act="manok" data-id="'+r.id+'">⏹ TERMINAR</button><button class="mrp" data-act="manpausa" data-id="'+r.id+'">⏸ PAUSAR</button></div>';
+  else h+='<div class="mrun pz" data-pid="'+r.id+'"><b>⏸ En pausa · '+manPiso(r)+'</b><small>'+esc(String(r.descripcion||'').slice(0,90))+(m>=1?' · llevas '+manDur(m):'')+'</small><div class="mrb"><button class="mrv" data-act="manvoy" data-id="'+r.id+'">▶ REANUDAR</button><button data-act="manok" data-id="'+r.id+'">⏹ TERMINAR</button></div></div>'});
+  return h}
+/* Chio 16/12: al pulsar EMPEZAR / PAUSAR / REANUDAR la pantalla se repinta y arriba sale «Estás trabajando en…»;
+   todo lo de abajo bajaba y el arreglo que había tocado se iba fuera de la pantalla (parecía que desaparecía).
+   Ahora se apunta dónde estaba ese arreglo y, al repintar, se deja en el mismo sitio de la pantalla. */
+function manAncla(t,id){var c=t&&t.closest?t.closest('[data-pid]'):null;if(!c)return null;
+  return{id:id,top:c.getBoundingClientRect().top,zona:c.closest('.mpiso')?'.mpiso ':c.classList.contains('mrun')?'.mrun':c.closest('#manBan')?'':'> ',ban:!!c.closest('#manBan')}}
+function manBusca(a){var sel=a.zona==='.mrun'?'.mrun[data-pid="'+a.id+'"]':a.zona+'[data-pid="'+a.id+'"]',raiz=a.ban?'#manBan':'#manEl';
+  var lst=[].slice.call(document.querySelectorAll(raiz+' '+sel)).concat([].slice.call(document.querySelectorAll(raiz+' [data-pid="'+a.id+'"]')));
+  for(var i=0;i<lst.length;i++)if(lst[i].offsetParent)return lst[i];return null}
+async function manVuelve(a){if(!a)return;try{await cargaMan(false)}catch(e){}
+  function fija(){var e=manBusca(a);if(!e)return;var b=document.querySelector('.bar'),min=(b?b.offsetHeight:70)+8,top=Math.max(a.top,min);window.scrollBy(0,e.getBoundingClientRect().top-top)}
+  fija();setTimeout(fija,350)}
 function manCard(p){var b=manExtra(p)+'<button class="mbt" data-act="mancomp" data-id="'+p.id+'">🛒 Hay que comprar algo</button>';
   if(p.en_curso||(p.urgente&&p.respuesta!=='no_puedo'))b+='<button class="mbt no" data-act="mannop" data-id="'+p.id+'">❌ No puedo ahora</button>';
   if(!p.para_jose)b+='<button class="mbt" data-act="manjose" data-id="'+p.id+'">🙅 No lo puedo hacer yo</button>';
-  return'<div class="mcard'+(p.urgente?' urg':'')+'"><div class="mh"><b>'+manPiso(p)+'</b><span>'+manDesde(p.creado)+'</span></div><div>'+manTags(p)+'</div><p class="md">'+esc(p.descripcion)+'</p>'+(p.compra?'<p class="mc">'+esc(p.compra)+'</p>':'')+'<p class="ml">'+esc([p.edificio,p.planta,p.puerta].filter(function(x){return x!=null&&x!==''}).join(' · '))+(p.reporta?' · avisó '+esc(p.reporta):'')+'</p>'+manInfo(p)+manEst(p)+manAcc(p)+(+p.nfotos?'<button class="blink" style="text-align:left;padding:4px 0" data-act="manfot" data-id="'+p.id+'">📷 Ver fotos ('+p.nfotos+')</button>':'')+manMain(p)+'<div class="mbs">'+b+'</div></div>'}
+  return'<div class="mcard'+(p.urgente?' urg':'')+'" data-pid="'+p.id+'"><div class="mh"><b>'+manPiso(p)+'</b><span>'+manDesde(p.creado)+'</span></div><div>'+manTags(p)+'</div><p class="md">'+esc(p.descripcion)+'</p>'+(p.compra?'<p class="mc">'+esc(p.compra)+'</p>':'')+'<p class="ml">'+esc([p.edificio,p.planta,p.puerta].filter(function(x){return x!=null&&x!==''}).join(' · '))+(p.reporta?' · avisó '+esc(p.reporta):'')+'</p>'+manInfo(p)+manEst(p)+manAcc(p)+(+p.nfotos?'<button class="blink" style="text-align:left;padding:4px 0" data-act="manfot" data-id="'+p.id+'">📷 Ver fotos ('+p.nfotos+')</button>':'')+manMain(p)+'<div class="mbs">'+b+'</div></div>'}
 // LISTA COMPLETA POR PISO (Chio 08/12: «quiero que José Luis tenga constancia de todo, porque hay una lista gigante»).
 // Antes «Los demás» salía plegado cuando eran más de 8 y parecía que solo había lo de hoy. Ahora se ve todo, agrupado
 // por piso (estado y cómo entrar una sola vez) y por si hoy se puede entrar o no.
@@ -428,7 +444,7 @@ function manParte(p){var b='',m='';
   b=manExtra(p)+'<button class="mbt" data-act="mancomp" data-id="'+p.id+'">🛒 Hay que comprar algo</button>';
   if(p.en_curso||(p.urgente&&p.respuesta!=='no_puedo'))m+='<button class="mbt no" data-act="mannop" data-id="'+p.id+'">❌ No puedo ahora</button>';
   if(!p.para_jose)m+='<button class="mbt" data-act="manjose" data-id="'+p.id+'">🙅 No lo puedo hacer yo</button>';
-  return'<div class="mpar'+(p.urgente?' urg':'')+'"><div>'+manTags(p)+'</div><p class="md">'+esc(p.descripcion)+'</p>'+(p.compra?'<p class="mc">'+esc(p.compra)+'</p>':'')+'<p class="ml">'+manDesde(p.creado)+(p.reporta?' · avisó '+esc(p.reporta):'')+'</p>'+manInfo(p)+(+p.nfotos?'<button class="blink" style="text-align:left;padding:4px 0" data-act="manfot" data-id="'+p.id+'">📷 Ver fotos ('+p.nfotos+')</button>':'')+manMain(p)+'<div class="mbs">'+b+'</div>'+(m?'<details class="mmas" id="mm'+p.id+'"'+manOp('mm'+p.id,false)+'><summary>Más opciones</summary><div class="mbs">'+m+'</div></details>':'')+'</div>'}
+  return'<div class="mpar'+(p.urgente?' urg':'')+'" data-pid="'+p.id+'"><div>'+manTags(p)+'</div><p class="md">'+esc(p.descripcion)+'</p>'+(p.compra?'<p class="mc">'+esc(p.compra)+'</p>':'')+'<p class="ml">'+manDesde(p.creado)+(p.reporta?' · avisó '+esc(p.reporta):'')+'</p>'+manInfo(p)+(+p.nfotos?'<button class="blink" style="text-align:left;padding:4px 0" data-act="manfot" data-id="'+p.id+'">📷 Ver fotos ('+p.nfotos+')</button>':'')+manMain(p)+'<div class="mbs">'+b+'</div>'+(m?'<details class="mmas" id="mm'+p.id+'"'+manOp('mm'+p.id,false)+'><summary>Más opciones</summary><div class="mbs">'+m+'</div></details>':'')+'</div>'}
 function manPisoCard(id,ps){var p0=ps[0];
   return'<div class="mcard mpiso" id="'+manSlug(id)+'"><div class="mh"><b>'+manPiso(p0)+'</b><span>'+ps.length+(ps.length===1?' arreglo':' arreglos')+'</span></div><p class="ml">'+esc([p0.edificio,p0.planta,p0.puerta].filter(function(x){return x!=null&&x!==''}).join(' · '))+'</p>'+manEst(p0)+manAcc(p0)+ps.map(manParte).join('')+'</div>'}
 function manLista(P){
@@ -541,7 +557,7 @@ function neon(){
   [].forEach.call(document.querySelectorAll('.neon'),function(e){e.classList.remove('neon')});
   if(!D)return;
   function q(x){return document.querySelector(x)}
-  var j=D.jornada,el=q('#cambioEl:not([hidden]) [data-act="cambiook"]')||q('#manBan [data-act="manvoy"]');
+  var j=D.jornada,el=q('#cambioEl:not([hidden]) [data-act="cambiook"]')||q('#manBan .manb [data-act="manvoy"]');
   if(!el){
     if(!j){if(D.tareas.length)el=q('#shiftEl [data-act="startshift"]')}
     else if(j.fin){if(D.tareas.some(function(t){return!hecho(t)}))el=q('#shiftEl [data-act="volver"]')}
@@ -896,8 +912,8 @@ document.addEventListener('click',async function(e){
     if(ksi.length){var kok=await act('llaves_dejar',{p_apts:ksi},'🔑 '+(ksi.length>1?ksi.length+' llaves marcadas':'Llave marcada')+': en su sitio');if(!kok)return}
     var kq=kno.filter(function(n){return(KFIN?keySinDecir():keyMias()).some(function(x){return x.apartamento===n})});if(kq.length)keysQuien(kq);else if(KFIN){KFIN=false;endShiftFlow()}}
   else if(a==='keyq'){var kk=KQ||[],qq=t.dataset.q;KQ=null;closeModal();if(kk.length){var kr=await act('llaves_la_tiene',{p_apts:kk,p_quien:qq},qq==='no_se'?'❓ Apuntado. Se va a preguntar a todo el equipo hasta que aparezca.':qq===D.yo.id?'🔑 Apuntado: la llevas tú. Márcala al dejarla.':'👤 Apuntado. Le sale el aviso en su app.');if(kr&&KFIN&&!keySinDecir().length){KFIN=false;endShiftFlow()}}}
-  else if(a==='manvoy')act('mant_responder',{p_id:+id,p_accion:'voy'},'▶ En marcha: el reloj cuenta. Recepción ya lo sabe.');
-  else if(a==='manpausa')act('parte_pausar',{p_id:+id},'⏸ Reloj parado. Cuando vuelvas, pulsa ▶ SEGUIR.');
+  else if(a==='manvoy'){var anv=manAncla(t,id);if(await act('mant_responder',{p_id:+id,p_accion:'voy'},'▶ En marcha: el reloj cuenta. Recepción ya lo sabe.'))manVuelve(anv)}
+  else if(a==='manpausa'){var anp=manAncla(t,id);if(await act('parte_pausar',{p_id:+id},'⏸ En pausa. Cuando vuelvas, pulsa ▶ REANUDAR.'))manVuelve(anp)}
   else if(a==='mannota')modal('<h3>📝 Nota · '+manPiso(manDe(id))+'</h3><label class="lb" for="mNt">Qué has visto, qué falta, cuándo vuelves…</label><textarea class="fi" id="mNt" rows="3" maxlength="600"></textarea><button class="bsub" data-act="mannotaok" data-id="'+id+'">Guardar nota</button><button class="blink" data-act="close">Cancelar</button>');
   else if(a==='mannotaok'){var nn=$('mNt').value.trim();if(!nn){toast('Escribe la nota');return}actM('mant_responder',{p_id:+id,p_accion:'nota',p_texto:nn},'📝 Nota guardada.')}
   else if(a==='manmat'){var pm=manDe(id),pms=pm.mats||[];modal('<h3>🧰 Material usado · '+manPiso(pm)+'</h3>'+(pms.length?'<ul class="mml">'+pms.map(function(x){return'<li><span>'+esc(x.concepto)+' · <b>'+manEur(x.precio)+'</b></span><button class="blink" data-act="manmatdel" data-mid="'+x.id+'">✖ Quitar</button></li>'}).join('')+'</ul>':'<p class="ml">Todavía no hay nada apuntado en este arreglo.</p>')+'<label class="lb" for="mMq">Qué has puesto y cuántos</label><input class="fi" id="mMq" maxlength="120" placeholder="Ejemplo: 2 bombillas E27"><label class="lb" for="mMp">Cuánto ha costado en total (€)</label><input class="fi" id="mMp" type="text" inputmode="decimal" maxlength="8" placeholder="Si no lo sabes, déjalo vacío"><p style="font-size:12px;color:var(--mt);margin:6px 0 10px">Se apunta a precio de coste. Lo que haya que comprar, pídelo con «🛒 Hay que comprar algo».</p><button class="bsub" data-act="manmatok" data-id="'+id+'">➕ Guardar pieza</button><button class="blink" data-act="close">Cerrar</button>')}
