@@ -188,7 +188,7 @@ nav button.neon{border-color:#e0a21a;font-weight:700}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-16-adjuntos";
+var APPV="2026-12-16-telefono";
 /* Versión nueva: la app NO se recarga mientras haya algo abierto o a medio escribir (el chat, unas instrucciones, un formulario).
    Espera a que esté libre; mientras, sale un aviso arriba para actualizar a mano. */
 var VNUEVA="", ULT_TOQUE=0, ULT_CARGA=0, SIN_CON=false, VOLV=false;
@@ -498,7 +498,7 @@ function fichaHoy(p,entra){
   }
   if(entra) btn='<div id="cf_'+id+'" style="margin-top:8px"><button class="btn s" onclick="pedirConf(\''+id+'\')">✅ Ha llegado</button></div>';
   var rv=entra?p.entra:p.sale, quien=rv&&rv.cliente?' · 👤 '+esc(rv.cliente)+(rv.reserva?' <span class="mut">(#'+esc(rv.reserva)+(entra&&rv.salida?' · hasta '+fmt(rv.salida):'')+')</span>':''):'';
-  return '<div class="card" data-busca="'+esc(((rv&&rv.cliente)||"")+" "+p.apartamento+" "+((rv&&rv.reserva)||"")).toLowerCase()+'"><div class="row" style="justify-content:space-between"><span><b style="font-size:16px">'+esc(p.apartamento)+'</b>'+quien+'</span><span class="tag s-'+p.estado+'">'+NOMBRES[p.estado]+'</span></div><div class="mut">'+esc(est.join(" · "))+'</div>'+dat+ins+btn+'</div>';
+  return '<div class="card" data-busca="'+esc(((rv&&rv.cliente)||"")+" "+p.apartamento+" "+((rv&&rv.reserva)||"")).toLowerCase()+'"><div class="row" style="justify-content:space-between"><span><b style="font-size:16px">'+esc(p.apartamento)+'</b>'+quien+'</span><span class="tag s-'+p.estado+'">'+NOMBRES[p.estado]+'</span></div><div class="mut">'+esc(est.join(" · "))+'</div>'+dat+ins+telBtns(rv&&rv.telefono,1)+btn+'</div>';
 }
 function buscarHoy(){var q=(document.getElementById("bh").value||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();document.querySelectorAll("#app [data-busca]").forEach(function(c){var t=c.getAttribute("data-busca").normalize("NFD").replace(/[\u0300-\u036f]/g,"");c.hidden=!!q&&q.split(/\s+/).some(function(w){return t.indexOf(w)<0})})}
 function pedirConf(id){var a=id.replace(/_/g," ");document.getElementById("cf_"+id).innerHTML='<div class="alert w" style="margin:0">¿Confirmas que el cliente de <b>'+esc(a)+'</b> ya ha llegado y ha entrado? <div class="acc"><button class="btn s" onclick="marcarLlegada(\''+id+'\',false)">Sí, ha llegado</button> <button class="btn s" onclick="pintar()">No, cancelar</button></div></div>'}
@@ -542,7 +542,7 @@ function pintar(){
   if(tab==="apartamentos"){ h+='<div id="aps"><div class="mut">Cargando…</div></div>'; a.innerHTML=h; cargarAps(); return; }
   if(tab==="activar"){ h+='<div id="act"><div class="mut">Cargando…</div></div>'; a.innerHTML=h; cargarActivar(); return; }
   if(tab==="manana"){
-    h+='<h2>🟢 Llegan mañana</h2>'+(D.llegadas_manana.length?D.llegadas_manana.map(function(x){return '<div class="card"><b>'+esc(x.apartamento)+'</b> · '+x.noches+' noche(s) · hora: '+(x.hora?esc(x.hora):'<span style="color:var(--warn)">⏳ Claude se la está preguntando al cliente</span>')+'</div>'}).join(""):'<div class="mut">Nadie</div>');
+    h+='<h2>🟢 Llegan mañana</h2>'+(D.llegadas_manana.length?D.llegadas_manana.map(function(x){return '<div class="card"><b>'+esc(x.apartamento)+'</b> · '+x.noches+' noche(s) · hora: '+(x.hora?esc(x.hora):'<span style="color:var(--warn)">⏳ Claude se la está preguntando al cliente</span>')+(x.cliente?'<div>👤 '+esc(x.cliente)+'</div>':'')+telBtns(x.telefono,1)+'</div>'}).join(""):'<div class="mut">Nadie</div>');
     h+='<h2>🟠 Salen mañana</h2>'+(D.salidas_manana.length?'<div class="card">'+D.salidas_manana.map(function(x){return esc(x.apartamento)}).join(" · ")+'</div>':'<div class="mut">Nadie</div>');
   }
   if(tab==="traspaso"){
@@ -1002,6 +1002,7 @@ function brItem(x){
   h+='<div style="font-size:16px;margin-top:4px">🏠 <b'+(x.propio?' class="emp"':'')+'>'+esc(x.apartamento)+'</b></div>';
   h+='<div class="mut">📍 '+esc(sitio||"—")+'</div>';
   h+='<div>📅 '+esc(fmtA(x.llegada))+' → '+esc(fmtA(x.salida))+' · '+x.noches+(x.noches===1?' noche':' noches')+'</div>';
+  h+=telBtns(x.telefono);
   if(x.reserva)h+='<div class="mut">Reserva nº '+esc(x.reserva)+'</div>';
   if(x.rec_id)h+='<div class="mut">Cerrada en la app (#'+x.rec_id+'): creándose en ICNEA</div>';
   if(x.situacion==="llega_hoy")h+='<div class="mut">'+(lg?'✔ Llegada confirmada '+hora(lg.hora):'⏳ Todavía no ha llegado'+(x.hora_entrada?' · hora prevista '+esc(x.hora_entrada):''))+'</div>';
@@ -1157,6 +1158,8 @@ async function msLimpieza(b){
 var AG=null, AG_ERR="";
 var AG_ICO={llamar:"📞",tarea:"☑️",revisar:"🔎",incidencia:"🔧",nota:"📝"};
 function telLimpio(t){return String(t||"").replace(/[^\d+]/g,"")}
+/* 16/12: teléfono del cliente (ICNEA) → llamar o WhatsApp. */
+function telBtns(t,peq){if(!t)return "";return '<div class="acc" style="margin-top:6px">'+'<a class="btn'+(peq?" s":"")+' tel" href="tel:'+esc(telLimpio(t))+'">📞 Llamar</a><a class="btn s tel" target="_blank" rel="noopener" href="https://wa.me/'+esc(waNum(t))+'">💬 WhatsApp</a></div>'}
 function waNum(t){var n=String(t||"").replace(/\D/g,"").replace(/^00/,"");if(n.length===9)n="34"+n;return n}
 function agTitDia(f){var d=Math.round((new Date(f+"T12:00:00")-new Date(AG.hoy+"T12:00:00"))/864e5);return d===0?"Hoy":d===1?"Mañana":fmt(f+"T12:00:00")}
 function agItem(x){

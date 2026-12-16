@@ -129,7 +129,7 @@ function leerFicha(x: string, clave: string) {
   }));
   const suma = (xs: (number | null)[]) => xs.length ? Math.round(xs.reduce((a: number, b) => a + (b ?? 0), 0) * 100) / 100 : null;
   const nombre = nombresCliente(x);
-  for (const m of x.matchAll(/<(\w*(?:remark|_time|note|observ)\w*)>/gi)) camposVistos.add(m[1].toLowerCase());
+  for (const m of x.matchAll(/<(\w*(?:remark|_time|note|observ|phone|tele|mobil|movil|contact)\w*)>/gi)) camposVistos.add(m[1].toLowerCase());
   const esKomodin = /[kc]omod[ií]n/i.test(tag(x, "lodging_public_name") + " " + tag(x, "lodging_company_name"));
   const horaLlegada = tag(x, "arrival_time");
   return {
