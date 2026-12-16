@@ -1,6 +1,11 @@
 // Asistente de recepción (burbuja de la app de Sete y Santi).
 // Comprueba el enlace personal, consulta la base del equipo y responde con Claude.
 // Necesita el secreto ANTHROPIC_API_KEY (lo pega Chio en Supabase → Edge Functions → Secrets).
+// v30 (16/12, Chio · R-16.12-CHAT-RECEPCION-CLAUDE-HABLA-CON-CLIENTE y R-16.12-NOMBRE-CLIENTE-SIEMPRE-EN-ICNEA):
+//   nada de «Claude lo envía en 1-2 minutos»: se dice el plazo real de su revisión; herramienta encargar_a_claude para
+//   «encárgate de esta reserva / ofrécele / habla con el cliente»; si no hay tarea creada, no se promete; nombre + piso +
+//   fechas siempre (reservas_piso trae el nombre); crear_parte queda PENDIENTE DE FOTOS (hacen falta 2).
+// v29 (10/12): historial_cliente ya no enseña notas que no son de recepción (R-10.12-SANTI-SOLO-RECEPCION).
 // v28 (06/12): parte_nieve_carretera trae además los avisos OFICIALES de la DGT (A-395 y accesos a la sierra): cadenas, cortes, nivel de nevada.
 // v27 (06/12, noche): buscar_reserva → en qué piso está un cliente (alojado, llega hoy o reserva futura), por su nombre.
 // v26 (06/12, noche): llegadas_hoy → cuántos clientes quedan hoy por llegar y cuántos han entrado ya.
@@ -47,6 +52,11 @@ async function rest(path: string, init: RequestInit = {}) {
 }
 const rpc = (fn: string, args: Record<string, unknown>) => rest(`rpc/${fn}`, { method: "POST", body: JSON.stringify(args) });
 const enc = encodeURIComponent;
+// Plazo real en el que Claude (recepción) mira las tareas: revisa cada 15 min de día y cada hora de noche.
+function plazoClaude(): string {
+  const h = Number(new Date().toLocaleString("en-GB", { timeZone: "Europe/Madrid", hour: "2-digit", hour12: false }));
+  return h >= 8 && h < 23 ? "en su próxima revisión (como mucho unos 15 minutos)" : "en su próxima revisión (de noche mira cada hora: como mucho 1 hora)";
+}
 const hoyISO = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
 const masDias = (iso: string, n: number) => new Date(new Date(iso + "T12:00:00Z").getTime() + n * 86400000).toISOString().slice(0, 10);
 
@@ -231,6 +241,7 @@ const tools = [
   { name: "reservas_recepcion", description: "Reservas cerradas desde la app de recepción en los últimos 14 días, con su número (#), piso, fechas, total y estado: pendiente de crear en ICNEA, creada, pago avisado o pagada. Úsalo para «¿se ha creado ya la reserva?», «¿está pagada?» y para saber el # antes de apuntar un pago.", input_schema: { type: "object", properties: {} } },
   { name: "reserva_pagada", description: "Apunta que recepción YA HA RECIBIDO EL COMPROBANTE de pago (transferencia) de una reserva cerrada desde la app. Para la alarma de las 72 h. El programa apunta el pago en ICNEA una sola vez (todos los pisos) y avisa «PAGADA Y CERRADA»; la reserva ya no se cancela por falta de pago. Solo transferencias con justificante: el pago con tarjeta por la Guest App se apunta solo. Necesita el # de la reserva de recepción (míralo con reservas_recepcion).", input_schema: { type: "object", properties: { id: { type: "integer", description: "# de la reserva de recepción" } }, required: ["id"] } },
   { name: "escribir_cliente", description: "Cuando el recepcionista pide escribirle algo a un cliente («escríbele a este cliente que…», «mándale las formas de pago», «dile que…»): redacta tú el mensaje completo, amable y listo para enviar, y déjalo para que Claude (recepción automática) se lo envíe por WhatsApp/UpMarket o por el canal de su reserva.", input_schema: { type: "object", properties: { cliente: { type: "string", description: "nombre del cliente" }, apartamento: { type: "string" }, reserva: { type: "string", description: "nº ICNEA o fechas, si se saben" }, mensaje: { type: "string", description: "texto exacto que recibirá el cliente" } }, required: ["cliente", "mensaje"] } },
+  { name: "encargar_a_claude", description: "Cuando el recepcionista pide que Claude (recepción automática) SE ENCARGUE de algo con un cliente: «habla con este cliente», «ofrécele este apartamento», «dile esta información», «encárgate de esta reserva hasta cerrarla», «haz seguimiento», «recuérdale que pague»… Crea la tarea para Claude con todo lo necesario (quién es el cliente, piso, fechas, qué hay que hacer y hasta dónde). Úsalo SIEMPRE en esos casos (si además hay un texto concreto para el cliente, usa escribir_cliente).", input_schema: { type: "object", properties: { cliente: { type: "string", description: "nombre y apellidos del cliente" }, apartamento: { type: "string" }, fechas: { type: "string", description: "llegada → salida, si se saben" }, encargo: { type: "string", description: "qué tiene que hacer Claude, completo y claro: qué ofrecer, precios, qué decirle y cuándo darlo por cerrado" } }, required: ["cliente", "encargo"] } },
   { name: "buscar_reserva", description: "Busca una reserva por el NOMBRE del cliente (o por nº de reserva o piso): dice en qué apartamento está, las fechas y si está alojado ahora, llega hoy, sale hoy o es una reserva futura. Úsalo cuando un cliente llama y no sabe su apartamento, o para «¿en qué piso está…?», «¿cuándo llega…?», «¿tiene reserva…?».", input_schema: { type: "object", properties: { nombre: { type: "string", description: "nombre y/o apellido, nº de reserva o piso" } }, required: ["nombre"] } },
   { name: "llegadas_hoy", description: "Las entradas de HOY: qué pisos tienen llegada, cuáles han llegado ya (y a qué hora se confirmó) y cuáles faltan por llegar, con su hora prevista si se sabe. Úsalo para «¿cuántos quedan por llegar?», «¿quién falta por entrar?», «¿ha llegado el de…?», «¿cuántos han entrado ya?».", input_schema: { type: "object", properties: {} } },
   { name: "agenda_ver", description: "La agenda de recepción: lo que hay que hacer hoy y los próximos días (clientes a los que hay que llamar, cosas que revisar, incidencias, notas), las entradas y salidas de los próximos 7 días y las reservas de recepción sin pagar. Úsalo para «¿qué tengo que hacer?», «¿a quién hay que llamar?», «¿qué hay mañana?».", input_schema: { type: "object", properties: {} } },
@@ -239,7 +250,7 @@ const tools = [
 ];
 
 // Herramientas que escriben o avisan a alguien: en modo ensayo no hacen nada.
-const ESCRIBEN = new Set(["guardar_conocimiento", "pedir_factura", "dejar_consulta", "agenda_apuntar", "avisar_equipo", "crear_parte", "cambiar_reserva", "nota_traspaso", "reserva_pagada", "escribir_cliente"]);
+const ESCRIBEN = new Set(["encargar_a_claude", "guardar_conocimiento", "pedir_factura", "dejar_consulta", "agenda_apuntar", "avisar_equipo", "crear_parte", "cambiar_reserva", "nota_traspaso", "reserva_pagada", "escribir_cliente"]);
 
 async function apto(nombre: string): Promise<string | null> {
   const r = await rest(`apartamentos_ficha?select=id&id=ilike.*${enc(String(nombre ?? "").trim())}*&limit=1`);
@@ -263,6 +274,20 @@ async function runTool(name: string, i: any, k: string, propuestas: any[], ensay
         const n = await rest(`rec_notas?select=id,ts,de,para,texto,respuesta,hecho&or=(texto.ilike.${q},apartamento.ilike.${q})&order=ts.desc&limit=6`).catch(() => []);
         for (const x of n ?? []) notas.set(x.id, x);
       }
+      // v29 (10/12): R-10.12-SANTI-SOLO-RECEPCION. Igual que la app (sql/115): solo las notas de recepción o las suyas.
+      try {
+        const yo = (await rest(`equipo?select=id,nombre&clave=eq.${enc(k)}&limit=1`))?.[0];
+        if (yo?.id !== "chio") {
+          const m = (t: any) => String(t ?? "").trim().toLowerCase();
+          const mio = m(yo?.nombre);
+          for (const [id, x] of notas) {
+            const para = m(x.para), de = m(x.de);
+            const vale = ["", "recepcion", "recepción", "todos", "santi", "sete"].includes(para) || (!!mio && para === mio)
+              || ["santi", "sete"].includes(de) || (!!mio && de === mio);
+            if (!vale) notas.delete(id);
+          }
+        }
+      } catch { notas.clear(); }
       return {
         conversaciones_con_el_cliente: [...vistos.values()],
         notas_de_traspaso: [...notas.values()],
@@ -286,7 +311,7 @@ async function runTool(name: string, i: any, k: string, propuestas: any[], ensay
     case "pedir_factura": {
       const id = await rpc("rec_nota", { p_k: k, p_texto: `🧾 FACTURA para ${i.cliente} · ${i.reserva}${i.datos_fiscales ? "\nDatos: " + i.datos_fiscales : ""}${i.notas ? "\n" + i.notas : ""}`, p_apartamento: null, p_para: "Claude", p_importante: true });
       await rest(`rec_notas?id=eq.${id}`, { method: "PATCH", body: JSON.stringify({ tipo: "factura" }) });
-      return { ok: true, aviso: "Tarea creada: Claude se pone con la factura en 1-2 minutos." };
+      return { ok: true, aviso: `Tarea creada: Claude hace la factura ${plazoClaude()}. Su respuesta sale en la app (Avisos).` };
     }
     case "dejar_consulta": {
       const id = await rpc("rec_nota", { p_k: k, p_texto: `❓ ${i.pregunta}`, p_apartamento: i.apartamento ?? null, p_para: "Claude", p_importante: true });
@@ -296,7 +321,7 @@ async function runTool(name: string, i: any, k: string, propuestas: any[], ensay
     case "avisar_equipo": {
       const id = await rpc("rec_nota", { p_k: k, p_texto: `📲 WhatsApp para ${i.para}: ${i.mensaje}`, p_apartamento: i.apartamento ?? null, p_para: i.para === "Sete" || i.para === "Santi" ? i.para : "Claude", p_importante: true });
       await rest(`rec_notas?id=eq.${id}`, { method: "PATCH", body: JSON.stringify({ tipo: "whatsapp" }) });
-      return { ok: true, aviso: `Mensaje apuntado. Claude se lo envía por WhatsApp a ${i.para} en 1-2 minutos y lo marcará como enviado en Traspaso.` };
+      return { ok: true, aviso: `Mensaje apuntado. Claude se lo envía por WhatsApp a ${i.para} ${plazoClaude()} y lo marcará como enviado. No digas que ya está enviado.` };
     }
     case "ficha_apartamento": {
       const r = await rest(`apartamentos_ficha?select=${FICHA_COLS}&id=ilike.*${enc(String(i.nombre).trim())}*&limit=2`);
@@ -331,9 +356,9 @@ async function runTool(name: string, i: any, k: string, propuestas: any[], ensay
       if (!id) return { error: "No encuentro ese apartamento" };
       const d = /^\d{4}-\d{2}-\d{2}$/.test(i.desde ?? "") ? i.desde : hoyISO();
       const h = /^\d{4}-\d{2}-\d{2}$/.test(i.hasta ?? "") ? i.hasta : masDias(d, 60);
-      const reservas = await rest(`estancias?select=llegada,salida,hora_entrada,origen&apartamento=eq.${enc(id)}&salida=gte.${d}&llegada=lte.${h}&order=llegada&limit=80`);
+      const reservas = await rest(`estancias?select=cliente,llegada,salida,hora_entrada,origen&apartamento=eq.${enc(id)}&salida=gte.${d}&llegada=lte.${h}&order=llegada&limit=80`);
       const noches_cerradas = await rest(`bloqueos?select=desde,hasta,motivo,tipo&apartamento=eq.${enc(id)}&hasta=gte.${d}&desde=lte.${h}&order=desde&limit=80`).catch(() => []);
-      return { apartamento: id, desde: d, hasta: h, reservas, noches_cerradas, nota: "Cada reserva ocupa las noches desde «llegada» hasta la víspera de «salida». Un bloqueo cierra las noches de «desde» a «hasta», las dos incluidas. Lo que no sale aquí está libre.", ...(await frescura()) };
+      return { apartamento: id, desde: d, hasta: h, reservas, noches_cerradas, nota: "Di cada reserva con el NOMBRE del cliente, piso y fechas (sin nº de reserva). Si no trae cliente: «sin nombre en ICNEA» y ofrece encargar a Claude que lo busque. Cada reserva ocupa las noches desde «llegada» hasta la víspera de «salida». Un bloqueo cierra las noches de «desde» a «hasta», las dos incluidas. Lo que no sale aquí está libre.", ...(await frescura()) };
     }
     case "estado_pisos": {
       const p = await rpc("rec_panel", { p_k: k, p_fecha: i.fecha ?? null });
@@ -380,12 +405,12 @@ async function runTool(name: string, i: any, k: string, propuestas: any[], ensay
       const id = await apto(i.apartamento);
       if (!id) return { error: "Apartamento no encontrado" };
       const n = await rpc("rec_parte", { p_k: k, p_apartamento: id, p_descripcion: i.descripcion, p_urgente: !!i.urgente });
-      return { ok: true, parte: n };
+      return { ok: true, parte: n, aviso: `Parte nº ${n} creado, PENDIENTE DE FOTOS: todo parte necesita al menos 2 fotos que se vean bien. Pide al recepcionista que las mande con el botón 📎 de este chat escribiendo «fotos del parte ${n}», o que las ponga quien pase por el piso.` };
     }
     case "cambiar_reserva": {
       const id = await rpc("rec_nota", { p_k: k, p_texto: `✏️ CAMBIO EN RESERVA · ${i.cliente}${i.reserva ? " · " + i.reserva : ""}: ${i.cambio}`, p_apartamento: i.apartamento ?? null, p_para: "Claude", p_importante: true });
       await rest(`rec_notas?id=eq.${id}`, { method: "PATCH", body: JSON.stringify({ tipo: "cambio" }) });
-      return { ok: true, aviso: "Cambio apuntado: Claude lo hace en ICNEA en 1-2 minutos y lo marca como hecho en Traspaso." };
+      return { ok: true, aviso: `Cambio apuntado: Claude lo hace en ICNEA ${plazoClaude()} y lo marca como hecho. No digas que ya está hecho.` };
     }
     case "reservas_recepcion": {
       const p = await rpc("rec_panel", { p_k: k, p_fecha: null });
@@ -400,13 +425,18 @@ async function runTool(name: string, i: any, k: string, propuestas: any[], ensay
     case "escribir_cliente": {
       const id = await rpc("rec_nota", { p_k: k, p_texto: `✉️ MENSAJE PARA EL CLIENTE ${i.cliente}${i.reserva ? " · " + i.reserva : ""}: ${i.mensaje}`, p_apartamento: i.apartamento ?? null, p_para: "Claude", p_importante: true });
       await rest(`rec_notas?id=eq.${id}`, { method: "PATCH", body: JSON.stringify({ tipo: "cliente" }) });
-      return { ok: true, aviso: "Mensaje apuntado. Claude se lo envía al cliente en 1-2 minutos y lo marca como enviado en Traspaso." };
+      return { ok: true, tarea: id, aviso: `Tarea creada (nº ${id}). Claude se lo envía al cliente ${plazoClaude()} y queda en UpMarket; lo que haga y lo que conteste el cliente sale en la app (Avisos). No digas que ya está enviado.` };
+    }
+    case "encargar_a_claude": {
+      const id = await rpc("rec_nota", { p_k: k, p_texto: `🤝 ENCARGO PARA CLAUDE · ${i.cliente}${i.apartamento ? " · " + i.apartamento : ""}${i.fechas ? " · " + i.fechas : ""}: ${i.encargo}\nHazlo por UpMarket/Booking/WhatsApp hasta cerrarlo (sí o no) y escribe en «respuesta» lo que has hecho: el recepcionista lo ve en su app.`, p_apartamento: i.apartamento ?? null, p_para: "Claude", p_importante: true });
+      await rest(`rec_notas?id=eq.${id}`, { method: "PATCH", body: JSON.stringify({ tipo: "encargo" }) });
+      return { ok: true, tarea: id, aviso: `Tarea creada (nº ${id}). Claude se pone con ello ${plazoClaude()} y sigue con el cliente hasta cerrarlo. Lo que haga sale en la app (Avisos). No digas que ya está hecho ni enviado.` };
     }
     case "buscar_reserva": {
       const r = await rpc("rec_buscar_reserva", { p_k: k, p_q: String(i.nombre ?? ""), p_dias: null });
       const S: Record<string, string> = { alojado: "alojado ahora", sale_hoy: "sale hoy", llega_hoy: "llega hoy", futura: "reserva futura" };
       const reservas = (r.reservas ?? []).slice(0, 12).map((x: any) => ({ cliente: x.cliente, apartamento: x.apartamento, edificio: x.edificio, planta: x.planta, puerta: x.puerta, llegada: x.llegada, salida: x.salida, noches: x.noches, situacion: S[x.situacion] ?? x.situacion, numero_reserva: x.reserva ?? undefined, hora_prevista: x.hora_entrada ?? undefined }));
-      return { encontradas: (r.reservas ?? []).length, reservas, nota: reservas.length ? "Un bloque por reserva: cliente, piso en negrita con edificio, planta y puerta, fechas y situación. Si hay varias personas con ese nombre, enséñalas todas y pregunta cuál es." : "No hay ninguna reserva (alojada o futura) con ese nombre. Pide el apellido, el nº de reserva o las fechas." };
+      return { encontradas: (r.reservas ?? []).length, reservas, nota: reservas.length ? "No enseñes el número de reserva salvo que lo pidan: se habla siempre por nombre. Un bloque por reserva: cliente, piso en negrita con edificio, planta y puerta, fechas y situación. Si hay varias personas con ese nombre, enséñalas todas y pregunta cuál es." : "No hay ninguna reserva (alojada o futura) con ese nombre. Pide el apellido, el nº de reserva o las fechas." };
     }
     case "llegadas_hoy": {
       const p = await rpc("rec_panel", { p_k: k, p_fecha: null });
@@ -497,6 +527,10 @@ ${llave}
 - COMPROBANTE de pago de una reserva cerrada desde la app: cuando el recepcionista diga que el cliente le ha mandado el justificante de la transferencia, mira el # con reservas_recepcion y usa reserva_pagada (vale aunque la reserva aún no esté creada en ICNEA). Es lo mismo que el botón «Ya he recibido el comprobante de pago» de la app: la alarma de pago se para y la reserva ya no se cancela; el programa apunta el pago en ICNEA (en todos los pisos) y llega «PAGADA Y CERRADA». Sin justificante no se da por pagada. El pago con tarjeta por la Guest App se apunta solo.
 - «Escríbele a este cliente…», «mándale…», «dile al cliente que…»: redacta tú el mensaje entero (amable, claro, con los datos que hagan falta) y usa escribir_cliente; enseña en tu respuesta el texto exacto que se va a enviar. No pidas que te lo dicten palabra por palabra.
 - Si te piden algo que puedes hacer con tus herramientas, HAZLO y di qué has hecho; pregunta solo el dato que de verdad falte.
+- 🔴 CLAUDE HABLA CON LOS CLIENTES: si el recepcionista pide hablar con un cliente, escribirle, ofrecerle un piso, darle una información, avisarle, recordarle algo, hacer seguimiento o «encárgate de esta reserva hasta cerrarla», en ESE MISMO turno usa escribir_cliente (si hay un texto concreto para el cliente) o encargar_a_claude (si es una gestión), o los dos. NUNCA digas «hecho», «enviado» o «Claude lo envía» si no has usado la herramienta y te ha devuelto ok. El plazo es el que te devuelve la herramienta: nunca «1-2 minutos». Termina diciendo que lo que haga Claude y lo que conteste el cliente le saldrá en la app (Avisos).
+- 🔴 NOMBRES: el recepcionista habla siempre por NOMBRE de cliente, nunca por código. Responde siempre con nombre + piso + fechas; el nº de reserva solo si lo piden. Busca por nombre y apellido en cualquier orden, o por piso. Si una reserva no tiene nombre, dilo y ofrece encargar a Claude que lo busque y lo ponga en ICNEA.
+- FOTOS Y PDF: el recepcionista puede mandar fotos y PDF con el botón 📎 del chat: le llegan a Claude directamente. Si te dicen que han mandado algo, no digas que no lo puedes ver: Claude lo recoge.
+- PARTES DE MANTENIMIENTO: todo parte necesita al menos 2 fotos. Si creas uno con crear_parte, di que queda pendiente de fotos y cómo mandarlas.
 - PISOS QUE NO RESERVAMOS: Emilio, Belén, Pablo y Pedro. No hacemos reservas en ellos y no se da ninguna información de ellos a clientes (ni disponibilidad, ni precio, ni camas, ni fotos). Si preguntan: «ese apartamento no lo reservamos nosotros» y ofrece otro. De los pisos de fuera solo se reserva Bellevue. Para el trabajo interno (limpieza, activarlo, llamar al cliente el día antes) sí puedes hablar de ellos.
 - UNA NOCHE: no se reserva ni se da precio de una sola noche. Única excepción: una noche que quedó colgada entre dos reservas (una sale ese día y otra entra al siguiente) y que en ICNEA está abierta para 1 noche; disponibilidad ya te devuelve solo esos pisos. Si no hay, di que la estancia mínima es de 2 noches y ofrece 2 o más. Ampliar una noche a quien ya está alojado sí se puede.
 - AGENDA: es la lista de lo que recepción tiene que hacer hoy y los próximos días (clientes a los que llamar, cosas que revisar, incidencias). «Apúntame…», «recuérdame…», «mañana hay que…» → agenda_apuntar. «¿Qué tengo que hacer?», «¿a quién hay que llamar?», «¿qué hay mañana?» → agenda_ver. Si preguntan qué hacer con una incidencia (un termo que no calienta, no hay wifi…), busca el procedimiento con buscar_conocimiento poniendo el aparato y el nombre del piso, y dalo en pasos numerados.
