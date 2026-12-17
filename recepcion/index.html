@@ -188,7 +188,7 @@ nav button.neon{border-color:#e0a21a;font-weight:700}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-17-fichajes";
+var APPV="2026-12-17-sin-gps";
 /* Versión nueva: la app NO se recarga mientras haya algo abierto o a medio escribir (el chat, unas instrucciones, un formulario).
    Espera a que esté libre; mientras, sale un aviso arriba para actualizar a mano. */
 var VNUEVA="", ULT_TOQUE=0, ULT_CARGA=0, SIN_CON=false, VOLV=false;
@@ -616,12 +616,12 @@ function fjHtml(){
   if(FJR_ERR)return '<div class="alert b">'+esc(FJR_ERR)+'</div>';
   if(!FJR)return '<div class="mut">Cargando…</div>';
   var h=FJR.activo?'':'<div class="alert w">La foto obligatoria está apagada.</div>';
-  h+='<div class="mut" style="margin:6px 0">Al empezar y al terminar la jornada cada uno manda una foto de dónde está, hecha en ese momento, con la ubicación del móvil. Lo raro te llega también como aviso.</div>';
+  h+='<div class="mut" style="margin:6px 0">Al empezar la jornada, Limpieza manda una foto del cuartito de las sábanas y al terminar, del cuarto de productos (Mantenimiento, de dónde está), hecha en ese momento. Lo raro te llega también como aviso.</div>';
   if(!FJR.personas.length)return h+'<div class="mut">Hoy todavía nadie ha empezado.</div>';
   return h+FJR.personas.map(function(x){var ev=x.eventos||[],raros=fjRaros(x),ab=ev.filter(function(e){return e.evento==="abierto"}).length;
     var li=ev.filter(function(e){return e.evento!=="abierto"}).map(function(e){var d=e.detalle||{},q=e.momento==="inicio"?"Inicio":"Fin";
       if(e.evento==="foto")return '<div class="li"><div style="min-width:0">📸 <b>'+q+'</b> '+hora(e.ts)+
-        (e.distancia_m!=null?' · 📍 a '+(e.distancia_m<1000?e.distancia_m+' m':(e.distancia_m/1000).toFixed(1)+' km')+(e.precision_m?' (±'+e.precision_m+' m)':''):' · 📍 '+esc({denegado:"GPS denegado",tiempo:"sin GPS (no respondió)",no_disponible:"sin GPS",sin_gps:"sin GPS"}[e.gps]||"sin GPS"))+
+        (e.distancia_m!=null?' · 📍 a '+(e.distancia_m<1000?e.distancia_m+' m':(e.distancia_m/1000).toFixed(1)+' km')+(e.precision_m?' (±'+e.precision_m+' m)':''):'')+
         (d.repetida_de?' · <b style="color:var(--bad)">⚠️ repetida</b>':'')+(d.casi_igual_a?' · <b style="color:var(--bad)">⚠️ casi igual a otra</b>':'')+(d.foto_hace_min?' · <b style="color:var(--bad)">⚠️ hecha hace '+d.foto_hace_min+' min</b>':'')+
         '</div><span style="white-space:nowrap"><button class="btn s" onclick="fjVer('+e.id+',this)">Ver foto</button>'+(e.lat!=null?' <a class="btn s" target="_blank" rel="noopener" href="https://www.google.com/maps?q='+(+e.lat)+','+(+e.lon)+'">Mapa</a>':'')+'</span></div>';
       if(e.evento==="cancelado")return '<div class="li"><div class="mut">↩️ '+hora(e.ts)+' · '+q+': le dio a «Volver» sin mandar la foto</div></div>';

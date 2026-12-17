@@ -249,7 +249,7 @@ h1,h2,h3,.sec2>summary,.mday,.cant b{font-variant-numeric:lining-nums tabular-nu
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-17-rutina";
+var APPV="2026-12-17-sin-gps2";
 var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null,ULT=0,VNUEVA="",ULT_TOQUE=0,LSEQ=0,AGT=0,T0=Date.now(),REFR=false;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra']};
@@ -1069,12 +1069,12 @@ load();
 <script>
 /* ── Foto obligatoria al empezar y al acabar la jornada (Chio 17/12/2026, sql/170) ──
    La foto se hace EN ESE MOMENTO con la cámara (si es vieja no vale), lleva encima nombre, fecha y hora,
-   y se manda con la ubicación del móvil. Todo queda apuntado (abrir, «Volver», errores) y lo raro avisa a Recepción. */
+   (sin GPS desde el 17/12, Chio). Todo queda apuntado (abrir, «Volver», errores) y lo raro avisa a Recepción. */
 var FJ={E:null,ab:false,m:null,hacer:true,ok:null,luego:null,foto:null,huella:null,hecha:null,gps:'',pos:null,gpsP:null,forz:0,
   START:{tarea:/^(empezar|camas|camas_empezar_llave)$/,parte_empezar:/.*/}};
 FJ.txt=function(m){return m==='inicio'
-  ?'Para <b>EMPEZAR</b> la jornada, haz ahora una foto del sitio donde estás: el <b>cuartillo de limpieza</b>, el <b>garaje</b>, el cuarto de herramientas…'
-  :'Para <b>TERMINAR</b> la jornada, haz ahora una foto de donde acabas: la <b>basura</b> si la estás tirando, el <b>cuartillo</b>, el garaje…'};
+  ?'Para <b>EMPEZAR</b> la jornada, haz ahora una foto del <b>cuartito de las sábanas</b>. Que se vea bien entero, cómo está (estanterías, ropa limpia y sucia).'
+  :'Para <b>TERMINAR</b> la jornada, haz ahora una foto del <b>cuarto de productos de limpieza</b>. Que se vea bien entero, cómo lo dejas.'};
 FJ.log=function(ev,det){try{rpc('jornada_fichaje_evento',{p_momento:FJ.m,p_evento:ev,p_detalle:det||{}}).catch(function(){})}catch(e){}};
 FJ.estado=async function(){try{var e=await rpc('jornada_foto_estado');if(e&&typeof e==='object')FJ.E=e}catch(e){}return FJ.E};
 /* ¿Esta acción pone en marcha el trabajo sin foto de inicio? Entonces primero la foto. */
@@ -1086,19 +1086,14 @@ FJ.fichar=function(m,hacer,okMsg,luego){
     if(luego)return luego();
     return act('jornada',{p_accion:m==='inicio'?'empezar':'terminar'},okMsg)}
   FJ.m=m;FJ.hacer=hacer;FJ.ok=okMsg;FJ.luego=luego||null;FJ.foto=null;FJ.huella=null;FJ.hecha=null;FJ.ab=true;
-  FJ.gps='';FJ.pos=null;FJ.gpsP=new Promise(function(ok){
-    if(!navigator.geolocation){FJ.gps='sin_gps';ok();return}
-    var fin=false,t=setTimeout(function(){if(!fin){fin=true;FJ.gps='tiempo';ok()}},20000);
-    try{navigator.geolocation.getCurrentPosition(function(p){if(fin)return;fin=true;clearTimeout(t);FJ.pos=p.coords;FJ.gps='ok';ok()},
-      function(er){if(fin)return;fin=true;clearTimeout(t);FJ.gps=er&&er.code===1?'denegado':er&&er.code===3?'tiempo':'no_disponible';ok()},
-      {enableHighAccuracy:true,timeout:18000,maximumAge:0})}catch(e){fin=true;clearTimeout(t);FJ.gps='no_disponible';ok()}});
+  FJ.gps='quitado';FJ.pos=null;FJ.gpsP=Promise.resolve(); /* Chio 17/12: sin GPS */
   FJ.log('abierto',{hacer:!!hacer});FJ.pinta();return new Promise(function(ok){FJ.fin=ok})};
 FJ.caja=function(){var b=document.getElementById('fjBox');if(!b){b=document.createElement('div');b.id='fjBox';
   b.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(20,20,20,.72);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto';
   document.body.appendChild(b)}return b};
 FJ.pinta=function(msg){var b=FJ.caja(),ini=FJ.m==='inicio';b.hidden=false;b.style.display='flex';
   b.innerHTML='<div style="background:#fff;color:#222;border-radius:16px;max-width:430px;width:100%;padding:18px;box-shadow:0 8px 30px rgba(0,0,0,.35);font-size:16px;line-height:1.4">'+
-    '<h3 style="margin:0 0 8px;text-align:center;font-size:20px">📸 Foto de dónde estás ahora</h3>'+
+    '<h3 style="margin:0 0 8px;text-align:center;font-size:20px">📸 '+(ini?'Foto del cuartito de las sábanas':'Foto del cuarto de productos')+'</h3>'+
     '<p style="margin:0 0 12px;text-align:center">'+FJ.txt(FJ.m)+'</p>'+
     (msg?'<p style="margin:0 0 12px;padding:9px 10px;border-radius:10px;background:#fde8e4;color:#8a2a17;font-weight:700;text-align:center">'+msg+'</p>':'')+
     (FJ.foto?'<img src="'+FJ.foto+'" alt="Tu foto" style="display:block;width:100%;max-height:44vh;object-fit:contain;border-radius:10px;margin-bottom:10px;background:#eee">':'')+
@@ -1106,7 +1101,7 @@ FJ.pinta=function(msg){var b=FJ.caja(),ini=FJ.m==='inicio';b.hidden=false;b.styl
     '<input id="fjIn" type="file" accept="image/*" capture="environment" style="position:absolute;width:1px;height:1px;opacity:0">'+
     (FJ.foto?'<button id="fjOk" style="display:block;width:100%;padding:15px;border:0;border-radius:12px;background:'+(ini?'#1f6f4a':'#a23a22')+';color:#fff;font-weight:800;font-size:18px;margin-bottom:8px">✅ Enviar foto y '+(ini?'EMPEZAR':'TERMINAR')+'</button>':'')+
     '<button id="fjNo" style="display:block;width:100%;padding:11px;border:0;background:none;color:#555;font-size:15px;text-decoration:underline">Volver</button>'+
-    '<p style="margin:10px 0 0;font-size:12px;color:#666;text-align:center">Sin foto no se puede '+(ini?'empezar':'terminar')+' la jornada. Se guardan la foto, la fecha, la hora y la ubicación del móvil, solo para el control de la jornada.</p></div>';
+    '<p style="margin:10px 0 0;font-size:12px;color:#666;text-align:center">Sin foto no se puede '+(ini?'empezar':'terminar')+' la jornada. Se guardan la foto, la fecha y la hora, solo para el control de la jornada.</p></div>';
   document.getElementById('fjIn').onchange=FJ.elegida;
   document.getElementById('fjNo').onclick=FJ.cancelar;
   var o=document.getElementById('fjOk');if(o)o.onclick=FJ.enviar};
