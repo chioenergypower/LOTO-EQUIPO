@@ -218,3 +218,6 @@ grant execute on function public.jornada_foto_estado(text), public.jornada_ficha
 revoke all on function privado.jornada_fichajes_vigia(), privado._fj_aviso(text, text, text) from public, anon, authenticated;
 
 select cron.schedule('jornada-foto-vigia', '*/5 * * * *', 'select privado.jornada_fichajes_vigia()');
+
+-- 170b (aplicado 17/12 ~16:35): jornada_foto_estado da foto_inicio = true a las jornadas empezadas antes de jornada_foto_desde
+-- (para que no pidan foto de inicio las que ya estaban en marcha al encenderlo). Encendido: jornada_foto = true, desde = 17/12 16:34.
