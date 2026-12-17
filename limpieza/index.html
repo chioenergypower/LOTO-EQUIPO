@@ -249,7 +249,7 @@ h1,h2,h3,.sec2>summary,.mday,.cant b{font-variant-numeric:lining-nums tabular-nu
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-17-router";
+var APPV="2026-12-17-foto-jornada";
 var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null,ULT=0,VNUEVA="",ULT_TOQUE=0,LSEQ=0,AGT=0,T0=Date.now(),REFR=false;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra']};
@@ -921,9 +921,9 @@ document.addEventListener('click',async function(e){
   else if(a==='sucio')modal('<h3>🧽 '+esc(apt)+' no está limpio</h3><p style="font-size:14px;text-align:center;margin-bottom:10px">Se avisa al momento a la pareja con menos trabajo hoy y a Claude.</p><textarea id="sucioN" rows="2" placeholder="¿Qué has visto? (opcional)" style="width:100%;margin-bottom:10px;font:inherit;padding:8px;border-radius:8px;border:1px solid #cbd5e1"></textarea><button class="bsub" style="padding:15px;margin-bottom:8px;background:#a23a22" data-act="sucioOk" data-id="'+id+'">🚨 Avisar a limpieza</button><button class="blink" data-act="close">Cancelar</button>');
   else if(a==='sucioOk'){var sn=(($('sucioN')||{}).value||'').trim();t.disabled=true;rpc('rec_piso_sucio',{p_id:+id,p_nota:sn||null}).then(function(r){modal('<h3>🧽 '+(r&&r.ok!==false?'Avisado':'No se ha avisado')+'</h3><p style="text-align:center;margin-bottom:12px">'+esc(r&&r.ok!==false?r.texto:((r&&r.motivo)||'Llama a Recepción.'))+'</p><button class="bsub" style="padding:15px" data-act="close">Vale</button>');load(true)}).catch(function(e){closeModal();toast(e&&e.codigo==='sin_conexion'?'No se ha avisado: no hay conexión. Vuelve a pulsar.':'No se ha podido avisar. Llama a Recepción.')})}
   else if(a==='agday'){AGSEL=t.dataset.d;renderAg()}
-  else if(a==='startshift'){var ih=R&&R.inicio;if(ih&&!t.dataset.ok&&minHasta(ih.hora)>10)modal('<h3>⏰ Todavía es pronto</h3><p style="text-align:center;margin-bottom:12px">Hoy se empieza a las <b>'+esc(ih.hora)+'</b>.<br>'+iniTxt(ih)+'.</p><button class="bsub" style="padding:15px;margin-bottom:8px" data-act="close">Vale, espero</button><button class="blink" data-act="startshift" data-ok="1">Empezar ya de todas formas</button>');else{closeModal();act('jornada',{p_accion:'empezar'},'¡Vamos allá! 💪')}}
+  else if(a==='startshift'){var ih=R&&R.inicio;if(ih&&!t.dataset.ok&&minHasta(ih.hora)>10)modal('<h3>⏰ Todavía es pronto</h3><p style="text-align:center;margin-bottom:12px">Hoy se empieza a las <b>'+esc(ih.hora)+'</b>.<br>'+iniTxt(ih)+'.</p><button class="bsub" style="padding:15px;margin-bottom:8px" data-act="close">Vale, espero</button><button class="blink" data-act="startshift" data-ok="1">Empezar ya de todas formas</button>');else{closeModal();FJ.fichar('inicio',true,'¡Vamos allá! 💪')}}
   else if(a==='mevoy')modal('<h3>🚪 ¿Te vas ya?</h3><p style="text-align:center;margin-bottom:12px">Tus pisos sin empezar se quedan con tu compañero, se avisa a Recepción y se cierra tu jornada de hoy.</p><button class="bsub" style="padding:15px;margin-bottom:8px;background:#a23a22" data-act="mevoyok">Sí, me voy</button><button class="blink" data-act="close">Cancelar</button>');
-  else if(a==='mevoyok'){closeModal();act('me_voy',{},'Avisado a Recepción. Jornada cerrada.')}
+  else if(a==='mevoyok'){closeModal();FJ.fichar('fin',false,null,function(){return act('me_voy',{},'Avisado a Recepción. Jornada cerrada.')})}
   else if(a==='sollego')act('solo_respuesta',{p_resp:'llego'},'👍 Apuntado');
   else if(a==='solayuda'){if(BUSY)return;BUSY=true;$('sync').textContent='Enviando…';try{var rr=await rpc('solo_respuesta',{p_resp:'ayuda'});BUSY=false;toast(rr&&rr.ok?'🆘 '+rr.refuerzo+' va a ayudarte':'🆘 Avisado a Recepción: ahora no hay nadie libre');await load(true)}catch(e2){BUSY=false;$('sync').textContent='Sin enviar';toast('No se ha podido enviar. Avisa a Recepción.')}}
   else if(a==='endshift'){if(keySinDecir().length)keysFlow(true);else{KFIN=false;endShiftFlow()}}
@@ -990,7 +990,7 @@ document.addEventListener('click',async function(e){
   else if(a==='seguir')act('jornada_pausa',{p_accion:'seguir'},'▶ Seguimos');
   else if(a==='volver')modal('<h3>▶ Volver a trabajar</h3><p style="text-align:center;margin-bottom:10px">¿Qué vas a hacer? El tiempo empieza a contar ahora y Recepción recibe el aviso.</p>'+[['⚡ Activar un piso','Activar un piso'],['🎒 Llevar algo (cuna, trona…)','Llevar algo'],['🔑 Llave / abrir la puerta','Llave o abrir la puerta'],['🧺 Lavadora','Lavadora'],['🧹 Seguir limpiando','Seguir limpiando'],['✏️ Otra cosa','Otra cosa']].map(function(x){return'<button class="bsub" style="padding:14px;margin-bottom:8px;font-size:15px" data-act="volverok" data-m="'+x[1]+'">'+x[0]+'</button>'}).join('')+'<button class="blink" data-act="close">Cancelar</button>');
   else if(a==='volverok'){closeModal();act('jornada_pausa',{p_accion:'volver',p_motivo:t.dataset.m},'▶ En marcha. Recepción ya lo sabe.')}
-  else if(a==='endok'){closeModal();act('jornada',{p_accion:'terminar'},'¡Gran trabajo hoy! 🎉')}
+  else if(a==='endok'){closeModal();FJ.fichar('fin',true,'¡Gran trabajo hoy! 🎉')}
   else if(a==='start'&&!t.dataset.ok){var ab=D.tareas.filter(function(x){return x.inicio&&!x.fin&&x.id!==+id})[0];if(ab){modal('<h3 style="color:var(--wn)">⚠️ '+esc(ab.apartamento)+' sigue abierto</h3><p style="text-align:center;margin-bottom:12px">Lo empezaste y no le diste a <b>Terminado</b>. ¿Lo has terminado?</p><button class="bsub" style="padding:15px;margin-bottom:8px;background:var(--ok)" data-act="startcierra" data-ab="'+ab.id+'" data-id="'+id+'">✅ Sí, está terminado. Empiezo '+esc(tareaDe(id).apartamento)+'</button><button class="bsub" style="padding:15px;margin-bottom:8px" data-act="start" data-ok="1" data-id="'+id+'">⏸️ No, lo dejo a medias y empiezo este</button><button class="blink" data-act="close">Volver</button>');return}closeModal();act('tarea',{p_id:+id,p_accion:'empezar'},'⏱ En marcha')}
   else if(a==='startcierra'){closeModal();var abT=tareaDe(t.dataset.ab);if(abT&&abT.sofa_cama>0&&!abT.sofa_ok){toast('Antes, confirma la ropa del sofá cama de '+abT.apartamento);finishFlow(abT.id);return}if(abT&&!abT.solo_camas&&ROUTERS[abT.apartamento]){toast('Antes, confirma el router de '+abT.apartamento);finishFlow(abT.id);return}if(await act('tarea',{p_id:+t.dataset.ab,p_accion:'terminar'},'✅ Cerrado'))act('tarea',{p_id:+id,p_accion:'empezar'},'⏱ En marcha')}
   else if(a==='start'){closeModal();act('tarea',{p_id:+id,p_accion:'empezar'},'⏱ En marcha')}
@@ -1065,6 +1065,97 @@ document.addEventListener('click',async function(e){
   else if(a==='msgok'){var x=$('mTxt').value.trim();if(!x){toast('Escribe un mensaje');return}actM('mensaje',{p_apartamento:apt||'',p_texto:x},'📩 Enviado a Recepción')}
 });
 load();
+</script>
+<script>
+/* ── Foto obligatoria al empezar y al acabar la jornada (Chio 17/12/2026, sql/170) ──
+   La foto se hace EN ESE MOMENTO con la cámara (si es vieja no vale), lleva encima nombre, fecha y hora,
+   y se manda con la ubicación del móvil. Todo queda apuntado (abrir, «Volver», errores) y lo raro avisa a Recepción. */
+var FJ={E:null,ab:false,m:null,hacer:true,ok:null,luego:null,foto:null,huella:null,hecha:null,gps:'',pos:null,gpsP:null,forz:0,
+  START:{tarea:/^(empezar|camas|camas_empezar_llave)$/,parte_empezar:/.*/}};
+FJ.txt=function(m){return m==='inicio'
+  ?'Para <b>EMPEZAR</b> la jornada, haz ahora una foto del sitio donde estás: el <b>cuartillo de limpieza</b>, el <b>garaje</b>, el cuarto de herramientas…'
+  :'Para <b>TERMINAR</b> la jornada, haz ahora una foto de donde acabas: la <b>basura</b> si la estás tirando, el <b>cuartillo</b>, el garaje…'};
+FJ.log=function(ev,det){try{rpc('jornada_fichaje_evento',{p_momento:FJ.m,p_evento:ev,p_detalle:det||{}}).catch(function(){})}catch(e){}};
+FJ.estado=async function(){try{var e=await rpc('jornada_foto_estado');if(e&&typeof e==='object')FJ.E=e}catch(e){}return FJ.E};
+/* ¿Esta acción pone en marcha el trabajo sin foto de inicio? Entonces primero la foto. */
+FJ.antes=function(fn,args){var E=FJ.E,r=FJ.START[fn];if(!E||!E.activo||E.foto_inicio||!r)return false;
+  if(fn==='tarea'&&!r.test(String(args&&args.p_accion||'')))return false;return true};
+FJ.fichar=function(m,hacer,okMsg,luego){
+  if(!FJ.E&&!FJ.preg){FJ.preg=1;return FJ.estado().then(function(){return FJ.fichar(m,hacer,okMsg,luego)})} /* aún no se sabe si está encendida: se pregunta (si falla, se pide la foto) */
+  if(FJ.E&&!FJ.E.activo){ /* apagado: como siempre */
+    if(luego)return luego();
+    return act('jornada',{p_accion:m==='inicio'?'empezar':'terminar'},okMsg)}
+  FJ.m=m;FJ.hacer=hacer;FJ.ok=okMsg;FJ.luego=luego||null;FJ.foto=null;FJ.huella=null;FJ.hecha=null;FJ.ab=true;
+  FJ.gps='';FJ.pos=null;FJ.gpsP=new Promise(function(ok){
+    if(!navigator.geolocation){FJ.gps='sin_gps';ok();return}
+    var fin=false,t=setTimeout(function(){if(!fin){fin=true;FJ.gps='tiempo';ok()}},20000);
+    try{navigator.geolocation.getCurrentPosition(function(p){if(fin)return;fin=true;clearTimeout(t);FJ.pos=p.coords;FJ.gps='ok';ok()},
+      function(er){if(fin)return;fin=true;clearTimeout(t);FJ.gps=er&&er.code===1?'denegado':er&&er.code===3?'tiempo':'no_disponible';ok()},
+      {enableHighAccuracy:true,timeout:18000,maximumAge:0})}catch(e){fin=true;clearTimeout(t);FJ.gps='no_disponible';ok()}});
+  FJ.log('abierto',{hacer:!!hacer});FJ.pinta();return new Promise(function(ok){FJ.fin=ok})};
+FJ.caja=function(){var b=document.getElementById('fjBox');if(!b){b=document.createElement('div');b.id='fjBox';
+  b.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(20,20,20,.72);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto';
+  document.body.appendChild(b)}return b};
+FJ.pinta=function(msg){var b=FJ.caja(),ini=FJ.m==='inicio';b.hidden=false;b.style.display='flex';
+  b.innerHTML='<div style="background:#fff;color:#222;border-radius:16px;max-width:430px;width:100%;padding:18px;box-shadow:0 8px 30px rgba(0,0,0,.35);font-size:16px;line-height:1.4">'+
+    '<h3 style="margin:0 0 8px;text-align:center;font-size:20px">📸 Foto de dónde estás ahora</h3>'+
+    '<p style="margin:0 0 12px;text-align:center">'+FJ.txt(FJ.m)+'</p>'+
+    (msg?'<p style="margin:0 0 12px;padding:9px 10px;border-radius:10px;background:#fde8e4;color:#8a2a17;font-weight:700;text-align:center">'+msg+'</p>':'')+
+    (FJ.foto?'<img src="'+FJ.foto+'" alt="Tu foto" style="display:block;width:100%;max-height:44vh;object-fit:contain;border-radius:10px;margin-bottom:10px;background:#eee">':'')+
+    '<label for="fjIn" style="display:block;text-align:center;padding:15px;border-radius:12px;background:'+(FJ.foto?'#e8e8e8;color:#333':'#1f6f4a;color:#fff')+';font-weight:800;font-size:18px;cursor:pointer;margin-bottom:8px">📷 '+(FJ.foto?'Repetir la foto':'Hacer la foto')+'</label>'+
+    '<input id="fjIn" type="file" accept="image/*" capture="environment" style="position:absolute;width:1px;height:1px;opacity:0">'+
+    (FJ.foto?'<button id="fjOk" style="display:block;width:100%;padding:15px;border:0;border-radius:12px;background:'+(ini?'#1f6f4a':'#a23a22')+';color:#fff;font-weight:800;font-size:18px;margin-bottom:8px">✅ Enviar foto y '+(ini?'EMPEZAR':'TERMINAR')+'</button>':'')+
+    '<button id="fjNo" style="display:block;width:100%;padding:11px;border:0;background:none;color:#555;font-size:15px;text-decoration:underline">Volver</button>'+
+    '<p style="margin:10px 0 0;font-size:12px;color:#666;text-align:center">Sin foto no se puede '+(ini?'empezar':'terminar')+' la jornada. Se guardan la foto, la fecha, la hora y la ubicación del móvil, solo para el control de la jornada.</p></div>';
+  document.getElementById('fjIn').onchange=FJ.elegida;
+  document.getElementById('fjNo').onclick=FJ.cancelar;
+  var o=document.getElementById('fjOk');if(o)o.onclick=FJ.enviar};
+FJ.cierra=function(){FJ.ab=false;var b=document.getElementById('fjBox');if(b){b.hidden=true;b.style.display='none';b.innerHTML=''}};
+FJ.cancelar=function(){FJ.log('cancelado',{con_foto:!!FJ.foto});FJ.cierra();FJ.forz=Date.now();if(FJ.fin)FJ.fin(false)};
+FJ.elegida=async function(ev){var f=ev.target.files&&ev.target.files[0];if(!f)return;
+  var edad=f.lastModified?Math.round((Date.now()-f.lastModified)/60000):null;
+  if(edad!==null&&edad>3){FJ.foto=null;FJ.log('error',{motivo:'foto_vieja',min:edad});
+    FJ.pinta('Esa foto no es de ahora (es de hace '+edad+' min). Hazla con la cámara en este momento.');return}
+  try{var r=await FJ.prepara(f);FJ.foto=r.d;FJ.huella=r.h;FJ.hecha=new Date(f.lastModified||Date.now()).toISOString();FJ.pinta()}
+  catch(e){FJ.log('error',{motivo:'foto_no_valida'});FJ.pinta('Esa foto no se puede leer. Vuelve a hacerla.')}};
+/* Reduce la foto, le pone encima nombre, fecha y hora, y saca su «huella» para ver si se repite. */
+FJ.prepara=function(file){return new Promise(function(ok,ko){var fr=new FileReader();fr.onerror=function(){ko(new Error('leer'))};
+  fr.onload=function(){var im=new Image();im.onerror=function(){ko(new Error('foto'))};im.onload=function(){
+    var s=document.createElement('canvas');s.width=9;s.height=8;var sx=s.getContext('2d');sx.drawImage(im,0,0,9,8);
+    var px=sx.getImageData(0,0,9,8).data,g=[],i,hx='',bits='';for(i=0;i<72;i++)g.push(px[i*4]*.299+px[i*4+1]*.587+px[i*4+2]*.114);
+    for(var y=0;y<8;y++)for(var x=0;x<8;x++)bits+=g[y*9+x]>g[y*9+x+1]?'1':'0';
+    for(i=0;i<64;i+=4)hx+=parseInt(bits.substr(i,4),2).toString(16);
+    var M=1600,w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,M/Math.max(w,h)),c=document.createElement('canvas');
+    c.width=Math.round(w*k);c.height=Math.round(h*k);var cx=c.getContext('2d');cx.drawImage(im,0,0,c.width,c.height);
+    var fs=Math.max(16,Math.round(c.width/30)),bh=Math.round(fs*1.9),nom=(FJ.E&&FJ.E.nombre)||'';
+    var t=nom+' · '+(FJ.m==='inicio'?'INICIO':'FIN')+' · '+new Date().toLocaleString('es-ES',{timeZone:'Europe/Madrid',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    cx.fillStyle='rgba(0,0,0,.62)';cx.fillRect(0,c.height-bh,c.width,bh);cx.fillStyle='#fff';cx.font='bold '+fs+'px sans-serif';cx.textBaseline='middle';
+    cx.fillText(t,Math.round(fs*.6),c.height-bh/2,c.width-fs);
+    var d=c.toDataURL('image/jpeg',0.8);if(d.length>1400000)d=c.toDataURL('image/jpeg',0.6);ok({d:d,h:hx})};im.src=fr.result};
+  fr.readAsDataURL(file)})};
+FJ.enviar=async function(){var b=document.getElementById('fjOk');if(!b||!FJ.foto)return;b.disabled=true;b.textContent='📸 Enviando…';
+  if(FJ.gps===''){try{await Promise.race([FJ.gpsP,new Promise(function(ok){setTimeout(ok,6000)})])}catch(e){}}
+  var p=FJ.pos;
+  try{await rpc('jornada_fichar',{p_momento:FJ.m,p_datos:FJ.foto,p_huella:FJ.huella,p_foto_hecha:FJ.hecha,
+      p_lat:p?p.latitude:null,p_lon:p?p.longitude:null,p_prec:p?p.accuracy:null,p_gps:FJ.gps||'tiempo',p_hacer:FJ.hacer});
+    FJ.cierra();if(FJ.E){if(FJ.m==='inicio')FJ.E.foto_inicio=true;else FJ.E.foto_fin=true}
+    var lu=FJ.luego,okm=FJ.ok,fin=FJ.fin;FJ.luego=null;
+    if(okm)toast(okm);else if(!lu)toast('📸 Foto guardada');
+    if(lu)await lu();else{try{await load(true)}catch(e){}}
+    FJ.estado();if(fin)fin(true)}
+  catch(e){FJ.log('error',{motivo:'subida',codigo:e&&e.codigo||''});
+    FJ.pinta(e&&e.codigo==='sin_conexion'?'No hay conexión: no se ha enviado. Vuelve a pulsar «Enviar».':e&&(e.codigo==='foto_muy_grande'||e.codigo==='foto_no_valida')?'La foto no vale: vuelve a hacerla.':'No se ha podido guardar. Vuelve a intentarlo; si sigue, avisa a Recepción.')}};
+/* Jornada en marcha sin foto de inicio (se encendió sola, o se dio a «Volver»): se pide sola, y otra vez a los 3 minutos. */
+FJ.revisar=async function(){if(FJ.ab||document.hidden)return;var E=await FJ.estado();
+  if(!E||!E.activo||!E.inicio||E.fin||E.foto_inicio||FJ.ab)return;
+  if(Date.now()-FJ.forz<180000)return;
+  FJ.fichar('inicio',false,'📸 Foto de inicio guardada. ¡Gracias!')};
+/* Empezar un piso o un parte sin foto de inicio: primero la foto (la jornada se enciende con ella) y luego lo que se pulsó. */
+if(typeof act==='function'){var FJ_act0=act;act=function(fn,args,okMsg){
+  if(FJ.antes(fn,args))return FJ.fichar('inicio',true,null,function(){return FJ_act0(fn,args,okMsg)});
+  return FJ_act0(fn,args,okMsg)}}
+FJ.estado();setTimeout(FJ.revisar,3000);setInterval(FJ.revisar,60000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(FJ.revisar,1500)});
 </script>
 </body>
 </html>

@@ -188,7 +188,7 @@ nav button.neon{border-color:#e0a21a;font-weight:700}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-17-sin-internos";
+var APPV="2026-12-17-fichajes";
 /* Versión nueva: la app NO se recarga mientras haya algo abierto o a medio escribir (el chat, unas instrucciones, un formulario).
    Espera a que esté libre; mientras, sale un aviso arriba para actualizar a mano. */
 var VNUEVA="", ULT_TOQUE=0, ULT_CARGA=0, SIN_CON=false, VOLV=false;
@@ -582,6 +582,7 @@ function pintar(){
       h+='<div class="avisos ag2" onclick="ir(\'mensajes\')"><span>✉️ Para escribir a un compañero o ver lo que os han escrito: pestaña 💬 Mensajes'+(MSN?' · <span class="nvo">'+MSN+(MSN>1?' nuevos':' nuevo')+'</span>':'')+'</span><span>Abrir ›</span></div>';
       h+='<details class="card"><summary><b>🔧 Partes de mantenimiento abiertos ('+D.partes.length+')</b></summary>'+(D.partes.map(function(p){return '<div class="li"><div style="min-width:0">'+(p.urgente?'🔴 ':'')+'<b>'+esc(p.apartamento)+'</b> · '+esc(p.estado)+' · <span class="mut">'+fmt(p.creado)+'</span><div class="clip" onclick="this.classList.toggle(\'abierta\')">'+esc(p.descripcion)+'</div></div></div>'}).join("")||'<div class="mut">Ninguno</div>')+'</details>';
       h+='<div class="card" id="compra">'+compraHtml()+'</div>';
+      h+='<details class="card" id="fjc"><summary><b>📸 Fichajes con foto (hoy)</b> <span id="fjn">'+fjResumen()+'</span></summary><div id="fjb">'+fjHtml()+'</div></details>';
     } else {
     h+='<h2>Partes abiertos</h2>'+(D.partes.map(function(p){return '<div class="card">'+(p.urgente?'🔴 ':'')+'<b>'+esc(p.apartamento)+'</b> · '+esc(p.estado)+' · <span class="mut">'+fmt(p.creado)+'</span><div>'+esc(p.descripcion)+'</div></div>'}).join("")||'<div class="mut">Ninguno</div>');
     h+='<h2>Mensajes del equipo (3 días)</h2><div class="card">'+(D.mensajes_equipo.map(function(m){return '<div class="li"><div><b>'+esc(m.de)+'</b>'+(m.apartamento?' · '+esc(m.apartamento):'')+'<div>'+esc(m.texto)+'</div></div><span class="mut">'+hora(m.ts)+'</span></div>'}).join("")||'<span class="mut">Sin mensajes</span>')+'</div>';
@@ -595,8 +596,43 @@ function pintar(){
     else h+='<div class="alert w">🟠 Recomendar SIEMPRE traer cadenas (tela o hierro). Con nevadas la Guardia Civil no deja subir sin cadenas, aunque lleven neumáticos de invierno. Nosotros no salimos a ayudar en carretera.</div><button class="btn" onclick="preguntar(\'Dame el parte de nieve y el estado de la carretera de hoy\')">Pedir parte al asistente</button>';
   }
   a.innerHTML=h;
-  if(tab==="equipo"&&PRUEBA)cargarCompra();
+  if(tab==="equipo"&&PRUEBA){cargarCompra();fjCargar()}
 }
+/* ---- 📸 Fichajes con foto de Limpieza y Mantenimiento (Chio 17/12, sql/170) ---- */
+var FJR=null, FJR_ERR="";
+async function fjCargar(){try{FJR=await rpc("rec_fichajes",{p_fecha:null});FJR_ERR=""}catch(e){FJR_ERR="No se han podido cargar los fichajes."}
+  var b=document.getElementById("fjb"),n=document.getElementById("fjn");if(b)b.innerHTML=fjHtml();if(n)n.innerHTML=fjResumen()}
+function fjRaros(x){var r=[],ev=x.eventos||[],fi=ev.filter(function(e){return e.evento==="foto"&&e.momento==="inicio"}),ff=ev.filter(function(e){return e.evento==="foto"&&e.momento==="fin"});
+  if(x.inicio&&!fi.length)r.push("sin foto de inicio");
+  if(x.fin&&!ff.length)r.push("sin foto de fin");
+  ev.forEach(function(e){var d=e.detalle||{};if(d.repetida_de)r.push("foto repetida");if(d.casi_igual_a)r.push("foto casi igual a otra");if(d.foto_hace_min)r.push("foto de hace "+d.foto_hace_min+" min");
+    if(e.evento==="foto"&&FJR&&FJR.zona&&e.distancia_m>(FJR.zona.radio_m||3000))r.push("lejos ("+(e.distancia_m/1000).toFixed(1)+" km)");
+    if(e.evento==="foto"&&e.gps==="denegado")r.push("GPS denegado");
+    if(e.evento==="error"&&d.motivo==="foto_vieja")r.push("intentó una foto vieja")});
+  return r.filter(function(v,i,a){return a.indexOf(v)===i})}
+function fjResumen(){if(!FJR)return "";var n=FJR.personas.filter(function(x){return fjRaros(x).length}).length;
+  return n?'<span class="nvo">⚠️ '+n+(n>1?' personas':' persona')+' con algo raro</span>':'<span class="mut">· '+FJR.personas.length+' hoy</span>'}
+function fjHtml(){
+  if(FJR_ERR)return '<div class="alert b">'+esc(FJR_ERR)+'</div>';
+  if(!FJR)return '<div class="mut">Cargando…</div>';
+  var h=FJR.activo?'':'<div class="alert w">La foto obligatoria está apagada.</div>';
+  h+='<div class="mut" style="margin:6px 0">Al empezar y al terminar la jornada cada uno manda una foto de dónde está, hecha en ese momento, con la ubicación del móvil. Lo raro te llega también como aviso.</div>';
+  if(!FJR.personas.length)return h+'<div class="mut">Hoy todavía nadie ha empezado.</div>';
+  return h+FJR.personas.map(function(x){var ev=x.eventos||[],raros=fjRaros(x),ab=ev.filter(function(e){return e.evento==="abierto"}).length;
+    var li=ev.filter(function(e){return e.evento!=="abierto"}).map(function(e){var d=e.detalle||{},q=e.momento==="inicio"?"Inicio":"Fin";
+      if(e.evento==="foto")return '<div class="li"><div style="min-width:0">📸 <b>'+q+'</b> '+hora(e.ts)+
+        (e.distancia_m!=null?' · 📍 a '+(e.distancia_m<1000?e.distancia_m+' m':(e.distancia_m/1000).toFixed(1)+' km')+(e.precision_m?' (±'+e.precision_m+' m)':''):' · 📍 '+esc({denegado:"GPS denegado",tiempo:"sin GPS (no respondió)",no_disponible:"sin GPS",sin_gps:"sin GPS"}[e.gps]||"sin GPS"))+
+        (d.repetida_de?' · <b style="color:var(--bad)">⚠️ repetida</b>':'')+(d.casi_igual_a?' · <b style="color:var(--bad)">⚠️ casi igual a otra</b>':'')+(d.foto_hace_min?' · <b style="color:var(--bad)">⚠️ hecha hace '+d.foto_hace_min+' min</b>':'')+
+        '</div><span style="white-space:nowrap"><button class="btn s" onclick="fjVer('+e.id+',this)">Ver foto</button>'+(e.lat!=null?' <a class="btn s" target="_blank" rel="noopener" href="https://www.google.com/maps?q='+(+e.lat)+','+(+e.lon)+'">Mapa</a>':'')+'</span></div>';
+      if(e.evento==="cancelado")return '<div class="li"><div class="mut">↩️ '+hora(e.ts)+' · '+q+': le dio a «Volver» sin mandar la foto</div></div>';
+      return '<div class="li"><div class="mut">❌ '+hora(e.ts)+' · '+q+': '+esc(d.motivo==="foto_vieja"?"intentó una foto que no era de ahora ("+(d.min||"?")+" min)":d.motivo==="subida"?"no se pudo enviar (conexión)":"foto que no se podía leer")+'</div></div>'}).join("");
+    return '<div class="card"'+(raros.length?' style="border-left:5px solid var(--bad)"':'')+'><div class="row" style="justify-content:space-between"><b>'+esc(x.nombre)+'</b><span class="mut">'+(x.inicio?'jornada '+hora(x.inicio)+(x.fin?' – '+hora(x.fin):' (en curso)'):'sin jornada')+'</span></div>'+
+      (raros.length?'<div style="color:var(--bad);font-weight:700;margin:4px 0">⚠️ '+esc(raros.join(" · "))+'</div>':'')+
+      (li||'<div class="mut">Sin fotos todavía.</div>')+(ab?'<div class="mut" style="margin-top:4px">Abrió la pantalla de la foto '+ab+(ab>1?' veces':' vez')+'.</div>':'')+'</div>'}).join("")}
+async function fjVer(id,b){b.disabled=true;try{var d=await rpc("rec_fichaje_foto",{p_id:id});b.disabled=false;if(!d){alertar("No hay foto");return}
+  var o=document.createElement("div");o.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:10px";
+  o.innerHTML='<img alt="Foto del fichaje" style="max-width:100%;max-height:100%;border-radius:8px">';o.firstChild.src=d;o.onclick=function(){o.remove()};document.body.appendChild(o)}
+  catch(e){b.disabled=false;alertar(msgErr(e))}}
 /* ---- 🛒 Lista de la compra: lo que apunta Limpieza y lo que no había al ir a reponer ---- */
 var CP=null, CP_ERR="";
 function compraHtml(){
