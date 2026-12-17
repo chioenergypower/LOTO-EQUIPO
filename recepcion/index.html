@@ -188,7 +188,7 @@ nav button.neon{border-color:#e0a21a;font-weight:700}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-16-telefono";
+var APPV="2026-12-17-sin-internos";
 /* Versión nueva: la app NO se recarga mientras haya algo abierto o a medio escribir (el chat, unas instrucciones, un formulario).
    Espera a que esté libre; mientras, sale un aviso arriba para actualizar a mano. */
 var VNUEVA="", ULT_TOQUE=0, ULT_CARGA=0, SIN_CON=false, VOLV=false;
@@ -1050,7 +1050,9 @@ function msVistoG(){try{localStorage.setItem("loto_msj_visto",JSON.stringify(MS_
 function msBase(){var v=msVisto();if(v._b==null){v._b=MS.mensajes.reduce(function(a,m){return Math.max(a,m.id)},0);msVistoG()}return v._b}
 function msGente(){return MS?MS.equipo.filter(function(e){return e.nombre!=="Chio"}):[]}
 function msEsDe(m,e){var d=slug(m.de);return d===e.id||d===slug(e.nombre)}
-function msParaRec(m){var p=slug(m.para);return /^recepci/.test(p)||p===MS.yo.id}
+/* 17/12 Chio: lo interno de Claude (vigilante, relevos de sus tareas) solo lo ve Chio; a Santi le quedan clientes y sus reservas */
+function msInterno(m){if(esChio())return false;var d=slug(m.de),t=m.texto||"";if(!/^(sistema|programa|claude)/.test(d))return false;if(/Vigilante en la nube|^🔔 \[/.test(t))return true;if(/Claude no lo ha atendido/.test(t))return !/📩 MENSAJE DE CLIENTE|📬 Correo en lotoreservas/.test(t);return false}
+function msParaRec(m){var p=slug(m.para);return (/^recepci/.test(p)||p===MS.yo.id)&&!msInterno(m)}
 function msEntra(m,e){return msEsDe(m,e)&&msParaRec(m)&&slug(m.para)!==e.id}
 function msHilo(e){return MS.mensajes.filter(function(m){return slug(m.para)===e.id||msEntra(m,e)})}
 function msQuien(m){var d=slug(m.de);if(d===MS.yo.id||d===slug(MS.yo.nombre))return "Tú";if(/^recepci/.test(d))return "Recepción";if(/^claude/.test(d))return "Claude";if(d==="sistema"||d==="programa")return "Aviso automático";
