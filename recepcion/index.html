@@ -188,7 +188,7 @@ nav button.neon{border-color:#e0a21a;font-weight:700}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-17-sin-gps";
+var APPV="2026-12-17-cuarto-mant";
 /* Versión nueva: la app NO se recarga mientras haya algo abierto o a medio escribir (el chat, unas instrucciones, un formulario).
    Espera a que esté libre; mientras, sale un aviso arriba para actualizar a mano. */
 var VNUEVA="", ULT_TOQUE=0, ULT_CARGA=0, SIN_CON=false, VOLV=false;
@@ -616,7 +616,7 @@ function fjHtml(){
   if(FJR_ERR)return '<div class="alert b">'+esc(FJR_ERR)+'</div>';
   if(!FJR)return '<div class="mut">Cargando…</div>';
   var h=FJR.activo?'':'<div class="alert w">La foto obligatoria está apagada.</div>';
-  h+='<div class="mut" style="margin:6px 0">Al empezar la jornada, Limpieza manda una foto del cuartito de las sábanas y al terminar, del cuarto de productos (Mantenimiento, de dónde está), hecha en ese momento. Lo raro te llega también como aviso.</div>';
+  h+='<div class="mut" style="margin:6px 0">Al empezar la jornada, Limpieza manda una foto del cuartito de las sábanas y al terminar, del cuarto de productos (Mantenimiento: las dos, del cuarto de mantenimiento desde la puerta del garaje), hecha en ese momento. Lo raro te llega también como aviso.</div>';
   if(!FJR.personas.length)return h+'<div class="mut">Hoy todavía nadie ha empezado.</div>';
   return h+FJR.personas.map(function(x){var ev=x.eventos||[],raros=fjRaros(x),ab=ev.filter(function(e){return e.evento==="abierto"}).length;
     var li=ev.filter(function(e){return e.evento!=="abierto"}).map(function(e){var d=e.detalle||{},q=e.momento==="inicio"?"Inicio":"Fin";
