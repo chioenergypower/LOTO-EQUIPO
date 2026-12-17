@@ -206,7 +206,7 @@ footer button{border:0;background:none;color:var(--mut);text-decoration:underlin
 <script>
 /* App del propietario (v4, 10/12/2026). Cada móvil tiene su clave propia (localStorage «prop_k»); se entra con el enlace que envía Loto.
    De los huéspedes de Booking/Airbnb solo se ven fechas, canal, personas y dinero; nunca su nombre. */
-var APPV="2026-12-17-entrar";
+var APPV="2026-12-17-iphone";
 var K=null,D=null,TAB="inicio",PISO=null,BUSY=false,ULT=0,FALLO=null;
 function est0(){return {dat:null,piso:null,ts:0,carga:false,fallo:0}}
 var AN=est0(),CA=est0(),DO=est0(),FA=est0(),AV=est0(),MP=est0();AN.anio=null;CA.desde=null;
@@ -326,6 +326,9 @@ async function entra(){
   if(!e||e.estado!=="ok"){var resto=ksQuita(K);K=null;if(resto.length){await entra();return}pantalla("Este móvil ya no tiene acceso","Pide a Loto un enlace nuevo y ábrelo en este móvil.");return}
   try{var t0=sessionStorage.getItem("prop_tab");if(t0&&TABS.some(function(t){return t[0]===t0}))TAB=t0}catch(x){}
   PISO=lsG("prop_piso");if(!e.pisos||e.pisos.indexOf(PISO)<0)PISO=e.pisos&&e.pisos[0];
+  /* iPhone: el icono de la pantalla de inicio guarda la dirección de la página y no comparte la memoria de Safari.
+     Se deja siempre la llave de este móvil en el «#» (no sale del teléfono), para que el icono entre solo (17/12, Guarida). */
+  if(esIOS()&&!instalada()){var ko1=ksG().filter(function(x){return x!==K});try{history.replaceState(null,"",location.pathname+location.search+"#k="+K+(ko1.length?"&ks="+ko1.join("."):""))}catch(x){}}
   CU=[{k:K,nombre:e.nombre}];cuentas();
   await carga();
   if(D&&lsG("prop_guia")!=="1")setTimeout(function(){guia(0)},600)}
