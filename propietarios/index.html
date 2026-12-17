@@ -206,7 +206,7 @@ footer button{border:0;background:none;color:var(--mut);text-decoration:underlin
 <script>
 /* App del propietario (v4, 10/12/2026). Cada móvil tiene su clave propia (localStorage «prop_k»); se entra con el enlace que envía Loto.
    De los huéspedes de Booking/Airbnb solo se ven fechas, canal, personas y dinero; nunca su nombre. */
-var APPV="2026-12-16-avalanch";
+var APPV="2026-12-17-entrar";
 var K=null,D=null,TAB="inicio",PISO=null,BUSY=false,ULT=0,FALLO=null;
 function est0(){return {dat:null,piso:null,ts:0,carga:false,fallo:0}}
 var AN=est0(),CA=est0(),DO=est0(),FA=est0(),AV=est0(),MP=est0();AN.anio=null;CA.desde=null;
@@ -321,7 +321,7 @@ async function arranca(){
 async function entra(){
   K=lsG("prop_k");
   if(!K){var q0=ksG();if(q0.length){K=q0[0];lsS("prop_k",K)}}
-  if(!K){pantalla("Tu apartamento con Loto","Para entrar, abre en este móvil el enlace que te ha enviado Loto.");return}
+  if(!K){pantalla("Tu apartamento con Loto","Para entrar, abre en este móvil el enlace que te ha enviado Loto.<br><br><span style=\"font-size:.92em\">¿Ya entraste antes y ahora te sale esto? Es porque la has abierto desde otro sitio (el icono, otro navegador, WhatsApp o el correo). Vuelve a tocar el mismo enlace de Loto y entrarás otra vez; no hace falta uno nuevo.</span>");return}
   var e;try{e=await rpc("prop_entrar",{})}catch(x){pantalla("Sin conexión","No se ha podido entrar. Comprueba internet y vuelve a abrir la app.");return}
   if(!e||e.estado!=="ok"){var resto=ksQuita(K);K=null;if(resto.length){await entra();return}pantalla("Este móvil ya no tiene acceso","Pide a Loto un enlace nuevo y ábrelo en este móvil.");return}
   try{var t0=sessionStorage.getItem("prop_tab");if(t0&&TABS.some(function(t){return t[0]===t0}))TAB=t0}catch(x){}
