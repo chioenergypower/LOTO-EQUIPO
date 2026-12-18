@@ -188,7 +188,7 @@ nav button.neon{border-color:#e0a21a;font-weight:700}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-17-cuarto-mant";
+var APPV="2026-12-18-equipos";
 /* Versión nueva: la app NO se recarga mientras haya algo abierto o a medio escribir (el chat, unas instrucciones, un formulario).
    Espera a que esté libre; mientras, sale un aviso arriba para actualizar a mano. */
 var VNUEVA="", ULT_TOQUE=0, ULT_CARGA=0, SIN_CON=false, VOLV=false;
@@ -330,7 +330,7 @@ async function cargar(auto){
     var ap=document.getElementById("app");ap.parentNode.insertBefore(lp,ap)}
   var vieja=D.ultima_sync&&(Date.now()-new Date(D.ultima_sync))>36e5;
   ULT_CARGA=Date.now();SIN_CON=false;subTxt();
-  if(PRUEBA){try{AG=await rpc("rec_agenda",{p_dias:21});AG_ERR=""}catch(e){AG_ERR=msgErr(e)}}
+  if(PRUEBA){try{AG=agLimpia(await rpc("rec_agenda",{p_dias:21}));AG_ERR=""}catch(e){AG_ERR=msgErr(e)}}
   if(PRUEBA){var mm=mias(),visto=0;try{visto=+(localStorage.getItem("loto_aviso_visto")||0)}catch(e){} if(mm.some(function(n){return n.id>visto}))HOJA=true; pintarHoja()}
   if(PRUEBA){try{MS=await rpc("rec_mensajes",{p_dias:3});MS_ERR=""}catch(e){MS_ERR=msgErr(e)} msjBadge()}
   try{var al=await rpc("rec_activar_lista",{p_fecha:null});ACT_N=al.pisos.filter(function(x){return !x.activado&&x.tipo!=="salida-entrada"}).length}catch(e){}
@@ -813,14 +813,16 @@ async function cargarActivar(callado){
   var SE=A.pisos.filter(function(x){return x.tipo==="salida-entrada"}), ACT=A.pisos.filter(function(x){return x.tipo!=="salida-entrada"}).sort(actOrden);
   var pend=ACT.filter(function(x){return !x.activado}).length;
   var gAnt=null;
-  var h=trasterosHTML(A.trasteros)+rondaHTML(T)+'<div class="card"><b>⚡ Pisos para activar hoy ('+pend+' pendientes de '+ACT.length+')</b><div class="mut">Al llegar al piso: enciende calefacción y agua caliente, revisa que esté todo y pulsa ✅ Activado. Si pones algo nuevo (cafetera, secador…) apúntalo en 🔄 Reposición: se descuenta al propietario el mes siguiente. Si algo está roto, 🔧 Incidencia con foto. Van ordenados por edificio, portal y planta.</div></div>';
+  var EQ={};A.pisos.forEach(function(x){if(x.equipo)(EQ[x.equipo]=EQ[x.equipo]||[]).push(x.apartamento)});
+  var eqH=Object.keys(EQ).map(function(k){return '<div class="card" style="border-left:5px solid #6d28d9;background:#f5f3ff"><b style="font-size:17px">🚴 Hoy hay pisos para el EQUIPO '+esc(k)+'</b><div>'+EQ[k].map(esc).join(", ")+'</div></div>'}).join("");
+  var h=eqH+trasterosHTML(A.trasteros)+rondaHTML(T)+'<div class="card"><b>⚡ Pisos para activar hoy ('+pend+' pendientes de '+ACT.length+')</b><div class="mut">Al llegar al piso: enciende calefacción y agua caliente, revisa que esté todo y pulsa ✅ Activado. Si pones algo nuevo (cafetera, secador…) apúntalo en 🔄 Reposición: se descuenta al propietario el mes siguiente. Si algo está roto, 🔧 Incidencia con foto. Van ordenados por edificio, portal y planta.</div></div>';
   if(!ACT.length) h+='<div class="mut">Hoy no hay pisos para activar.</div>';
   ACT.forEach(function(x,i){
     var g=actGrupo(x); if(g!==gAnt){ gAnt=g; var gn=ACT.filter(function(y){return actGrupo(y)===g&&!y.activado}).length;
       h+='<div class="actg" style="margin:16px 2px 6px;font-size:16px;font-weight:700">🏢 '+esc(g)+' <span class="mut" style="font-weight:400">· '+(gn?gn+' por activar':'✅ hecho')+'</span></div>'; }
     var ck=(!x.activado&&CK[x.apartamento])||[], su=(!x.activado&&x.sucio&&!x.sucio.limpio)?x.sucio:null;
     h+='<div class="card" style="'+(x.activado?'opacity:.6':'border-left:5px solid var(--acc)')+'"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><b style="font-size:17px">'+esc(x.apartamento)+'</b><span class="tag '+(x.activado?'s-limpio':su?'s-sucio':'s-limpiando')+'">'+(x.activado?'✅ Activado por '+esc(x.activado_por||''):su?'🧽 Sucio · lo están limpiando':'⏳ Por activar')+'</span></div>'+
-      actSitio(x)+
+      (x.equipo?'<div style="background:#ede9fe;border:2px solid #6d28d9;border-radius:8px;padding:8px 10px;margin:6px 0;color:#1a1d23;font-weight:700">🚴 EQUIPO · '+esc(x.equipo)+'<div style="font-weight:400">Este piso es para el equipo.</div></div>':'')+actSitio(x)+
       (SUC_R[x.id]?'<div class="alert" style="margin:6px 0;background:var(--okb);color:var(--ok);font-weight:600">🤖 '+esc(SUC_R[x.id])+'</div>':'')+
       (su?'<div style="background:#fee2e2;border:2px solid #b91c1c;border-radius:8px;padding:8px 10px;margin:6px 0;color:#1a1d23"><b>🧽 Sucio</b> · avisado a las '+esc(su.hora)+' por '+esc(su.por)+(su.nota?' («'+esc(su.nota)+'»)':'')+'<br>Lo limpian <b>'+esc(su.personas)+'</b> · '+(su.empezado?'empezaron a las '+esc(su.empezado):'aún no han empezado')+'.<br>📞 Llámalas para confirmar que lo han visto. Al terminar queda activado solo.'+
         ((su.llamar||[]).length?'<div class="acc" style="margin-top:6px">'+su.llamar.map(function(l){return l.tel?'<a class="btn" style="background:#15803d;text-decoration:none" href="tel:'+esc(String(l.tel).replace(/\s+/g,''))+'">📞 Llamar a '+esc(l.nombre)+'</a>':'<span class="mut">📵 Falta el teléfono de '+esc(l.nombre)+'</span>'}).join("")+'</div>':'')+'</div>':'')+
@@ -843,7 +845,7 @@ async function cargarActivar(callado){
     h+='<div class="card" id="seinfo"><b>🧹 Salida y entrada hoy ('+SE.length+') · no se activan</b><div class="mut">Sale un cliente y entra otro: limpieza lo deja activo al terminar. No tienes que ir ni pulsar nada. Cuando esté limpio verás aquí «✅ Piso listo».</div></div>';
     SE.forEach(function(x){
       h+='<div class="card se" style="'+(x.limpio?'border-left:5px solid var(--ok)':'border-left:5px solid var(--warn)')+'"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><b style="font-size:17px">'+esc(x.apartamento)+'</b><span class="tag '+(x.limpio?'s-limpio':'s-limpiando')+'">'+(x.limpio?'✅ Piso listo · '+esc(hora(x.limpio)):'⏳ Limpieza sin terminar')+'</span></div>'+
-        '<div class="mut">'+(x.hora_entrada?'🕐 Entran a las '+esc(x.hora_entrada):'🕐 Hora de entrada sin confirmar')+' · '+(x.limpio?'ya se puede dar la entrada':'todavía no se puede dar la entrada')+'</div>'+
+        (x.equipo?'<div style="background:#ede9fe;border:2px solid #6d28d9;border-radius:8px;padding:8px 10px;margin:6px 0;color:#1a1d23;font-weight:700">🚴 EQUIPO · '+esc(x.equipo)+'<div style="font-weight:400">Este piso es para el equipo.</div></div>':'')+'<div class="mut">'+(x.hora_entrada?'🕐 Entran a las '+esc(x.hora_entrada):'🕐 Hora de entrada sin confirmar')+' · '+(x.limpio?'ya se puede dar la entrada':'todavía no se puede dar la entrada')+'</div>'+
         petsHtml(x.peticiones)+
         (x.reposiciones.length?'<div class="mut">🔄 Puesto hoy: '+x.reposiciones.map(function(r){return esc(r.objeto)+' ('+(+r.precio>0?repoEur(r.precio):'sin precio todavía')+')'}).join(", ")+'</div>':'')+
         (x.partes.length?'<div class="mut">🔧 Partes abiertos: '+x.partes.map(function(p){return (p.urgente?'🔴 ':'')+esc(p.descripcion)}).join(" · ")+'</div>':'')+
@@ -1087,7 +1089,7 @@ function msBase(){var v=msVisto();if(v._b==null){v._b=MS.mensajes.reduce(functio
 function msGente(){return MS?MS.equipo.filter(function(e){return e.nombre!=="Chio"}):[]}
 function msEsDe(m,e){var d=slug(m.de);return d===e.id||d===slug(e.nombre)}
 /* 17/12 Chio: lo interno de Claude (vigilante, relevos de sus tareas) solo lo ve Chio; a Santi le quedan clientes y sus reservas */
-function msInterno(m){if(esChio())return false;var d=slug(m.de),t=m.texto||"";if(!/^(sistema|programa|claude)/.test(d))return false;if(/Vigilante en la nube|^🔔 \[/.test(t))return true;if(/Claude no lo ha atendido/.test(t))return !/📩 MENSAJE DE CLIENTE|📬 Correo en lotoreservas/.test(t);return false}
+function msInterno(m){if(esChio())return false;var d=slug(m.de),t=m.texto||"";if(!/^(sistema|programa|claude)/.test(d))return false;if(/Vigilante en la nube|^🔔 \[/.test(t))return true;if(/Claude no lo ha atendido/.test(t))return true;/* Chio 18/12: nada de avisos de Claude para Santi */if(/Reserva de recepción #\d+ .*(PAGO|SIN PAGAR|SE CANCELA)|han pasado 72 h|Equipo ciclista|Lidl/i.test(t))return true;return false}
 function msParaRec(m){var p=slug(m.para);return (/^recepci/.test(p)||p===MS.yo.id)&&!msInterno(m)}
 function msEntra(m,e){return msEsDe(m,e)&&msParaRec(m)&&slug(m.para)!==e.id}
 function msHilo(e){return MS.mensajes.filter(function(m){return slug(m.para)===e.id||msEntra(m,e)})}
@@ -1194,6 +1196,9 @@ async function msLimpieza(b){
 
 /* ---- 06/12 tarde (modo prueba): agenda de recepción (sql/21) ---- */
 var AG=null, AG_ERR="";
+/* Chio 18/12: los equipos (Lidl, ciclismo…) pagan aparte: no salen como «sin pagar». */
+function esEquipo(t){return /(lidl|trek|ciclis|cycling|visma|tudor|bike|\bteam\b|\bequipo\b)/i.test(t||"")}
+function agLimpia(A){if(A&&A.sin_pagar)A.sin_pagar=A.sin_pagar.filter(function(r){return !esEquipo(r.cliente)});return A}
 var AG_ICO={llamar:"📞",tarea:"☑️",revisar:"🔎",incidencia:"🔧",nota:"📝"};
 function telLimpio(t){return String(t||"").replace(/[^\d+]/g,"")}
 /* 16/12: teléfono del cliente (ICNEA) → llamar o WhatsApp. */
@@ -1244,7 +1249,7 @@ async function agMarcar(id,accion,b){
   catch(e){if(b)b.disabled=false;alertar(msgErr(e))}
 }
 async function cargarAgenda(){
-  try{AG=await rpc("rec_agenda",{p_dias:21});AG_ERR=""}catch(e){AG_ERR=msgErr(e)}
+  try{AG=agLimpia(await rpc("rec_agenda",{p_dias:21}));AG_ERR=""}catch(e){AG_ERR=msgErr(e)}
   if(AG){await cargarCal(true)}
   if(tab==="agenda")pintarAgenda();
 }
