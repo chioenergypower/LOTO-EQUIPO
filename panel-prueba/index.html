@@ -221,6 +221,15 @@ button.icp:hover{background:#fbf4ff}
 .tb tr.rw{cursor:pointer}.tb tr.rw:hover td{background:#fbf4ff}
 .tb tfoot td{font-weight:700;border-top:1.5px solid var(--line);border-bottom:0}
 .brr{height:4px;border-radius:2px;background:var(--g1);margin-top:3px}
+/* Fase 3: Nóminas */
+.nps{display:grid;grid-template-columns:1fr;gap:0 12px}
+@media (min-width:1000px){.nps{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+.np h2{margin-bottom:4px}.np.off{opacity:.7}
+.np-ib{margin:8px 0;line-height:1.8}.mono{font-family:ui-monospace,Consolas,monospace;letter-spacing:.3px}
+.np-f{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.np-h{margin:14px 0 4px;font-size:13px;color:var(--lav);text-transform:uppercase;letter-spacing:.4px}
+.np-bt{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.np-sep{margin:22px 4px 6px;font-size:15px}
 </style>
 </head>
 <body>
@@ -235,7 +244,7 @@ button.icp:hover{background:#fbf4ff}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-19-prueba2";
+var APPV="2026-12-19-prueba3";
 /* Todo lo que Chio tenga que pagar, siempre en «Pagos», aunque llegue como correo (Chio 15/12). Lo domiciliado se cobra solo: no. */
 /* Domiciliado (se cobra solo): Prolabor, luz, Digi, teléfono, internet, agua, gas… (Chio 15/12) */
 var DOMIC=/domiciliad|se (la |lo )?cobra sol|\bluz\b|electricidad|endesa|iberdrola|naturgy|repsol|\bdigi\b|movistar|vodafone|orange|yoigo|tel[eé]fono|internet|fibra|\bagua\b|\bgas\b|prolabor · factura/i;
@@ -1062,7 +1071,72 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
   if(ds.gpiso){var tr=b.closest("[data-gm]");HOJA={t:"gpiso",p:ds.gpiso,m:(tr&&tr.dataset.gm)||GAN.mes||(GAN.dat&&GAN.dat.mes_actual)||(ADM.grp&&ADM.grp.mes_actual)};pintaHoja();return}
   if(ds.gdoc){bajarDoc(ds.gdoc,b);return}});
 
-var VISTAS={hoy:vHoy,limp:vLimp,rcp:vRcp,icnea:vIcnea,pagos:vPagos,mail:vMail,adm:vAdmRes,gan:vGan,gas:vGas,nom:vEq,compra:vCompra};
+/* ===== Fase 3 (19/12): Nóminas, un espacio por persona (nóminas, contratos, IBAN, aviso de pago a Claude) ===== */
+var NOM={dat:null,car:false,ts:0,err:0,arch:{},iban:{},edit:{},sub:{},quitar:{}};
+var NOMM={iban_no_valido:"Ese IBAN no es válido: revisa los números.",persona:"No encuentro a esa persona.",datos:"Falta algo por rellenar.",importe:"No hay importe: escribe cuánto es.",
+  ya_avisado:"Ya está avisado y en Pagos.",grande:"El archivo es demasiado grande (máx. 8 MB).",tipo:"Solo PDF o foto (JPG/PNG)."};
+async function nomCarga(){NOM.car=true;try{NOM.dat=await rpc("chio_nominas_ver",{});NOM.ts=Date.now();NOM.err=0}catch(e){NOM.err=Date.now()}NOM.car=false;if(TAB==="nom"&&!escribiendo())pinta()}
+async function nomHacer(que,p,okTxt,btn){if(BUSY)return null;BUSY=true;ocupa(btn);var r=null;
+  try{r=await rpc("chio_nom_hacer",{p_que:que,p:p});if(r&&r.ok){if(okTxt)toast(okTxt)}else toast(NOMM[r&&r.motivo]||"No se ha podido guardar",4000)}
+  catch(e){toast(e.codigo==="sin_conexion"?"Sin conexión: no se ha guardado":"No se ha podido guardar",4000)}
+  BUSY=false;libre(btn);return r}
+function nomEst(n){return n.pagado?'<span class="tag ok">✔ Pagada</span>':n.avisado?'<span class="tag">📨 Avisado a Claude</span>':'<span class="tag mal">Sin pagar</span>'}
+function nomPer(p,mesA){var id=p.id,o="",ib=NOM.iban[id];
+  o+='<div class="np-ib"><b>IBAN</b> '+(p.iban?'<span class="mono">'+esc(ib||p.iban)+"</span>"+(p.iban_titular?' <span class="m">· '+esc(p.iban_titular)+"</span>":"")+
+      ' <button type="button" class="lnk" data-nib="'+id+'">'+(ib?"Ocultar":"👁 Ver")+"</button>"+(ib?' <button type="button" class="lnk" data-ncp="'+id+'">📋 Copiar</button>':""):'<span class="tag mal">Falta</span>')+
+    ' <button type="button" class="lnk" data-ned="'+id+'">'+(p.iban?"Cambiar":"＋ Añadir")+"</button></div>";
+  if(NOM.edit[id])o+='<div class="np-f"><input class="fi" id="nib_'+id+'" placeholder="ES00 0000 0000 0000 0000 0000" inputmode="text" autocomplete="off"><input class="fi" id="nit_'+id+'" placeholder="Titular (si no es la misma persona)" autocomplete="off">'+
+    '<button type="button" class="btn" data-nis="'+id+'" data-gt="Guardando…">Guardar IBAN</button></div>';
+  var ns=p.nominas||[];
+  o+='<h3 class="np-h">Nóminas · '+ns.length+"</h3>"+(ns.map(function(n){var d=(p.docs||[]).filter(function(z){return z.tipo==="nomina"&&z.mes===n.mes})[0];
+      return '<div class="row"><span><b>'+fmes(n.mes)+"</b> "+nomEst(n)+'<br><span class="m">'+eur(n.importe)+(n.nota?" · "+esc(n.nota):"")+"</span></span><span class=\"np-bt\">"+
+        (d?'<button type="button" class="btn s" data-ndoc="'+d.id+'" data-gt="Bajando…">⬇️ PDF</button>':"")+
+        (!n.pagado&&!n.avisado?'<button type="button" class="btn s" data-nav="'+id+"|"+n.mes+'" data-gt="Avisando…">💶 Avisar pago</button>':"")+"</span></div>"}).join("")||vac("Aún no hay nóminas apuntadas."));
+  var ds=(p.docs||[]).filter(function(z){return z.tipo!=="nomina"||!ns.some(function(n){return n.mes===z.mes})});
+  o+='<h3 class="np-h">Contratos y documentos · '+ds.length+"</h3>"+(ds.map(function(z){var k=id+"|"+z.id;
+      return '<div class="row"><span><b>'+esc(z.titulo)+'</b><br><span class="m">'+({nomina:"Nómina",contrato:"Contrato",otro:"Documento"}[z.tipo]||"")+(z.mes?" · "+fmes(z.mes):"")+(z.importe!=null?" · "+eur(z.importe):"")+" · "+z.kb+" KB</span></span><span class=\"np-bt\">"+
+        '<button type="button" class="btn s" data-ndoc="'+z.id+'" data-gt="Bajando…">⬇️ Descargar</button><button type="button" class="btn s no" data-nqd="'+k+'">'+(NOM.quitar[k]?"¿Seguro? Quitar":"Quitar")+"</button></span></div>"}).join("")||vac("Sin contratos todavía."));
+  var S=NOM.sub[id]||{},a=NOM.arch[id];
+  o+=det("nsub"+id,"<b>⬆️ Subir nómina o contrato</b>",'<div class="np-f"><select class="fi" id="nst_'+id+'">'+[["nomina","Nómina"],["contrato","Contrato"],["otro","Otro documento"]].map(function(x){return '<option value="'+x[0]+'"'+(S.tipo===x[0]?" selected":"")+">"+x[1]+"</option>"}).join("")+"</select>"+
+    '<input class="fi" id="nsm_'+id+'" type="month" value="'+esc(S.mes||mesA)+'" aria-label="Mes"><input class="fi" id="nsi_'+id+'" inputmode="decimal" placeholder="Importe líquido (si es nómina)" value="'+esc(S.imp||"")+'">'+
+    '<input class="fi" id="nsn_'+id+'" placeholder="Título (opcional)" value="'+esc(S.tit||"")+'"><label class="btn s no" style="display:inline-block">📎 '+(a?esc(a.nombre):"Elegir PDF o foto")+'<input type="file" accept="application/pdf,image/*" data-nfile="'+id+'" hidden></label>'+
+    '<button type="button" class="btn" data-nsu="'+id+'" data-gt="Subiendo…"'+(a?"":" disabled")+">Subir</button></div>");
+  o+='<div style="margin-top:8px"><button type="button" class="lnk" data-nact="'+id+'|'+(p.activo?0:1)+'">'+(p.activo?"Ya no trabaja con nosotros (pasar a antiguos)":"Volver a activar")+"</button></div>";
+  var pend=ns.filter(function(n){return !n.pagado}).length,sum=(p.puesto?'<span class="m">'+esc(p.puesto)+"</span> ":"")+(p.iban?"":'<span class="tag mal">sin IBAN</span> ')+(pend?'<span class="tag">'+pl(pend,"nómina sin pagar","nóminas sin pagar")+"</span>":"");
+  return '<section class="card np'+(p.activo?"":" off")+'"><h2>'+esc(p.nombre)+"</h2>"+sum+det("np"+id,"<span class='m'>Abrir su espacio</span>",o)+"</section>"}
+function vNom(){var N=NOM.dat;if((!N||Date.now()-NOM.ts>60000)&&!NOM.car&&!(NOM.err&&Date.now()-NOM.err<15000))nomCarga();
+  var h="";
+  if(!N)h=card("Nóminas",vac(NOM.err?"No se ha podido cargar. Toca ↻.":"Cargando…"));
+  else{var A=N.personas.filter(function(p){return p.activo}),V=N.personas.filter(function(p){return !p.activo});
+    h='<div class="m" style="margin:10px 4px">Cada persona tiene su espacio: sus nóminas, contratos e IBAN, todo para descargar. «💶 Avisar pago» lo pone en tu pestaña Pagos y se lo dice a Claude para que lo deje preparado; la transferencia la firmas tú.</div>'+
+      '<div class="nps">'+A.map(function(p){return nomPer(p,N.mes_actual)}).join("")+"</div>"+
+      card("",det("npnew","<b>＋ Añadir una persona con nómina</b>",'<div class="np-f"><input class="fi" id="npn" placeholder="Nombre" autocomplete="off"><input class="fi" id="npp" placeholder="Puesto (opcional)" autocomplete="off"><button type="button" class="btn" data-npn="1" data-gt="Guardando…">Añadir</button></div>'))+
+      (V.length?card("Antiguos · "+V.length,V.map(function(p){return nomPer(p,N.mes_actual)}).join("")):"")}
+  return h+'<h2 class="np-sep">Horas y pagos del mes</h2>'+vEq()}
+function nomRec(id){var t=$("nst_"+id),m=$("nsm_"+id),i=$("nsi_"+id),n=$("nsn_"+id);NOM.sub[id]={tipo:t&&t.value,mes:m&&m.value,imp:i&&i.value,tit:n&&n.value}}
+async function bajarNom(id,btn){ocupa(btn);try{var j=await rpc("chio_nom_doc",{p_id:+id});if(!j||!j.b64)throw new Error("x");var bs=atob(j.b64),u=new Uint8Array(bs.length);for(var i=0;i<bs.length;i++)u[i]=bs.charCodeAt(i);
+    var a=document.createElement("a"),url=URL.createObjectURL(new Blob([u],{type:j.mime||"application/pdf"}));a.href=url;a.download=j.nombre||"documento.pdf";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(url);a.remove()},2000);toast("Descargado")}
+  catch(e){toast(e.codigo==="sin_conexion"?"Sin conexión":"No se ha podido descargar")}libre(btn)}
+document.addEventListener("change",function(e){var x=e.target;if(!x.dataset||!x.dataset.nfile)return;var id=x.dataset.nfile,f=x.files&&x.files[0];if(!f)return;nomRec(id);
+  if(f.size>8*1024*1024){toast(NOMM.grande,4000);x.value="";return}
+  var fr=new FileReader();fr.onload=function(){var u=String(fr.result),i=u.indexOf(",");NOM.arch[id]={nombre:f.name,mime:f.type||"application/pdf",b64:u.slice(i+1)};pinta()};fr.readAsDataURL(f)});
+document.addEventListener("click",async function(e){var b=e.target.closest&&e.target.closest("[data-nib],[data-ncp],[data-ned],[data-nis],[data-ndoc],[data-nav],[data-nqd],[data-nsu],[data-nact],[data-npn]");if(!b)return;var ds=b.dataset,r;
+  if(ds.nib){var id=ds.nib;if(NOM.iban[id]){delete NOM.iban[id];pinta();return}r=await nomHacer("ver_iban",{persona:id},null,b);if(r&&r.ok&&r.iban){NOM.iban[id]=r.iban.replace(/(.{4})/g,"$1 ").trim();pinta()}return}
+  if(ds.ncp){try{await navigator.clipboard.writeText(String(NOM.iban[ds.ncp]||"").replace(/\s/g,""));toast("IBAN copiado")}catch(x){toast("No se ha podido copiar")}return}
+  if(ds.ned){NOM.edit[ds.ned]=!NOM.edit[ds.ned];pinta();return}
+  if(ds.nis){var i2=$("nib_"+ds.nis),t2=$("nit_"+ds.nis);r=await nomHacer("iban",{persona:ds.nis,iban:i2&&i2.value,titular:t2&&t2.value},"IBAN guardado",b);if(r&&r.ok){NOM.edit[ds.nis]=false;delete NOM.iban[ds.nis];await nomCarga()}return}
+  if(ds.ndoc){bajarNom(ds.ndoc,b);return}
+  if(ds.nav){var a=ds.nav.split("|");r=await nomHacer("avisar_pago",{persona:a[0],mes:a[1]},null,b);if(r&&r.ok){toast(r.sin_iban?"Avisado. Está en Pagos. Falta su IBAN: Claude se lo pedirá.":"Avisado. Está en Pagos y Claude lo deja preparado.",4500);await nomCarga()}return}
+  if(ds.nqd){var k=ds.nqd;if(!NOM.quitar[k]){NOM.quitar[k]=1;pinta();setTimeout(function(){delete NOM.quitar[k];if(TAB==="nom")pinta()},4000);return}
+    var a2=k.split("|");r=await nomHacer("quitar_doc",{persona:a2[0],id:+a2[1]},"Quitado (sigue guardado por si acaso)",b);delete NOM.quitar[k];await nomCarga();return}
+  if(ds.nsu){var id3=ds.nsu,f3=NOM.arch[id3];if(!f3)return;nomRec(id3);var S=NOM.sub[id3]||{},tp=S.tipo||"nomina",
+      tit=(S.tit||"").trim()||({nomina:"Nómina",contrato:"Contrato",otro:"Documento"}[tp])+(tp!=="contrato"&&S.mes?" de "+fmes(S.mes):"");
+    r=await nomHacer("subir",{persona:id3,tipo:tp,titulo:tit,nombre:f3.nombre,mime:f3.mime,b64:f3.b64,mes:tp==="contrato"?"":S.mes||"",importe:String(S.imp||"").replace(/\./g,"").replace(",",".")},"Subido",b);
+    if(r&&r.ok){delete NOM.arch[id3];delete NOM.sub[id3];await nomCarga()}return}
+  if(ds.nact){var a3=ds.nact.split("|");r=await nomHacer("activo",{persona:a3[0],si:a3[1]==="1"},a3[1]==="1"?"Activada de nuevo":"Pasada a antiguos",b);if(r&&r.ok)await nomCarga();return}
+  if(ds.npn){var n4=$("npn"),p4=$("npp");r=await nomHacer("persona_nueva",{nombre:n4&&n4.value,puesto:p4&&p4.value},"Añadida",b);if(r&&r.ok)await nomCarga();return}});
+
+var VISTAS={hoy:vHoy,limp:vLimp,rcp:vRcp,icnea:vIcnea,pagos:vPagos,mail:vMail,adm:vAdmRes,gan:vGan,gas:vGas,nom:vNom,compra:vCompra};
 function pintaNav(){var p=puntos();$("nav").innerHTML=TABS.map(function(t){return '<button type="button" data-t="'+t[0]+'"'+(TAB===t[0]?' class="on"':"")+">"+t[1]+(p[t[0]]?"<i></i>":"")+"</button>"}).join("");
   var on=$("nav").querySelector(".on");if(on&&on.scrollIntoView)try{on.scrollIntoView({block:"nearest",inline:"center"})}catch(e){}}
 function pinta(){
