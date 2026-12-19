@@ -179,6 +179,48 @@ a{color:var(--lav)}
 .pck input{width:18px;height:18px;accent-color:#7b3fb0}
 .clbtn{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:62px;height:62px;border-radius:50%;border:0;background:var(--g1);box-shadow:0 6px 18px rgba(160,80,170,.38);font-size:27px;cursor:pointer;z-index:25}
 .clbtn i{position:absolute;top:0;right:0;min-width:22px;height:22px;border-radius:11px;background:#ff4f8b;color:#fff;font-size:13px;font-style:normal;font-weight:700;line-height:22px;padding:0 6px;box-shadow:0 0 0 2px #fff}
+/* Fase 2: ICNEA como ICNEA, Ganancias */
+.icn{overflow-x:auto;background:#fff;border-radius:16px;box-shadow:0 2px 8px rgba(190,120,170,.1);padding:6px 0;-webkit-overflow-scrolling:touch}
+.icr{display:grid;grid-template-columns:104px calc(var(--nd)*44px);min-width:calc(104px + var(--nd)*44px);border-bottom:1px solid #f3e8f7}
+@media (min-width:1000px){.icr{grid-template-columns:150px calc(var(--nd)*48px);min-width:calc(150px + var(--nd)*48px)}}
+.icn-h{position:sticky;top:0;background:#fff;z-index:3;border-bottom:1.5px solid var(--line)}
+.icp{position:sticky;left:0;z-index:2;background:#fff;border:0;text-align:left;padding:6px 8px;font-weight:600;font-size:12.5px;cursor:pointer;color:inherit;line-height:1.15;border-right:1px solid #f3e8f7;min-height:38px}
+.icp small{display:block;font-weight:500;color:var(--mut);font-size:10.5px}
+button.icp:hover{background:#fbf4ff}
+.icds{display:grid;grid-template-columns:repeat(var(--nd),1fr)}
+.icd{text-align:center;font-size:11px;color:var(--mut);padding:2px 0;line-height:1.1}.icd b{display:block;color:var(--fg);font-size:13px}
+.icd.fs{background:#fbf6fd}.icd.hoy{background:#ffe3ef;border-radius:8px}.icd.hoy b{color:#c2185b}
+.icg{display:grid;grid-template-columns:repeat(calc(var(--nd)*2),1fr);grid-template-rows:38px;position:relative}
+.icc{grid-row:1;border-left:1px solid #f6eef9;display:flex;align-items:flex-end;justify-content:center;padding-bottom:1px}
+.icc small{font-size:9.5px;color:#b9a6c4}.icc.hoy{background:#fff0f6}
+.icb{grid-row:1;align-self:center;height:28px;border:0;border-radius:8px;color:#fff;font-size:11.5px;font-weight:600;padding:0 6px;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;z-index:1;box-shadow:0 1px 2px rgba(0,0,0,.15);min-width:0}
+.icb.req{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.28) 0 6px,transparent 6px 12px)}
+.icx{grid-row:1;align-self:center;height:22px;border-radius:6px;background:repeating-linear-gradient(45deg,#e7dcec 0 5px,#f4eef7 5px 10px);color:#7a6585;font-size:10.5px;padding:3px 6px;overflow:hidden;white-space:nowrap}
+.icl{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--mut);margin:8px 4px}
+.icl span{display:flex;align-items:center;gap:5px}.icl i{width:14px;height:10px;border-radius:3px;display:inline-block}
+.icl i.ix{background:repeating-linear-gradient(45deg,#e7dcec 0 3px,#f4eef7 3px 6px)}.icl i.ir{background:#7b3fb0 repeating-linear-gradient(45deg,rgba(255,255,255,.4) 0 3px,transparent 3px 6px)}
+.icn-tools{margin-top:12px}
+.mps{display:grid;grid-template-columns:1fr;gap:10px}
+@media (min-width:700px){.mps{grid-template-columns:1fr 1fr}}
+.mp h3{margin:4px 0 6px;font-size:14px}
+.mpg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.mpg .dh{font-size:10.5px;color:var(--mut);text-align:center;font-weight:600}
+.mpd{border-radius:7px;background:#f7f1fa;min-height:36px;padding:2px 3px;font-size:11px;line-height:1.1;display:flex;flex-direction:column}
+.mpd small{font-size:9.5px;color:var(--mut);margin-top:auto}
+.mpd.oc{color:#fff}.mpd.ce{background:repeating-linear-gradient(45deg,#e7dcec 0 4px,#f4eef7 4px 8px)}
+.mpd.hoy{box-shadow:0 0 0 2px #ff7fb0}.mpd.fu{opacity:.45}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+@media (min-width:1000px){.kpis{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.kpi{background:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 2px 8px rgba(190,120,170,.1);display:flex;flex-direction:column;gap:2px;min-width:0}
+.kpi small{color:var(--mut);font-size:12px}.kpi b{font-size:19px}
+.tbw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tb{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}
+.tb th{text-align:right;color:var(--mut);font-weight:600;font-size:11.5px;padding:6px;border-bottom:1.5px solid var(--line);white-space:nowrap}
+.tb td{text-align:right;padding:7px 6px;border-bottom:1px solid #f3e8f7;white-space:nowrap}
+.tb th:first-child,.tb td:first-child{text-align:left;position:sticky;left:0;background:#fff}
+.tb tr.rw{cursor:pointer}.tb tr.rw:hover td{background:#fbf4ff}
+.tb tfoot td{font-weight:700;border-top:1.5px solid var(--line);border-bottom:0}
+.brr{height:4px;border-radius:2px;background:var(--g1);margin-top:3px}
 </style>
 </head>
 <body>
@@ -193,7 +235,7 @@ a{color:var(--lav)}
 <script src="../config.js"></script>
 <script src="../api.js"></script>
 <script>
-var APPV="2026-12-19-prueba";
+var APPV="2026-12-19-prueba2";
 /* Todo lo que Chio tenga que pagar, siempre en «Pagos», aunque llegue como correo (Chio 15/12). Lo domiciliado se cobra solo: no. */
 /* Domiciliado (se cobra solo): Prolabor, luz, Digi, teléfono, internet, agua, gas… (Chio 15/12) */
 var DOMIC=/domiciliad|se (la |lo )?cobra sol|\bluz\b|electricidad|endesa|iberdrola|naturgy|repsol|\bdigi\b|movistar|vodafone|orange|yoigo|tel[eé]fono|internet|fibra|\bagua\b|\bgas\b|prolabor · factura/i;
@@ -503,7 +545,7 @@ function admMes(m,g){
   if(m.mant_trabajos)b+=kv("Mantenimiento · "+pl(m.mant_trabajos,"trabajo","trabajos"),eur(m.mantenimiento));
   if(m.repos_n)b+=kv("Reposiciones · "+m.repos_n,eur(m.reposiciones));
   b+=kv("Limpiezas hechas",m.limpiezas);
-  if(m.por_piso&&m.por_piso.length>1)b+=det("agp"+g+m.mes,"<span class='m'>Ver piso a piso · "+m.por_piso.length+"</span>",m.por_piso.map(function(x){return kv("<b>"+esc(x.piso)+"</b> <span class='m'>"+pl(x.reservas,"reserva","reservas")+(x.loto!=null?" · Loto ≈ "+eur(x.loto):"")+"</span>",eur(x.total))}).join(""));
+  if(m.por_piso&&m.por_piso.length>1&&(g==="empresa"||g==="loto"))b+=admTabla(m);else if(m.por_piso&&m.por_piso.length>1)b+=det("agp"+g+m.mes,"<span class='m'>Ver piso a piso · "+m.por_piso.length+"</span>",m.por_piso.map(function(x){return kv("<b>"+esc(x.piso)+"</b> <span class='m'>"+pl(x.reservas,"reserva","reservas")+(x.loto!=null?" · Loto ≈ "+eur(x.loto):"")+"</span>",eur(x.total))}).join(""));
   return det("ag"+g+m.mes,"<b>"+fmes(m.mes)+"</b> <span class='m'>"+m.reservas+" reservas</span><span style='float:right' class='b'>"+eur(m.total)+"</span>",b)}
 function vAdm(){
   var h="",G=ADM.gen;
@@ -893,7 +935,7 @@ function hojaLleg(){var d=semDia(HOJA.f),x=d&&(d.llegadas||[])[HOJA.i];if(!x)ret
 function pintaHoja(){var e=$("hoja");if(!e)return;var b=$("clb");if(b){var p=puntos();b.innerHTML="💬"+(p.cl?"<i>!</i>":"");b.style.display=CLO?"none":""}
   if(CLO){e.innerHTML='<div class="ov cl"><div class="pn"><div class="phd"><b>💬 Claude</b><button type="button" class="rf" data-hx="1">✕ Cerrar</button></div>'+vCl()+"</div></div>";return}
   if(!HOJA){e.innerHTML="";return}
-  e.innerHTML='<div class="ov"><div class="pn"><div class="phd"><span></span><button type="button" class="rf" data-hx="1">✕ Cerrar</button></div>'+(HOJA.t==="tk"?hojaTarea():HOJA.t==="ll"?hojaLleg():hojaNueva())+"</div></div>"}
+  e.innerHTML='<div class="ov"><div class="pn"><div class="phd"><span></span><button type="button" class="rf" data-hx="1">✕ Cerrar</button></div>'+(HOJA.t==="tk"?hojaTarea():HOJA.t==="ll"?hojaLleg():HOJA.t==="nueva"||HOJA.t==="tnew"||!HOJA.t?hojaNueva():hojaF2())+"</div></div>"}
 function cierraHoja(){HOJA=null;CLO=false;pintaHoja()}
 function marcados(n){return [].map.call(document.querySelectorAll('#hoja input[name="'+n+'"]:checked'),function(x){return x.value})}
 async function moverA(id,per,btn){if(SEMBUSY)return;if(!per.length){toast("Marca al menos a una persona");return}SEMBUSY=true;ocupa(btn);var ok=false;
@@ -921,10 +963,106 @@ document.addEventListener("click",function(e){var t=e.target;
   if(ds.mvc){moverA(ds.mvc,marcados("pp"),b);return}
   if(ds.tnok){nuevaT(ds.tnok,b);return}});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&(HOJA||CLO))cierraHoja()});
-function vIcnea(){return calCard()}
 function vAdmRes(){return vAdm()+vRes()}
 
-var VISTAS={hoy:vHoy,limp:vLimp,rcp:vRcp,icnea:vIcnea,pagos:vPagos,mail:vMail,adm:vAdmRes,gan:vProp,gas:vGas,nom:vEq,compra:vCompra};
+/* ===== Fase 2 (19/12): ICNEA como ICNEA (barras), piso → próximos meses, Ganancias por piso con lo que ve el propietario ===== */
+var ICN={c:{},car:{},err:0,vw:31,base:null},GAN={dat:null,car:false,ts:0,err:0,mes:null},GPP={c:{},car:{},err:0};
+var CCOL=[["booking","#4a7fd6"],["airbnb","#e0577a"],["interhome","#e08a2f"],["expedia","#c9a21f"],["vrbo","#c9a21f"],["directa","#2f9e6b"],["web","#2f9e6b"],["tel","#2f9e6b"]];
+function canalCol(r){if(r.origen==="timetree")return "#8b5cc7";if(r.prop)return "#9a8fa3";var c=String(r.canal||"").toLowerCase();for(var i=0;i<CCOL.length;i++)if(c.indexOf(CCOL[i][0])>=0)return CCOL[i][1];return "#7b3fb0"}
+function dIdx(f,d0){return Math.round((dt(f)-dt(d0))/864e5)}
+function icnRango(){return [ICN.base||masDias(hoyF(),-1),ICN.vw]}
+function mes1(f){return String(f).slice(0,8)+"01"}
+function icnGet(r,piso){var k=r[0]+"|"+r[1]+"|"+(piso||""),c=ICN.c[k];if((!c||Date.now()-c.ts>90000)&&!ICN.car[k]&&!(ICN.err&&Date.now()-ICN.err<15000))icnCarga(r,piso,k);return c&&c.dat}
+async function icnCarga(r,piso,k){ICN.car[k]=1;
+  try{var j=await rpc("chio_icnea_cal",{p_desde:r[0],p_dias:r[1],p_piso:piso||null});ICN.c[k]={dat:j,ts:Date.now()};ICN.err=0}catch(e){ICN.err=Date.now()}
+  delete ICN.car[k];if(escribiendo())return;if(TAB==="icnea")pinta();else if(HOJA)pintaHoja()}
+function icnFila(p,n,d0,h){var o='<div class="icr"><button type="button" class="icp" data-ipiso="'+esc(p.piso)+'">'+esc(p.piso)+(p.externo?"<small>TimeTree</small>":p.propio?"<small>Loto</small>":"")+'</button><div class="icg">';
+  for(var i=0;i<n;i++){var f=masDias(d0,i),pr=p.precios&&p.precios[i];o+='<div class="icc'+(f===h?" hoy":"")+'" style="grid-column:'+(2*i+1)+'/span 2">'+(pr?"<small>"+Math.round(pr)+"</small>":"")+"</div>"}
+  (p.cierres||[]).forEach(function(c){var s=Math.max(0,dIdx(c.desde,d0)),e=Math.min(n-1,dIdx(c.hasta,d0));if(e<s)return;
+    o+='<div class="icx" style="grid-column:'+(2*s+1)+"/"+(2*e+3)+'">'+esc(c.tipo==="cierre"?"Cerrado":c.motivo||c.tipo||"Bloqueo")+"</div>"});
+  (p.res||[]).forEach(function(x,j){var s=dIdx(x.entrada,d0),e=x.salida?dIdx(x.salida,d0):s+1,cs=s<0?1:2*s+2,ce=e>=n?2*n+1:2*e+2;if(ce<=cs)return;
+    o+='<button type="button" class="icb'+(x.estado==="requested"?" req":"")+'" style="grid-column:'+cs+"/"+ce+";background-color:"+canalCol(x)+'" data-ires="'+esc(p.piso)+"|"+j+'" title="'+esc((x.cliente||"")+" · "+(x.canal||""))+'">'+esc(x.cliente||x.canal||"Reserva")+"</button>"});
+  return o+"</div></div>"}
+function icnLeyenda(){return '<div class="icl">'+[["#4a7fd6","Booking"],["#e0577a","Airbnb"],["#2f9e6b","Directa / web"],["#e08a2f","Interhome"],["#8b5cc7","TimeTree"],["#9a8fa3","Propietario"],["#7b3fb0","Otros"]].map(function(x){return '<span><i style="background:'+x[0]+'"></i>'+x[1]+"</span>"}).join("")+'<span><i class="ix"></i>Cerrado</span><span><i class="ir"></i>Sin confirmar</span></div>'}
+function vIcnea(){var r=icnRango(),S=icnGet(r),o='<div class="vsel">'+[[14,"2 semanas"],[31,"Mes"],[62,"2 meses"]].map(function(x){return '<button type="button" data-icv="'+x[0]+'"'+(ICN.vw===x[0]?' class="on"':"")+">"+x[1]+"</button>"}).join("")+
+    '<span class="fl"><button type="button" data-icm="-1" aria-label="Antes">‹</button><button type="button" data-icm="1" aria-label="Después">›</button></span></div>';
+  o+='<div class="rgo">Del '+fd(r[0])+" "+fdm(r[0]).split(" ")[1]+" al "+fd(masDias(r[0],r[1]-1))+" "+fdm(masDias(r[0],r[1]-1)).split(" ")[1]+(ICN.base?' · <button type="button" class="lnk" data-icv="'+ICN.vw+'">volver a hoy</button>':"")+"</div>";
+  if(!S)return o+card("",vac(ICN.err?"No se ha podido cargar. Toca ↻.":"Cargando…"))+'<div class="icn-tools">'+calCard()+"</div>";
+  var n=S.dias,d0=S.desde,h=S.hoy,hd='<div class="icr icn-h"><div class="icp"></div><div class="icds">';
+  for(var i=0;i<n;i++){var f=masDias(d0,i),d=dt(f),w=d.getDay();hd+='<div class="icd'+(f===h?" hoy":"")+(w===0||w===6?" fs":"")+'"><small>'+LD[w]+"</small><b>"+d.getDate()+"</b></div>"}
+  var ocu=0,tot=0;S.pisos.forEach(function(p){if(!p.externo){tot++;if((p.res||[]).some(function(x){return x.entrada<=h&&x.salida>h}))ocu++}});
+  return o+'<div class="m" style="margin:-4px 2px 8px">Hoy ocupados: <b>'+ocu+" de "+tot+"</b> pisos. Toca una reserva para verla o el nombre de un piso para ver sus próximos meses.</div>"+
+    '<div class="icn" style="--nd:'+n+'">'+hd+"</div></div>"+S.pisos.map(function(p){return icnFila(p,n,d0,h)}).join("")+"</div>"+icnLeyenda()+
+    '<div class="icn-tools">'+calCard()+"</div>"}
+function resDe(piso,j){var r=icnRango(),S=icnGet(r),p=S&&S.pisos.filter(function(x){return x.piso===piso})[0];if(!p){for(var k in ICN.c){var c=ICN.c[k];if(c&&c.dat)p=c.dat.pisos.filter(function(x){return x.piso===piso})[0];if(p)break}}return p&&(p.res||[])[j]}
+function hojaRes(){var x=resDe(HOJA.p,HOJA.j);if(!x)return vac("Esta reserva ya no está.");
+  return "<h2>"+esc(HOJA.p)+" · "+esc(x.cliente||"Reserva")+"</h2>"+'<span class="tag" style="background:'+canalCol(x)+';color:#fff">'+esc(x.origen==="timetree"?"TimeTree":x.prop?"Propietario":x.canal||"")+"</span>"+(x.estado==="requested"?' <span class="tag mal">Sin confirmar</span>':"")+
+    kvl("Entra",esc(fd(x.entrada))+" "+esc(fdm(x.entrada))+(x.hora?" · "+esc(x.hora):""))+kvl("Sale",x.salida?esc(fd(x.salida))+" "+esc(fdm(x.salida)):"")+kvl("Noches",x.noches!=null?esc(x.noches):"")+
+    kvl("Personas",x.pers?esc(x.pers):"")+kvl("Precio",x.total!=null?eur(x.total):"")+kvl("Teléfono",x.tel?'<a href="tel:'+esc(String(x.tel).replace(/[^\d+]/g,""))+'">'+esc(x.tel)+"</a>":"")+kvl("Nº ICNEA",x.clave?esc(x.clave):"")+
+    (x.origen==="timetree"?'<div class="m" style="margin-top:8px">Sale de las tareas de limpieza de este piso (entrada y salida). El nombre del cliente está en TimeTree.</div>':"")}
+function mesPiso(p,ym,h){var d=dt(ym+"-01"),y=d.getFullYear(),m=d.getMonth(),dim=new Date(y,m+1,0).getDate(),pad=(d.getDay()+6)%7,o='<div class="mp"><h3>'+fmes(ym)+'</h3><div class="mpg">'+["L","M","X","J","V","S","D"].map(function(x){return '<span class="dh">'+x+"</span>"}).join("");
+  for(var i=0;i<pad;i++)o+="<span></span>";
+  var r=icnRango();
+  for(var k=1;k<=dim;k++){var f=ym+"-"+("0"+k).slice(-2),x=(p.res||[]).filter(function(z){return z.entrada<=f&&(z.salida||masDias(z.entrada,1))>f})[0],c=(p.cierres||[]).some(function(z){return z.desde<=f&&z.hasta>=f}),
+      pi=p.precios&&p._d0?p.precios[dIdx(f,p._d0)]:null,cls="mpd"+(f===h?" hoy":"")+(f<h?" fu":"");
+    if(x)o+='<span class="'+cls+' oc" style="background:'+canalCol(x)+'" title="'+esc(x.cliente||"")+'"><b>'+k+"</b></span>";
+    else if(c)o+='<span class="'+cls+' ce"><b>'+k+"</b></span>";else o+='<span class="'+cls+'"><b>'+k+"</b>"+(pi?"<small>"+Math.round(pi)+"</small>":"")+"</span>"}
+  return o+"</div></div>"}
+function hojaPiso(){var h=hoyF(),d0=mes1(h),S=icnGet([d0,120],HOJA.p),o="<h2>"+esc(HOJA.p)+" · próximos meses</h2>";if(!S)return o+vac(ICN.err?"No se ha podido cargar.":"Cargando…");
+  var p=S.pisos[0];if(!p)return o+vac("Sin datos.");p._d0=S.desde;var ms=[],d=dt(d0);for(var i=0;i<4;i++){ms.push(d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2));d.setMonth(d.getMonth()+1)}
+  var fut=(p.res||[]).filter(function(x){return (x.salida||x.entrada)>=h});
+  return o+'<div class="mps">'+ms.map(function(m){return mesPiso(p,m,h)}).join("")+"</div>"+icnLeyenda()+
+    '<h2 style="margin-top:12px">Reservas · '+fut.length+"</h2>"+(fut.map(function(x){return '<div class="row"><span><b>'+esc(fdm(x.entrada))+" → "+esc(x.salida?fdm(x.salida):"?")+"</b> "+esc(x.cliente||"")+'<br><span class="m">'+esc(x.origen==="timetree"?"TimeTree":x.canal||"")+(x.noches?" · "+pl(+x.noches,"noche","noches"):"")+"</span></span><span>"+(x.total!=null?eur(x.total):"")+"</span></div>"}).join("")||vac("Sin reservas."))}
+
+/* ---- Ganancias ---- */
+async function ganCarga(){GAN.car=true;try{GAN.dat=await rpc("chio_admin_grupo",{p_grupo:"todo"});GAN.ts=Date.now();GAN.err=0}catch(e){GAN.err=Date.now()}GAN.car=false;if(TAB==="gan"&&!escribiendo())pinta()}
+function ganTabla(L,prop){if(!L.length)return vac("Sin reservas este mes.");var mx=0,t={n:0,no:0,tot:0,com:0,lo:0,pr:0};L.forEach(function(x){mx=Math.max(mx,+x.loto||0)});
+  var o='<div class="tbw"><table class="tb"><thead><tr><th>Piso</th><th>Noches</th><th>Cobrado</th><th>Comisión</th><th>Para Loto</th>'+(prop?"<th>Propietario</th>":"")+"<th>€/noche Loto</th></tr></thead><tbody>";
+  L.slice().sort(function(a,b){return (+b.loto||0)-(+a.loto||0)}).forEach(function(x){var pr=(+x.total||0)-(+x.comision||0)-(+x.loto||0);t.no+=+x.noches||0;t.tot+=+x.total||0;t.com+=+x.comision||0;t.lo+=+x.loto||0;t.pr+=pr;
+    o+='<tr class="rw" data-gpiso="'+esc(x.piso)+'"><td><b>'+esc(x.piso)+'</b><div class="brr" style="width:'+(mx>0?Math.max(4,Math.round(100*(+x.loto||0)/mx)):0)+'%"></div></td><td>'+(+x.noches||0)+"</td><td>"+eur(x.total)+"</td><td>"+menos(x.comision)+"</td><td><b>"+(x.loto!=null?eur(x.loto):"—")+"</b></td>"+(prop?"<td>"+eur(pr)+"</td>":"")+"<td>"+(x.noches&&x.loto!=null?eur(Math.round(x.loto/x.noches)):"—")+"</td></tr>"});
+  return o+"</tbody><tfoot><tr><td>Total</td><td>"+t.no+"</td><td>"+eur(t.tot)+"</td><td>"+menos(t.com)+"</td><td>"+eur(t.lo)+"</td>"+(prop?"<td>"+eur(t.pr)+"</td>":"")+"<td>"+(t.no?eur(Math.round(t.lo/t.no)):"—")+"</td></tr></tfoot></table></div>"}
+function kpi(t,v,s){return '<div class="kpi"><small>'+t+"</small><b>"+v+"</b>"+(s?'<small>'+s+"</small>":"")+"</div>"}
+function vGan(){var G=GAN.dat;if((!G||Date.now()-GAN.ts>120000)&&!GAN.car&&!(GAN.err&&Date.now()-GAN.err<15000))ganCarga();
+  if(!G)return card("Ganancias",vac(GAN.err?"No se ha podido cargar. Toca ↻.":"Cargando…"))+vProp();
+  var ms=(G.meses||[]).slice().sort(function(a,b){return a.mes<b.mes?-1:1}),mes=GAN.mes||G.mes_actual,M=ms.filter(function(m){return m.mes===mes})[0]||ms[ms.length-1];
+  if(!M)return card("Ganancias",vac("Sin datos."))+vProp();
+  var pp=M.por_piso||[],emp=pp.filter(function(x){return x.propio&&!x.aparte}),pro=pp.filter(function(x){return !x.propio||x.aparte}),le=0,lp=0;emp.forEach(function(x){le+=+x.loto||0});pro.forEach(function(x){lp+=+x.loto||0});
+  var gastos=(+M.personal||0)+(+M.mantenimiento||0)+(+M.reposiciones||0);
+  return '<div class="vsel">'+ms.map(function(m){return '<button type="button" data-gmes="'+m.mes+'"'+(m.mes===M.mes?' class="on"':"")+">"+fmes(m.mes)+"</button>"}).join("")+"</div>"+
+    '<div class="kpis">'+kpi("Cobrado a clientes",eur(M.total),pl(M.reservas,"reserva","reservas")+" · "+pl(M.noches,"noche","noches"))+kpi("Comisiones de los canales",menos(M.comision))+
+      kpi("Para Loto",eur(M.loto),"empresa "+eur(le)+" · propietarios "+eur(lp))+kpi("Para los propietarios",eur(M.propietarios))+
+      (gastos?kpi("Personal, mant. y reposiciones",menos(gastos),"queda ≈ "+eur((+M.loto||0)-gastos)):"")+"</div>"+
+    card("🏢 Pisos de la empresa · "+emp.length,ganTabla(emp,false))+card("🏠 Pisos de propietarios · "+pro.length,ganTabla(pro,true))+
+    '<div class="m" style="padding:0 4px 8px">Cada reserva cuenta en el mes en que SALE el cliente. «Para Loto» es aproximado: en los pisos de la empresa todo menos la comisión; en los de propietarios el 30 % con su mínimo. Toca un piso para ver lo que ve su propietario y sus documentos.</div>'+vProp()}
+function gppGet(piso,mes){var k=piso+"|"+mes,c=GPP.c[k];if((!c||Date.now()-c.ts>60000)&&!GPP.car[k]&&!(GPP.err&&Date.now()-GPP.err<15000))gppCarga(piso,mes,k);return c&&c.dat}
+async function gppCarga(piso,mes,k){GPP.car[k]=1;try{var j=await rpc("chio_prop_piso",{p_piso:piso,p_mes:mes});GPP.c[k]={dat:j,ts:Date.now()};GPP.err=0}catch(e){GPP.err=Date.now()}delete GPP.car[k];if(HOJA&&HOJA.t==="gpiso")pintaHoja()}
+function hojaGan(){var piso=HOJA.p,mes=HOJA.m,x=null;[GAN.dat,ADM.grp].forEach(function(G){var M=G&&(G.meses||[]).filter(function(m){return m.mes===mes})[0],y=M&&(M.por_piso||[]).filter(function(z){return z.piso===piso})[0];if(y&&!x)x=y});var P=gppGet(piso,mes);
+  var o="<h2>"+esc(piso)+" · "+fmes(mes)+"</h2>";
+  if(x)o+=kvl("Reservas",esc(x.reservas))+kvl("Noches",esc(x.noches))+kvl("Cobrado",eur(x.total))+kvl("Comisión",menos(x.comision))+kvl("Para Loto","<b>"+(x.loto!=null?eur(x.loto):"—")+"</b>")+(x.propio&&!x.aparte?"":kvl("Para el propietario",eur((+x.total||0)-(+x.comision||0)-(+x.loto||0))));
+  if(!P)return o+vac(GPP.err?"No se ha podido cargar lo del propietario.":"Cargando lo del propietario…");
+  var C=P.cuenta||{},pr=(P.propietarios||[]).map(function(z){return z.nombre}).join(", ");
+  o+='<h2 style="margin-top:14px">Lo que ve el propietario'+(pr?" · "+esc(pr):"")+"</h2>";
+  if(!pr)o+='<div class="m">Este piso no tiene propietario con app.</div>';
+  else{o+=kvl("Total de las reservas",eur(C.total))+kvl("Comisión de los canales",menos(C.comision))+(C.iva?kvl("IVA",menos(C.iva)):"")+kvl("Loto (30 %)",menos(C.loto))+(C.cargos_eur?kvl("Otros cargos",menos(C.cargos_eur)):"")+kvl("Para el propietario","<b>"+eur(C.propietario)+"</b>")+kvl("A pagar",eur(C.a_pagar))+(C.en_curso?'<div class="m">Mes en curso: puede cambiar.</div>':"");
+    if((C.detalle||[]).length)o+=det("gpd"+piso+mes,"<b>Reserva a reserva</b> <span class='m'>"+C.detalle.length+"</span>",C.detalle.map(function(z){return kvl(esc(fdm(z.entrada))+" → "+esc(fdm(z.salida))+" · "+esc(z.canal||""),eur(z.total)+' <span class="m">→ '+eur(z.propietario)+"</span>")}).join(""),"n")}
+  var D2=P.docs||[];o+='<h2 style="margin-top:14px">Documentos · '+D2.length+"</h2>"+(D2.map(function(z){return '<div class="row"><span><b>'+esc(z.titulo||z.nombre||"Documento")+'</b><br><span class="m">'+esc(z.tipo||"")+(z.mes?" · "+esc(fmes(z.mes)):"")+(z.importe!=null?" · "+eur(z.importe):"")+(z.para_firmar?z.firmado?" · ✍️ firmado":" · ✍️ falta firmar":"")+(z.mio?" · lo subió él":"")+(z.visto?"":" · sin abrir")+'</span></span><button type="button" class="btn s" data-gdoc="'+z.id+'" data-gt="Bajando…">⬇️ Descargar</button></div>'}).join("")||vac("Sin documentos todavía."));
+  return o}
+async function bajarDoc(id,btn){ocupa(btn);try{var j=await rpc("chio_prop_doc",{p_id:+id});if(!j||!j.b64)throw new Error("x");var bs=atob(j.b64),u=new Uint8Array(bs.length);for(var i=0;i<bs.length;i++)u[i]=bs.charCodeAt(i);
+    var a=document.createElement("a"),url=URL.createObjectURL(new Blob([u],{type:j.mime||"application/pdf"}));a.href=url;a.download=j.nombre||"documento.pdf";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(url);a.remove()},2000);toast("Descargado")}
+  catch(e){toast(e.codigo==="sin_conexion"?"Sin conexión":"No se ha podido descargar")}libre(btn)}
+/* ---- Admin: desglose de los pisos de la empresa a la vista ---- */
+function admTabla(m){return '<div data-gm="'+m.mes+'"><div class="m" style="margin:6px 0 2px">Piso a piso · toca uno para ver su detalle</div>'+ganTabla(m.por_piso||[],false)+'</div>'}
+function hojaF2(){return HOJA.t==="ires"?hojaRes():HOJA.t==="ipiso"?hojaPiso():HOJA.t==="gpiso"?hojaGan():""}
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-icv],[data-icm],[data-ipiso],[data-ires],[data-gmes],[data-gpiso],[data-gdoc]");if(!b)return;var ds=b.dataset;
+  if(ds.icv){ICN.vw=+ds.icv;ICN.base=null;pinta();return}
+  if(ds.icm){var r=icnRango();ICN.base=masDias(r[0],(+ds.icm)*(ICN.vw===14?7:ICN.vw===31?14:31));pinta();return}
+  if(ds.ipiso){HOJA={t:"ipiso",p:ds.ipiso};pintaHoja();return}
+  if(ds.ires){var a=ds.ires.split("|");HOJA={t:"ires",p:a[0],j:+a[1]};pintaHoja();return}
+  if(ds.gmes){GAN.mes=ds.gmes;pinta();return}
+  if(ds.gpiso){var tr=b.closest("[data-gm]");HOJA={t:"gpiso",p:ds.gpiso,m:(tr&&tr.dataset.gm)||GAN.mes||(GAN.dat&&GAN.dat.mes_actual)||(ADM.grp&&ADM.grp.mes_actual)};pintaHoja();return}
+  if(ds.gdoc){bajarDoc(ds.gdoc,b);return}});
+
+var VISTAS={hoy:vHoy,limp:vLimp,rcp:vRcp,icnea:vIcnea,pagos:vPagos,mail:vMail,adm:vAdmRes,gan:vGan,gas:vGas,nom:vEq,compra:vCompra};
 function pintaNav(){var p=puntos();$("nav").innerHTML=TABS.map(function(t){return '<button type="button" data-t="'+t[0]+'"'+(TAB===t[0]?' class="on"':"")+">"+t[1]+(p[t[0]]?"<i></i>":"")+"</button>"}).join("");
   var on=$("nav").querySelector(".on");if(on&&on.scrollIntoView)try{on.scrollIntoView({block:"nearest",inline:"center"})}catch(e){}}
 function pinta(){
