@@ -12,7 +12,9 @@
 //             (ICNEA contesta bien y no la guarda), y si no se reenvía el idioma del cliente, ICNEA lo pone en inglés.
 //             Mientras la base diga «prueba», solo deja escribir en la reserva de prueba del piso Loto.
 //   Escribir (SQL 53, Chio 07/12): noche_extra (booking_dates_change «update»: solo AÑADE noches al final).
-//   NUNCA:    cancelar, pagos, precios, crear reservas, cambiar de piso, desbloquear, no-show. No están programadas.
+//   Escribir (v9, sql/180, orden de Chio 21/12): cambiar_piso, confirmar_reserva, cambiar_fechas (quitar noches), cancelar_reserva.
+//             La base exige la orden de Chio donde toca, bloquea Booking/Airbnb hasta probarlo y empieza en modo prueba.
+//   NUNCA:    crear reservas desde aquí (eso es cerrar_reserva), tarifas de ICNEA, no-show, «cancel» de booking_dates_change.
 //
 // Seguridad: la clave de ICNEA solo vive en los secretos (ICNEA_USER, ICNEA_PASSWORD) y se borra de cualquier
 //            respuesta; no se devuelven llaves de cerradura, códigos ni wifi; no guarda nada en la base.
@@ -23,7 +25,10 @@ const ICNEA = {
   detalle: "https://ws.icnea.net/booking_request.aspx",
   disp: "https://ws.icnea.net/availability_request.aspx",
   cabecera: "https://ws.icnea.net/booking_header_change.aspx",
-  fechas: "https://ws.icnea.net/booking_dates_change.aspx",   // SQL 53 (Chio 07/12): solo para AÑADIR noches (noche_extra)
+  fechas: "https://ws.icnea.net/booking_dates_change.aspx",   // noche_extra y cambiar_fechas (siempre «update», nunca «cancel»)
+  piso: "https://ws.icnea.net/booking_room_change.aspx",      // v9: cambiar_piso
+  estado: "https://ws.icnea.net/booking_status_change.aspx",  // v9: confirmar_reserva
+  aviso: "https://ws.icnea.net/booking_notification.aspx",    // v9: cancelar_reserva (solo con orden de Chio)
 };
 // Qué etiqueta escribe cada acción
 const CAMPO: Record<string, string> = {
@@ -199,7 +204,8 @@ Deno.serve(async (req) => {
     new Response(limpiar(JSON.stringify(b)), { status: s, headers: { "content-type": "application/json; charset=utf-8" } });
 
   type Par = { l: string; e: string };
-  let pide: { accion?: string; numero?: string; texto?: string; desde?: string; hasta?: string; pisos?: Pisos; lodgings?: string[]; pares?: Par[]; etiquetas?: boolean; hora?: string; ensayo?: boolean; solo_piso?: string; reenviar?: string[]; precio?: number } = {};
+  let pide: { accion?: string; numero?: string; texto?: string; desde?: string; hasta?: string; pisos?: Pisos; lodgings?: string[]; pares?: Par[]; etiquetas?: boolean; hora?: string; ensayo?: boolean; solo_piso?: string; reenviar?: string[]; precio?: number;
+    destino?: string; plazas_destino?: number; entrada?: string; salida?: string; total?: number; canales_ok?: boolean } = {};
   try { pide = await req.json(); } catch { return json({ error: "cuerpo incorrecto" }, 400); }
   const accion = pide.accion ?? "";
   const pisos: Pisos = pide.pisos && typeof pide.pisos === "object" ? pide.pisos : {};
@@ -435,6 +441,139 @@ Deno.serve(async (req) => {
         ...(otros.length ? { aviso: "OJO: al escribir han cambiado también estos campos", campos_cambiados: otros } : {}),
         huella: sal ? await hmac(sal, pide.numero) : null, llamadas, ms: Date.now() - inicio,
       }, 200);
+    }
+
+    // ── ESCRITURAS NUEVAS (v9 · sql/180 · orden de Chio del 21/12/2026) ─────────────────────────────
+    //    cambiar_piso · confirmar_reserva · cambiar_fechas (también para quitar noches) · cancelar_reserva.
+    //    La BASE decide quién puede (orden de Chio, canales, modo prueba). Aquí: comprobar antes, escribir, releer y comparar.
+    //    booking_dates_change «cancel» NO se usa nunca (anula la reserva entera).
+    if (["cambiar_piso", "confirmar_reserva", "cambiar_fechas", "cancelar_reserva"].includes(accion)) {
+      if (typeof pide.numero !== "string" || !/^\d{3,9}$/.test(pide.numero)) return json({ ok: false, motivo: "falta el número de reserva de ICNEA (solo cifras)" }, 400);
+      const antes = await leerFicha(pide.numero);
+      const f = ficha(antes, pide.numero, pisos);
+      const lodging = tag(antes, "lodging_id");
+      if (!f.encontrada) return responder({ ok: false, motivo: "ICNEA no devuelve esa reserva", llamadas }, 404);
+      if (!esPiso(lodging)) return responder({ ok: false, motivo: "esa reserva es de un piso que la base no conoce", llamadas }, 409);
+      if (/cancel|anul/i.test(f.estado)) return responder({ ok: false, motivo: "esa reserva ya está cancelada", llamadas }, 409);
+      const esPrueba = tag(antes, "customer_name").startsWith("PRUEBA");
+      if (typeof pide.solo_piso === "string" && pide.solo_piso && (lodging !== pide.solo_piso || !esPrueba))
+        return responder({ ok: false, motivo: "Estas acciones están todavía en modo PRUEBA: solo en reservas de prueba del piso Loto.", llamadas }, 409);
+      if (/booking|airbnb/i.test(f.canal) && pide.canales_ok !== true)
+        return responder({ ok: false, canal: f.canal, motivo: `Es una reserva de ${f.canal}. Todavía no está probado que cambiarla por la API no descuadre el canal: hazlo desde el canal (o ICNEA a mano) y avisa a Chio.`, llamadas }, 409);
+      const noches = [...seccion(antes, "dates").matchAll(/<date>([\s\S]*?)<\/date>/gi)]
+        .map((m) => ({ dia: tag(m[1], "day").slice(0, 10), precio: num(tag(m[1], "price")) }))
+        .filter((d) => esFecha(d.dia)).sort((a, b) => a.dia.localeCompare(b.dia));
+      const libresEn = async (l: string, dias: string[]) => {
+        if (!dias.length) return [] as string[];
+        llamadas++;
+        const x = await icnea(ICNEA.disp, `<availability_request>${link}<lodging><lodging_id>${l}</lodging_id><date_from>${dias[0]}</date_from><date_to>${dias[dias.length - 1]}</date_to></lodging></availability_request>`);
+        if (tag(x, "ko")) throw new Error("ICNEA no da la disponibilidad");
+        const m = new Map<string, number>();
+        for (const b of bloques(x, "date")) { const a = b.match(/<availability>\s*(-?\d+)\s*<\/availability>/i); m.set(tag(b, "day").slice(0, 10), a ? parseInt(a[1], 10) : 0); }
+        return dias.filter((d) => !((m.get(d) ?? 0) >= 1));     // las que NO están libres
+      };
+      const diasEntre = (a: string, b: string) => { const r: string[] = []; for (let d = a; d < b && r.length <= 62; d = dia(d, 1)) r.push(d); return r; };
+      const cambiados = (despues: string, salvo: string[]) => VIGILADAS.filter((t) => !salvo.includes(t) && tag(antes, t) !== tag(despues, t));
+      const ahoraEs = (g: ReturnType<typeof ficha>) => g.encontrada ? { apartamento: g.apartamento, estado: g.estado, entrada: g.entrada, salida: g.salida, total: g.dinero.total } : null;
+      const antesEs = ahoraEs(f);
+
+      // 1) CAMBIAR DE PISO: mismas fechas y mismo precio; el destino libre y con plazas para todos
+      if (accion === "cambiar_piso") {
+        const destino = typeof pide.destino === "string" ? pide.destino : "";
+        if (!esPiso(destino)) return json({ ok: false, motivo: "no conozco el piso de destino en ICNEA" }, 400);
+        if (destino === lodging) return responder({ ok: false, motivo: "la reserva ya está en ese piso", llamadas }, 409);
+        const plazas = Number(pide.plazas_destino ?? 0);
+        const gente = (f.personas.adultos ?? 0) + (f.personas.ninos ?? 0);
+        if (!(plazas > 0)) return responder({ ok: false, motivo: `no sé cuántas personas caben en ${pisos[destino]} (plazas reales vacías): pregunta a Chio`, llamadas }, 409);
+        if (gente > plazas) return responder({ ok: false, motivo: `no caben: son ${gente} (adultos + niños) y en ${pisos[destino]} caben ${plazas}`, llamadas }, 409);
+        const ocupadas = await libresEn(destino, diasEntre(f.entrada, f.salida));
+        if (ocupadas.length) return responder({ ok: false, motivo: `${pisos[destino]} no está libre esas noches en ICNEA`, noches_ocupadas: ocupadas, llamadas }, 409);
+        if (pide.ensayo === true) return responder({ ok: true, ensayo: true, nota: "ENSAYO: no se ha cambiado nada", ahora: antesEs, quedaria: { ...antesEs, apartamento: pisos[destino] }, personas: gente, plazas_destino: plazas, llamadas });
+        llamadas++;
+        const r = await icnea(ICNEA.piso, `<booking_room_change>${link}<booking><booking_id>${pide.numero}</booking_id><new_lodging_id>${destino}</new_lodging_id><new_room_id>1</new_room_id></booking></booking_room_change>`);
+        const ko = tag(r, "ko");
+        const despues = await leerFicha(pide.numero);
+        const g = ficha(despues, pide.numero, pisos);
+        const bien = g.encontrada && tag(despues, "lodging_id") === destino && g.entrada === f.entrada && g.salida === f.salida && !/cancel|anul/i.test(g.estado);
+        const otros = cambiados(despues, ["lodging_id"]);
+        return responder({ ok: bien && !otros.length, ...(ko ? { icnea_dice: ko.slice(0, 160) } : {}), antes: antesEs, despues: ahoraEs(g),
+          ...(otros.length ? { aviso: "OJO: al cambiar de piso han cambiado también estos campos", campos_cambiados: otros } : {}),
+          siguiente: /confirm/i.test(g.estado) ? "Está «confirmed». La limpieza se mueve sola en 3-5 min. Escribe al cliente con los datos del piso nuevo." :
+            "No está «confirmed»: usa confirmar_reserva para que UpMarket mande las instrucciones del piso nuevo. La limpieza se mueve sola en 3-5 min.",
+          llamadas, ms: Date.now() - inicio }, bien ? 200 : 502);
+      }
+
+      // 2) CONFIRMAR: de «requested / pre-paid / to_be_paid» a «confirmed»
+      if (accion === "confirmar_reserva") {
+        if (/confirm/i.test(f.estado)) return responder({ ok: true, sin_cambios: true, motivo: "ya está «confirmed»", estado: f.estado, llamadas });
+        if (!/request|paid|to_be/i.test(f.estado)) return responder({ ok: false, motivo: `está en «${f.estado}»: solo confirmo reservas «requested», «pre-paid» o «to_be_paid»`, llamadas }, 409);
+        if (pide.ensayo === true) return responder({ ok: true, ensayo: true, nota: "ENSAYO: no se ha cambiado nada", ahora: antesEs, quedaria: { ...antesEs, estado: "confirmed" }, llamadas });
+        llamadas++;
+        const r = await icnea(ICNEA.estado, `<booking_status_change>${link}<booking><booking_id>${pide.numero}</booking_id><reservation>${esc(tag(antes, "reservation") || pide.numero)}</reservation><status>confirmed</status></booking></booking_status_change>`);
+        const ko = tag(r, "ko");
+        const despues = await leerFicha(pide.numero);
+        const g = ficha(despues, pide.numero, pisos);
+        const bien = g.encontrada && /confirm/i.test(g.estado);
+        const otros = cambiados(despues, ["booking_status", "reservation_status"]);
+        return responder({ ok: bien && !otros.length, ...(ko ? { icnea_dice: ko.slice(0, 160) } : {}), antes: antesEs, despues: ahoraEs(g),
+          ...(otros.length ? { aviso: "OJO: al confirmar han cambiado también estos campos", campos_cambiados: otros } : {}), llamadas, ms: Date.now() - inicio }, bien ? 200 : 502);
+      }
+
+      // 3) CAMBIAR FECHAS / QUITAR NOCHES: «update» con TODAS las noches nuevas y el total que dice Chio
+      if (accion === "cambiar_fechas") {
+        if (!esFecha(pide.entrada) || !esFecha(pide.salida) || pide.salida <= pide.entrada) return json({ ok: false, motivo: "faltan entrada y salida (aaaa-mm-dd)" }, 400);
+        const total = Number(pide.total);
+        if (!Number.isFinite(total) || total <= 0 || total > 100000) return json({ ok: false, motivo: "falta el total nuevo que ha dicho Chio (en €)" }, 400);
+        const nuevas = diasEntre(pide.entrada, pide.salida);
+        if (nuevas.length > 60) return json({ ok: false, motivo: "como mucho 60 noches" }, 400);
+        if (!noches.length || noches.some((d) => d.precio === null) || f.dinero.total === null) return responder({ ok: false, motivo: "no puedo leer el precio de las noches que tiene: no la toco", llamadas }, 409);
+        if (pide.entrada === f.entrada && pide.salida === f.salida && Math.abs(total - (f.dinero.total ?? 0)) < 0.01) return responder({ ok: true, sin_cambios: true, motivo: "ya tiene esas fechas y ese total", llamadas });
+        const r2 = (v: number) => Math.round(v * 100) / 100;
+        const sumaAhora = r2(noches.reduce((s, d) => s + (d.precio as number), 0));
+        const extras = r2((f.dinero.total as number) - sumaAhora);           // limpieza y demás que no son noches: se quedan igual
+        const cent = Math.round((total - extras) * 100);
+        if (cent < nuevas.length * 100) return responder({ ok: false, motivo: `con ese total quedan ${r2(cent / 100)} € para ${nuevas.length} noches (la reserva lleva ${extras} € de extras): revisa el total`, llamadas }, 409);
+        const base = Math.floor(cent / nuevas.length);
+        const lista = nuevas.map((d, i) => ({ dia: d, precio: (i === nuevas.length - 1 ? cent - base * (nuevas.length - 1) : base) / 100 }));
+        const tenia = new Set(noches.map((d) => d.dia));
+        const ocupadas = await libresEn(lodging, nuevas.filter((d) => !tenia.has(d)));
+        if (ocupadas.length) return responder({ ok: false, motivo: "esas noches nuevas no están libres en ICNEA", noches_ocupadas: ocupadas, llamadas }, 409);
+        const quitadas = noches.map((d) => d.dia).filter((d) => !nuevas.includes(d));
+        if (pide.ensayo === true) return responder({ ok: true, ensayo: true, nota: "ENSAYO: no se ha cambiado nada", ahora: antesEs,
+          quedaria: { ...antesEs, entrada: pide.entrada, salida: pide.salida, total }, noches: lista, extras_que_se_quedan: extras, noches_que_se_quitan: quitadas, llamadas });
+        llamadas++;
+        const r = await icnea(ICNEA.fechas, `<booking_dates_change>${link}<booking><booking_id>${pide.numero}</booking_id><action>update</action><dates>` +
+          lista.map((d) => `<date><day>${d.dia}</day><price>${d.precio.toFixed(2)}</price></date>`).join("") + `</dates></booking></booking_dates_change>`);
+        const ko = tag(r, "ko");
+        const despues = await leerFicha(pide.numero);
+        const g = ficha(despues, pide.numero, pisos);
+        const bien = g.encontrada && !/cancel|anul/i.test(g.estado) && g.entrada === pide.entrada && g.salida === pide.salida && Math.abs((g.dinero.total ?? -1) - total) < 0.05;
+        const otros = cambiados(despues, ["total_amount", "prepayment"]);
+        return responder({ ok: bien && !otros.length, ...(ko ? { icnea_dice: ko.slice(0, 160) } : {}), antes: antesEs, despues: ahoraEs(g), pedido: { entrada: pide.entrada, salida: pide.salida, total },
+          ...(!bien ? { motivo: "ICNEA no ha dejado la reserva como se pedía: revisa la ficha y avisa a Chio" } : {}),
+          ...(otros.length ? { aviso: "OJO: al cambiar las fechas han cambiado también estos campos", campos_cambiados: otros } : {}),
+          siguiente: "La limpieza se mueve sola en 3-5 min. Avisa al cliente y, si es hoy o mañana, al equipo.", llamadas, ms: Date.now() - inicio }, bien ? 200 : 502);
+      }
+
+      // 4) CANCELAR (booking_notification «cancel», como el programa de reservas). Solo llega aquí con orden de Chio.
+      if (accion === "cancelar_reserva") {
+        if (pide.ensayo === true) return responder({ ok: true, ensayo: true, nota: "ENSAYO: no se ha cancelado nada", ahora: antesEs, pagado: f.dinero.pagado, llamadas });
+        const x = (t: string, v: string | number) => (v === "" ? "" : `<${t}>${esc(String(v))}</${t}>`);
+        const c = `<lodgings><lodging><lodging_id>${lodging}</lodging_id><action>cancel</action>` + x("reservation", pide.numero) +
+          x("reservation_date", (tag(antes, "reservation_date") || new Date().toISOString()).slice(0, 19)) + x("customer_name", tag(antes, "customer_name") || "Cliente") +
+          `<currency>EUR</currency>` + x("agency_name", tag(antes, "agency_name") || "Página web") +
+          `<rooms><room><room_id>1</room_id>` + x("rate_id", tag(antes, "rate_id") || "1") +
+          `<people>${Math.max(1, f.personas.adultos ?? 1)}</people><children>${f.personas.ninos ?? 0}</children><babies>${f.personas.bebes ?? 0}</babies>` +
+          `<dates>${noches.map((d) => `<date><day>${d.dia}</day><price>${(d.precio ?? 0).toFixed(2)}</price></date>`).join("")}</dates></room></rooms></lodging></lodgings>`;
+        llamadas++;
+        await icnea(ICNEA.aviso, `<booking_notification>${link}${c}</booking_notification>`);     // ICNEA contesta «ko» aunque cancele: se relee
+        const despues = await leerFicha(pide.numero);
+        const g = ficha(despues, pide.numero, pisos);
+        const bien = g.encontrada && /cancel|anul/i.test(g.estado);   // si no se puede releer, no se da por cancelada
+        return responder({ ok: bien, antes: antesEs, despues: ahoraEs(g), pagado: f.dinero.pagado,
+          ...(!bien ? { motivo: "ICNEA no la ha cancelado: hazlo a mano y avisa a Chio" } : { siguiente: "Las noches quedan libres y la limpieza se quita sola en 3-5 min. Si había pago, la devolución la decide Chio." }),
+          llamadas, ms: Date.now() - inicio }, bien ? 200 : 502);
+      }
     }
 
     return json({ ok: false, motivo: "acción desconocida o no permitida" }, 400);
