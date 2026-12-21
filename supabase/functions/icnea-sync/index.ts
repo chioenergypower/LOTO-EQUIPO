@@ -214,6 +214,7 @@ Deno.serve(async (req) => {
           (new Date(h).getTime() - new Date(d).getTime()) / 86_400_000 <= VENTANA) aPedir[1] = { desde: d, hasta: h };
     } catch { /* sin cuerpo: pasada normal */ }
     const enIndice = new Map<string, string>(); // número → huella (el número solo vive en memoria)
+    const pisoDe = new Map<string, string>();   // 182: número → piso de ICNEA en el que sale en el índice
     const completas: { desde: string; hasta: string }[] = [];  // ventanas que salieron enteras
     let fallosIndice = 0, rechazo = "";
     for (const v of aPedir) {
@@ -224,7 +225,7 @@ Deno.serve(async (req) => {
             `<booking_request_index>${link}<dates><date_from>${v.desde}</date_from><date_to>${v.hasta}</date_to><date_type>arrival_date</date_type><lodging_id>${l}</lodging_id></dates></booking_request_index>`);
           const ko = tag(x, "ko");
           if (ko) { fallos++; rechazo ||= limpiar(ko).slice(0, 80); return; }
-          for (const m of x.matchAll(/<booking_id>\s*(\d+)\s*<\/booking_id>/gi)) { enIndice.set(m[1], ""); vistas++; }
+          for (const m of x.matchAll(/<booking_id>\s*(\d+)\s*<\/booking_id>/gi)) { enIndice.set(m[1], ""); pisoDe.set(m[1], l); vistas++; }
         } catch { fallos++; }
       });
       fallosIndice += fallos;
@@ -233,13 +234,17 @@ Deno.serve(async (req) => {
     for (const id of enIndice.keys()) enIndice.set(id, await hmac(sal, id));
 
     // 4. Qué fichas hay que leer en esta pasada
-    const estado = await rpc<{ clave: string; entrada: string; detalle_leido: string }[]>("icnea_sync_estado", {});
+    // 182 (21/12): si una reserva sale en el índice de OTRO piso del que tenemos (cambio de piso en ICNEA), se relee ya.
+    let estado: { clave: string; entrada: string; detalle_leido: string; icnea_alojamiento?: string | number | null }[];
+    try { estado = await rpc("icnea_sync_estado2", {}); } catch { estado = await rpc("icnea_sync_estado", {}); }
     const conocidas = new Map(estado.map((e) => [e.clave, e]));
     const ahora = inicio.getTime(), en3dias = dia(hoy, 3), ayer = dia(hoy, -1);
     const candidatas: { id: string; clave: string; prioridad: number; entrada: string }[] = [];
     for (const [id, clave] of enIndice) {
       const c = conocidas.get(clave);
       if (!c) { candidatas.push({ id, clave, prioridad: 0, entrada: "" }); continue; }
+      const pi = pisoDe.get(id);
+      if (pi && c.icnea_alojamiento != null && String(c.icnea_alojamiento) !== pi) { candidatas.push({ id, clave, prioridad: 0, entrada: c.entrada }); continue; }
       const edadMin = (ahora - new Date(c.detalle_leido).getTime()) / 60_000;
       const cerca = c.entrada >= ayer && c.entrada <= en3dias;
       if (cerca && edadMin >= CERCA_MIN) candidatas.push({ id, clave, prioridad: 1, entrada: c.entrada });

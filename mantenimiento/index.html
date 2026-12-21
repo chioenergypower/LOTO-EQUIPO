@@ -179,7 +179,7 @@ label.lb{display:block;font-size:13px;font-weight:700;color:var(--fg);margin:4px
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-17-cuarto-mant";
+var APPV="2026-12-21-orden";
 var D=null,J=null,BUSY=false,MOD=null,FIL='Todos',VIS='hoy';try{VIS=localStorage.getItem('mant-vis')||'hoy'}catch(e){}
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var EST={pendiente:['Pendiente','pen'],asignado:['Asignado','pen'],en_curso:['En curso','cur'],terminado:['Terminado','fin']};
@@ -582,7 +582,7 @@ FJ.elegida=async function(ev){var f=ev.target.files&&ev.target.files[0];if(!f)re
   var edad=f.lastModified?Math.round((Date.now()-f.lastModified)/60000):null;
   if(edad!==null&&edad>3){FJ.foto=null;FJ.log('error',{motivo:'foto_vieja',min:edad});
     FJ.pinta('Esa foto no es de ahora (es de hace '+edad+' min). Hazla con la cámara en este momento.');return}
-  try{var r=await FJ.prepara(f);FJ.foto=r.d;FJ.huella=r.h;FJ.hecha=new Date(f.lastModified||Date.now()).toISOString();FJ.pinta()}
+  try{var r=await FJ.prepara(f);FJ.foto=r.d;FJ.huella=r.h;FJ.mini=r.mini;FJ.hecha=new Date(f.lastModified||Date.now()).toISOString();FJ.pinta()}
   catch(e){FJ.log('error',{motivo:'foto_no_valida'});FJ.pinta('Esa foto no se puede leer. Vuelve a hacerla.')}};
 /* Reduce la foto, le pone encima nombre, fecha y hora, y saca su «huella» para ver si se repite. */
 FJ.prepara=function(file){return new Promise(function(ok,ko){var fr=new FileReader();fr.onerror=function(){ko(new Error('leer'))};
@@ -597,13 +597,15 @@ FJ.prepara=function(file){return new Promise(function(ok,ko){var fr=new FileRead
     var t=nom+' · '+(FJ.m==='inicio'?'INICIO':'FIN')+' · '+new Date().toLocaleString('es-ES',{timeZone:'Europe/Madrid',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
     cx.fillStyle='rgba(0,0,0,.62)';cx.fillRect(0,c.height-bh,c.width,bh);cx.fillStyle='#fff';cx.font='bold '+fs+'px sans-serif';cx.textBaseline='middle';
     cx.fillText(t,Math.round(fs*.6),c.height-bh/2,c.width-fs);
-    var d=c.toDataURL('image/jpeg',0.8);if(d.length>1400000)d=c.toDataURL('image/jpeg',0.6);ok({d:d,h:hx})};im.src=fr.result};
+    var d=c.toDataURL('image/jpeg',0.8);if(d.length>1400000)d=c.toDataURL('image/jpeg',0.6);
+    var km=Math.min(1,240/Math.max(c.width,c.height)),mc=document.createElement('canvas');mc.width=Math.round(c.width*km);mc.height=Math.round(c.height*km);mc.getContext('2d').drawImage(c,0,0,mc.width,mc.height);
+    ok({d:d,h:hx,mini:mc.toDataURL('image/jpeg',0.6)})};im.src=fr.result};
   fr.readAsDataURL(file)})};
 FJ.enviar=async function(){var b=document.getElementById('fjOk');if(!b||!FJ.foto)return;b.disabled=true;b.textContent='📸 Enviando…';
   if(FJ.gps===''){try{await Promise.race([FJ.gpsP,new Promise(function(ok){setTimeout(ok,6000)})])}catch(e){}}
   var p=FJ.pos;
   try{await rpc('jornada_fichar',{p_momento:FJ.m,p_datos:FJ.foto,p_huella:FJ.huella,p_foto_hecha:FJ.hecha,
-      p_lat:p?p.latitude:null,p_lon:p?p.longitude:null,p_prec:p?p.accuracy:null,p_gps:FJ.gps||'tiempo',p_hacer:FJ.hacer});
+      p_lat:p?p.latitude:null,p_lon:p?p.longitude:null,p_prec:p?p.accuracy:null,p_gps:FJ.gps||'tiempo',p_hacer:FJ.hacer,p_mini:FJ.mini||null});
     FJ.cierra();if(FJ.E){if(FJ.m==='inicio')FJ.E.foto_inicio=true;else FJ.E.foto_fin=true}
     var lu=FJ.luego,okm=FJ.ok,fin=FJ.fin;FJ.luego=null;
     if(okm)toast(okm);else if(!lu)toast('📸 Foto guardada');
