@@ -187,8 +187,9 @@ nav button.neon{border-color:#e0a21a;font-weight:700}
 
 <script src="../config.js"></script>
 <script src="../api.js"></script>
+<script src="../ice.js?v=2026-12-21"></script>
 <script>
-var APPV="2026-12-18-equipos";
+var APPV="2026-12-21-icnea";
 /* Versión nueva: la app NO se recarga mientras haya algo abierto o a medio escribir (el chat, unas instrucciones, un formulario).
    Espera a que esté libre; mientras, sale un aviso arriba para actualizar a mano. */
 var VNUEVA="", ULT_TOQUE=0, ULT_CARGA=0, SIN_CON=false, VOLV=false;
@@ -1041,7 +1042,7 @@ function brItem(x){
   h+='<div class="mut">📍 '+esc(sitio||"—")+'</div>';
   h+='<div>📅 '+esc(fmtA(x.llegada))+' → '+esc(fmtA(x.salida))+' · '+x.noches+(x.noches===1?' noche':' noches')+'</div>';
   h+=telBtns(x.telefono);
-  if(x.reserva)h+='<div class="mut">Reserva nº '+esc(x.reserva)+'</div>';
+  if(x.reserva)h+='<div class="mut">Reserva nº '+esc(x.reserva)+'</div><div class="acc"><button class="btn s" data-n="'+esc(x.reserva)+'" onclick="iceIr(this.getAttribute(\'data-n\'))">✏️ Cambiar en ICNEA</button></div>';
   if(x.rec_id)h+='<div class="mut">Cerrada en la app (#'+x.rec_id+'): creándose en ICNEA</div>';
   if(x.situacion==="llega_hoy")h+='<div class="mut">'+(lg?'✔ Llegada confirmada '+hora(lg.hora):'⏳ Todavía no ha llegado'+(x.hora_entrada?' · hora prevista '+esc(x.hora_entrada):''))+'</div>';
   if(p&&x.situacion!=="futura")h+='<div class="mut">Piso ahora: '+NOMBRES[p.estado]+'</div>';
@@ -1059,11 +1060,14 @@ function buscarRes(inp,boxId,dias){
     }catch(e){if(n===BR_N)box.innerHTML='<div class="alert b">'+esc(msgErr(e))+'</div>'}
   },350);
 }
+/* 21/12: botón «Cambiar en ICNEA» de cada reserva → tarjeta de cambiar en Reservas */
+function iceIr(n){if(!document.getElementById("icez"))ir("reservas");setTimeout(function(){var z=document.getElementById("icez");if(z)z.scrollIntoView({block:"center",behavior:"smooth"});iceDesde(n)},60)}
 function irBuscar(q){window.__BQ=q;ir("reservas")}
 function resPrueba(){
   var ahora=new Date(D.ahora).getTime();
   var viva=D.reservas.filter(function(r){return r.estado!=="anulada"}), an=D.reservas.filter(function(r){return r.estado==="anulada"&&ahora-new Date(r.creado).getTime()<7*864e5});
   var h='<div class="card"><b>🔎 Buscar una reserva</b><div class="mut">Nombre del cliente, piso o nº de reserva. Salen los alojados y las reservas futuras.</div><input type="search" id="bq" placeholder="Ej.: Marta Sánchez" oninput="buscarRes(this,\'bqr\',null)" style="margin-top:6px"><div id="bqr"></div></div>';
+  h+='<div class="card"><b>✏️ Cambiar una reserva en ICNEA</b><div class="mut">Piso, fechas, confirmar, total, pagos o cancelar. Primero «Comprobar» (no cambia nada) y luego «Hacerlo».</div><div class="ice" id="icez">'+(window.iceZona?iceZona():"")+'</div></div>';
   h+='<h2>Reservas cerradas desde recepción</h2>'+(viva.map(tarjetaReserva).join("")||'<div class="mut">Ninguna en marcha</div>');
   if(an.length)h+='<details style="margin:10px 0"><summary class="mut">✖ Anuladas esta semana ('+an.length+')</summary>'+an.map(tarjetaReserva).join("")+'</details>';
   if(window.__BQ){var bq=window.__BQ;window.__BQ=null;setTimeout(function(){var i=document.getElementById("bq");if(i){i.value=bq;buscarRes(i,"bqr",null);i.scrollIntoView({block:"center"})}},0)}

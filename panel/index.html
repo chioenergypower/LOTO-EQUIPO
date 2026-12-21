@@ -147,8 +147,9 @@ a{color:var(--lav)}
 <div id="toast"></div>
 <script src="../config.js"></script>
 <script src="../api.js"></script>
+<script src="../ice.js?v=2026-12-21"></script>
 <script>
-var APPV="2026-12-15-pagos2";
+var APPV="2026-12-21-icnea";
 /* Todo lo que Chio tenga que pagar, siempre en «Pagos», aunque llegue como correo (Chio 15/12). Lo domiciliado se cobra solo: no. */
 /* Domiciliado (se cobra solo): Prolabor, luz, Digi, teléfono, internet, agua, gas… (Chio 15/12) */
 var DOMIC=/domiciliad|se (la |lo )?cobra sol|\bluz\b|electricidad|endesa|iberdrola|naturgy|repsol|\bdigi\b|movistar|vodafone|orange|yoigo|tel[eé]fono|internet|fibra|\bagua\b|\bgas\b|prolabor · factura/i;
@@ -426,6 +427,7 @@ function calCard(){
   return card("📅 Calendario y reservas",'<div id="calz">'+calZona()+'</div><div style="margin-top:10px">'+
     det("cbus","<b>🔎 Buscar disponibilidad y precio</b>",busZona())+
     det("cnoc","<b>⛔ Cerrar o abrir noches</b>",nocZona())+
+    det("cice","<b>✏️ Cambiar una reserva en ICNEA</b>",'<div class="m">Piso, fechas, confirmar, total, pagos o cancelar. Primero «Comprobar» (no cambia nada) y luego «Hacerlo».</div><div class="ice" id="icez">'+(window.iceZona?iceZona():"")+"</div>")+
     '</div><div class="m" style="margin-top:8px">Los precios son los de la tarifa de ICNEA. En una reserva tuya puedes poner el precio que quieras; las tarifas no se cambian desde aquí.</div>')}
 function calSx(){var w=$("calw");return w?w.scrollLeft:0}
 function calPon(s){var w=$("calw");if(w)w.scrollLeft=CAL.cero?0:s}
