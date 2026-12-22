@@ -1,0 +1,4 @@
+-- sql/189 · APLICADO 22/12 (migración activar_suite_avalanch_solo_recepcion_189). Regla de Chio R-22.12-ACTIVAR-SOLO-RECEPCION:
+-- las activaciones (también Suite Avalanch) siempre Santi o José Luis con el móvil, nunca Limpieza.
+-- plan_reparto: el bloque «184: Suite Avalanch» ahora excluye p.tipo = 'activar'.
+-- (sql/188 no se aplicó: los días con menos equipos se hicieron con descansos en privado.ausencias.)
