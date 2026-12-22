@@ -189,7 +189,7 @@ nav button.neon{border-color:#e0a21a;font-weight:700}
 <script src="../api.js"></script>
 <script src="../ice.js?v=2026-12-21"></script>
 <script>
-var APPV="2026-12-21-icnea";
+var APPV="2026-12-22-pendpiso";
 /* Versión nueva: la app NO se recarga mientras haya algo abierto o a medio escribir (el chat, unas instrucciones, un formulario).
    Espera a que esté libre; mientras, sale un aviso arriba para actualizar a mano. */
 var VNUEVA="", ULT_TOQUE=0, ULT_CARGA=0, SIN_CON=false, VOLV=false;
@@ -803,6 +803,14 @@ function reducir(file){return new Promise(function(ok,ko){var fr=new FileReader(
 function petsHtml(ps){ps=[].concat(ps||[]).map(function(p){return typeof p==="string"?p:(p.texto||p.nombre||JSON.stringify(p))});
   var fu=ps.filter(function(p){return p.indexOf("🔥")===0}),ot=ps.filter(function(p){return p.indexOf("🔥")!==0});
   return fu.map(function(p){return '<div style="background:#ffedd5;border:2px solid #c2410c;border-radius:8px;padding:8px 10px;margin:6px 0;color:#7c2d12;font-weight:600">'+esc(p)+'</div>'}).join("")+(ot.length?'<div>📝 '+esc(ot.join(" · "))+'</div>':'')}
+// Chio 22/12: al activar, todo lo pendiente de ESE piso a la vista (notas de limpieza con avisos y lo que falta por llevar).
+var PEND_RE=/🔴|colch|mancha|rot[oa]|sucio|aver|no funciona|falta|⚠/i;
+function pendPisoNotas(x){return (x.notas||[]).filter(function(n){return PEND_RE.test(n.texto||"")&&!/^🟢 LIBRE/.test(n.texto||"")})}
+function pendPisoCuenta(x){return pendPisoNotas(x).length+(x.faltas||[]).length+(x.partes||[]).length}
+function pendPisoHtml(x){if(x.activado)return "";var N=pendPisoNotas(x),F=x.faltas||[];if(!N.length&&!F.length)return "";
+  return '<div style="background:#fef3c7;border:2px solid #b45309;border-radius:8px;padding:8px 10px;margin:6px 0;color:#1a1d23"><b>⚠️ Revisa antes de activar</b>'+
+    N.map(function(n){return '<div>📝 '+esc(String(n.fecha||"").slice(5))+' · '+esc(n.texto)+'</div>'}).join("")+
+    F.map(function(f){return '<div>👕 Falta por llevar: '+esc(f.objeto)+(f.cantidad>1?' ×'+f.cantidad:'')+'</div>'}).join("")+'</div>'}
 async function cargarActivar(callado){
   var box=document.getElementById("act"); if(!box)return;
   try{ await cargaRepo(); }catch(e){}
@@ -811,6 +819,7 @@ async function cargarActivar(callado){
   // Checklist de activación por piso (Chio 06/12). Si no carga, la pestaña sigue como siempre.
   var CK={}; try{ CK=await rpc("checklist_activar")||{}; }catch(e){}
   // Salida y entrada (Chio 08/12): NO se activan. Limpieza los deja activos; aquí solo se ve cuándo están listos.
+  window.__ACT_PISOS=A.pisos;
   var SE=A.pisos.filter(function(x){return x.tipo==="salida-entrada"}), ACT=A.pisos.filter(function(x){return x.tipo!=="salida-entrada"}).sort(actOrden);
   var pend=ACT.filter(function(x){return !x.activado}).length;
   var gAnt=null;
@@ -832,6 +841,7 @@ async function cargarActivar(callado){
       petsHtml(x.peticiones)+
       (x.reposiciones.length?'<div class="mut">🔄 Puesto hoy: '+x.reposiciones.map(function(r){return esc(r.objeto)+' ('+(+r.precio>0?repoEur(r.precio):'sin precio todavía')+')'}).join(", ")+'</div>':'')+
       (x.partes.length?'<div class="mut">🔧 Partes abiertos: '+x.partes.map(function(p){return (p.urgente?'🔴 ':'')+esc(p.descripcion)}).join(" · ")+'</div>':'')+
+      pendPisoHtml(x)+
       (ck.length?'<div style="background:#fef3c7;border:2px solid #b45309;border-radius:8px;padding:8px 10px;margin:6px 0;color:#1a1d23"><b>📋 Al activar, comprueba:</b>'+ck.map(function(c){return '<div>▫️ '+esc(c)+'</div>'}).join("")+'</div>':'')+
       '<div class="acc">'+(x.activado?'<button class="btn s" onclick="activar('+x.id+',false)">↩️ Deshacer</button>':ck.length?'<button class="btn" onclick="abrir(\'ck'+i+'\')">✅ Activado</button>':'<button class="btn" onclick="activar('+x.id+',true)">✅ Activado</button>')+
       '<button class="btn s" onclick="abrir(\'rep'+i+'\')">🔄 Reposición</button><button class="btn s" onclick="abrir(\'inc'+i+'\')">🔧 Incidencia</button></div>'+
@@ -894,7 +904,7 @@ async function pisoSucio(id,i,b){var n=document.getElementById("sun"+i);b.disabl
   try{r=await rpc("rec_piso_sucio",{p_id:id,p_nota:n?n.value.trim():null})}catch(e){alert2(b.closest(".card"),msgErr(e));b.disabled=false;return}
   if(!r||r.ok===false){alert2(b.closest(".card"),(r&&r.motivo)||"No se ha podido avisar. Llama a limpieza.");b.disabled=false;return}
   SUC_R[id]=r.texto||"Avisado.";var c=document.getElementById("su"+i);if(c)c.hidden=true;cargarActivar()}
-async function activar(id,si){try{await rpc("rec_activado",{p_id:id,p_si:si});ACT_N=Math.max(0,ACT_N+(si?-1:1));neonRec();cargarActivar()}catch(e){alert2(document.getElementById("act"),msgErr(e))}}
+async function activar(id,si){try{ if(si&&window.__ACT_PISOS){var px=window.__ACT_PISOS.filter(function(y){return y.id===id})[0];if(px&&(pendPisoNotas(px).length+(px.faltas||[]).length)&&!confirm('Este piso tiene cosas pendientes (notas o falta por llevar). ¿Las has revisado y quieres activarlo?'))return}await rpc("rec_activado",{p_id:id,p_si:si});ACT_N=Math.max(0,ACT_N+(si?-1:1));neonRec();cargarActivar()}catch(e){alert2(document.getElementById("act"),msgErr(e))}}
 async function reponer(i,apt){var box=document.getElementById("rep"+i),se=document.getElementById("rs"+i),oe=document.getElementById("ro"+i),s=se.value,o=oe.value.trim(),obj,n=cantDe("rc"+i);
   if(box.dataset.busy)return;
   if(s)obj=s;else if(o)obj=o;else{alert2(box,"Elige o escribe el objeto");return}

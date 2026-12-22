@@ -1,0 +1,3 @@
+-- 195 · Chio 22/12 (R-22.12-ACTIVAR-REVISAR-PENDIENTES-DEL-PISO): al activar un piso se ven sus notas de limpieza recientes
+-- y lo que falta por llevar sin tachar. Solo AÑADE dos claves ('notas','faltas') a rec_activar_lista.
+-- DESHACER: volver a crear rec_activar_lista sin esas dos claves (versión de sql/134).
