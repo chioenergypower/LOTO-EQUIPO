@@ -1,0 +1,2 @@
+-- sql/186c · APLICADO 22/12 (migración vigia_chico_chica_solo_15_dias_186c)
+-- El vigía solo avisa de «NO ES CHICO+CHICA» dentro de los 15 días del reparto; más allá lo arregla el reparto cuando llegue.

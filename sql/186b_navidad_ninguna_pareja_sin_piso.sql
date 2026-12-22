@@ -1,0 +1,4 @@
+-- sql/186b · APLICADO 22/12 (migración navidad_ninguna_pareja_sin_piso_186b)
+-- En Navidad (parejas fijas), si una pareja se queda sin piso y otra tiene 2 o más, se le pasa uno (el último de la ruta),
+-- respetando Atlas/Nature y equipo_vale_piso. Ver el cuerpo en plan_reparto, bloque «186b».
+-- (El texto exacto aplicado está en la migración de Supabase del mismo nombre.)
