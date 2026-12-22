@@ -249,7 +249,7 @@ h1,h2,h3,.sec2>summary,.mday,.cant b{font-variant-numeric:lining-nums tabular-nu
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-22-orden2";
+var APPV="2026-12-22-orden3";
 var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null,ULT=0,VNUEVA="",ULT_TOQUE=0,LSEQ=0,AGT=0,T0=Date.now(),REFR=false;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra'],'revisar':['🔍 Solo revisar (no se limpia)','Revisar']};
@@ -666,7 +666,7 @@ function ordenar(T){if(D&&D.puesto_camas)return ordenCamas(T);var R={'activar':-
     if(a.tipo==='salida-entrada'){var ea=a.hora_entrada||'17:00',eb=b.hora_entrada||'17:00';if(ea!==eb)return ea<eb?-1:1}
     var da=a.hora_salida||'11:00',db=b.hora_salida||'11:00';if(da!==db)return da<db?-1:1;return a.apartamento<b.apartamento?-1:a.apartamento>b.apartamento?1:0}))}
 /* Orden de Chio 22/12 (R-22.12-ORDEN-LIMPIEZA): salida-entrada › empresa, Edén y Blossom › propietarios › al final Aire, Estrella, Queen, Nature y Atlas (los que más se complican). */
-var PRIO=['Edén','Blossom','Cielo','Nieve','Sunset','Montaña','Nirvana','Sol','Luna','Loto','Lakhasmi','Luz','Valle','Silencio','Hamsa','Shiva','Atardecer'];
+var PRIO=['Edén','Blossom','Suite Avalanch','Cielo','Nieve','Sunset','Montaña','Nirvana','Sol','Luna','Loto','Lakhasmi','Luz','Valle','Silencio','Hamsa','Shiva','Atardecer'];
 var ULTIMOS=['Aire','Estrella','Queen','Nature','Atlas'];
 function natAtlas(O){/* deja el orden de siempre (libres antes, empresa primero…) y solo pasa al final, antes de «solo apagar», las SALIDAS de ULTIMOS en su orden */
   var esU=function(t){return t.tipo==='salida'&&ULTIMOS.indexOf(t.apartamento)>=0};
