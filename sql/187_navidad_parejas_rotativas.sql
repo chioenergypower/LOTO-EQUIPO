@@ -1,0 +1,4 @@
+-- sql/187 · APLICADO 22/12 (migración navidad_parejas_rotativas_187), pedido de Chio SOLO para esta Navidad (hasta el 10/01/2027)
+-- plan_reparto: en los días de parejas fijas usa ajustes.reparto_equipo.parejas_rotacion (4 combinaciones chica+chico,
+-- nunca Grishell+Denzel), una por día empezando el 24/12; si no hay rotación, usa parejas_fijas como antes.
+-- Datos: quitada la marca personas_manual del 24, 26, 27 y 28/12 (el 25 se queda); Edén 25/12 obra = Grishell, José Luis y Seba.
