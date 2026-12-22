@@ -1,0 +1,6 @@
+-- 195 · APLICADO 22/12 («externos_llamar_telefono_y_aviso_195», orden de Chio). Pisos de TimeTree (Pablo, Emilio, Belén, Pedro).
+-- privado.externos_llamar_sync() (reloj «externos-llamar» cada 15 min): crea la llamada del día antes (también para salida-entrada),
+--   avisa a Recepción (quien lleva el móvil: martes y miércoles José Luis, el resto Santi) a las 9:00 y a las 17:00 si sigue pendiente,
+--   y avisa a Claude si falta el teléfono.
+-- privado.externo_contacto(piso, llegada, nombre, teléfono): Claude copia nombre y teléfono desde TimeTree (solo Recepción).
+-- Al marcar «Contactado» (rec_agenda_marcar) Claude recibe la nota para enviar la información del apartamento.
