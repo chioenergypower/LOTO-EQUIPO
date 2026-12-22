@@ -249,7 +249,7 @@ h1,h2,h3,.sec2>summary,.mday,.cant b{font-variant-numeric:lining-nums tabular-nu
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-22-wifi1";
+var APPV="2026-12-22-orden2";
 var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null,ULT=0,VNUEVA="",ULT_TOQUE=0,LSEQ=0,AGT=0,T0=Date.now(),REFR=false;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra'],'revisar':['🔍 Solo revisar (no se limpia)','Revisar']};
@@ -665,18 +665,14 @@ function ordenar(T){if(D&&D.puesto_camas)return ordenCamas(T);var R={'activar':-
     var qa=PRIO.indexOf(a.apartamento)<0?1:0,qb=PRIO.indexOf(b.apartamento)<0?1:0;if(qa!==qb)return qa-qb;
     if(a.tipo==='salida-entrada'){var ea=a.hora_entrada||'17:00',eb=b.hora_entrada||'17:00';if(ea!==eb)return ea<eb?-1:1}
     var da=a.hora_salida||'11:00',db=b.hora_salida||'11:00';if(da!==db)return da<db?-1:1;return a.apartamento<b.apartamento?-1:a.apartamento>b.apartamento?1:0}))}
-/* R-22.12-NATURE-LUEGO-ATLAS (Chio): si en la lista están Nature y Atlas, van juntos: primero Nature, luego Atlas, y después lo de arriba.
-   R-22.12-EMPRESA-PRIMERO (Chio, 2.º mensaje): empresa, Edén y Blossom SIEMPRE antes; orden: salida-entrada, empresa/Edén/Blossom, Nature, Atlas, resto.
-   Si arriba hay salida-entrada, primero esas salida-entrada, luego Nature y Atlas, y después el resto. */
-/* R-22.12-EMPRESA-PRIMERO (Chio): pisos de la empresa, Edén y Blossom, los primeros dentro de cada grupo (misma lista que ajustes.bloqueo_apurados.prioridad). */
+/* Orden de Chio 22/12 (R-22.12-ORDEN-LIMPIEZA): salida-entrada › empresa, Edén y Blossom › propietarios › al final Aire, Estrella, Queen, Nature y Atlas (los que más se complican). */
 var PRIO=['Edén','Blossom','Cielo','Nieve','Sunset','Montaña','Nirvana','Sol','Luna','Loto','Lakhasmi','Luz','Valle','Silencio','Hamsa','Shiva','Atardecer'];
-function natAtlas(O){var esNA=function(t){return t.tipo!=='activar'&&(t.apartamento==='Nature'||t.apartamento==='Atlas')};
-  var na=O.filter(esNA);if(!na.some(function(t){return t.apartamento==='Nature'})||!na.some(function(t){return t.apartamento==='Atlas'}))return O;
-  na.sort(function(a,b){return a.apartamento==='Nature'?-1:b.apartamento==='Nature'?1:0});
-  var act=O.filter(function(t){return t.tipo==='activar'}),resto=O.filter(function(t){return t.tipo!=='activar'&&!esNA(t)});
-  var se=resto.filter(function(t){return t.tipo==='salida-entrada'}),otros=resto.filter(function(t){return t.tipo!=='salida-entrada'});
-  var pr=otros.filter(function(t){return PRIO.indexOf(t.apartamento)>=0}),res=otros.filter(function(t){return PRIO.indexOf(t.apartamento)<0});
-  return act.concat(se,pr,na,res)}
+var ULTIMOS=['Aire','Estrella','Queen','Nature','Atlas'];
+function natAtlas(O){/* deja el orden de siempre (libres antes, empresa primero…) y solo pasa al final, antes de «solo apagar», las SALIDAS de ULTIMOS en su orden */
+  var esU=function(t){return t.tipo==='salida'&&ULTIMOS.indexOf(t.apartamento)>=0};
+  var ul=O.filter(esU).sort(function(a,b){return ULTIMOS.indexOf(a.apartamento)-ULTIMOS.indexOf(b.apartamento)});
+  var r=O.filter(function(t){return!esU(t)}),k=r.findIndex(function(t){return t.tipo==='apagar'});if(k<0)k=r.length;
+  return r.slice(0,k).concat(ul,r.slice(k))}
 function fila(t,n){var d=desde(t);return'<button class="fila'+(hecho(t)?' hecho':'')+(t.tipo==='salida-entrada'&&!hecho(t)?' se':'')+(cambiosDe(t.apartamento).length&&!hecho(t)?' cb':'')+'" data-act="ver" data-id="'+t.id+'"><span class="num">'+(hecho(t)?'✅':n)+'</span><span class="nn">'+(cambiosDe(t.apartamento).length&&!hecho(t)?'<span style="color:var(--t-ro);font-weight:800">🚨 CAMBIO · </span>':'')+esc(t.apartamento)+((t.peticiones||[]).length&&!hecho(t)?'<br><span style="font-size:12px;font-weight:700;color:var(--t-na)">🎒 Llevar: '+esc(t.peticiones.join(', '))+'</span>':'')+(t.sofa_cama>0&&!hecho(t)?'<br><span style="font-size:12px;font-weight:700;color:var(--t-mo)">🛋️ Ropa del sofá cama</span>':'')+(t.solo_camas&&t.camas&&!hecho(t)?'<br><span style="font-size:12px;color:var(--t-gr)">🛏️ '+esc(t.camas)+'</span>':'')+(!t.solo_camas&&t.camas_hechas&&!hecho(t)?'<br><span style="font-size:12px;font-weight:700;color:var(--t-ve)">🛏️ Camas hechas ✅'+(t.llave_cajetin?' · 🔑 llave en el cajetín':'')+'</span>':'')+(!t.camas_hechas&&t.camas_inicio&&!hecho(t)?'<br><span style="font-size:12px;font-weight:700;color:var(--t-na)">'+(t.solo_camas?'▶ Haciendo camas desde las '+hm(t.camas_inicio):'📍 '+esc(t.camas_de||'Camas')+' está aquí haciendo las camas')+'</span>':'')+'<br><span style="font-size:12px;font-weight:700;color:var(--t-az)">'+esc(conTxt(t.con))+'</span></span><span class="badge b-'+t.tipo+'">'+(libre(t)?'Libre':(TIPO[t.tipo]||['',t.tipo])[1])+'</span><span class="hh">'+(d?(t.tipo==='activar'?d:'desde '+d):'')+'</span></button>'}
 function card(t,bloq){
   var done=!!t.fin,h='<div class="apt t-'+t.tipo+(done?' dn':'')+'"><div class="apt-h"><span class="apt-n">'+(done?'✅ ':'')+esc(t.apartamento)+'</span><span class="badge b-'+t.tipo+'">'+(TIPO[t.tipo]||['',t.tipo])[1]+'</span></div>';

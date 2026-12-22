@@ -1,0 +1,6 @@
+-- 193 · APLICADO 22/12 («orden_limpieza_ultimos_193»): orden salida-entrada › empresa/Edén/Blossom › propietarios › Aire › Estrella › Queen › Nature › Atlas
+--   (ajustes.bloqueo_apurados.ultimos; app de Limpieza: PRIO, ULTIMOS, natAtlas()).
+-- 194 · APLICADO 22/12 («bloqueo_apurados_tope_1930_194»): tope de trabajo 19:30. Si un piso sin entrada hoy (sin empezar) acabaría después
+--   de las 19:30, su noche de hoy se queda cerrada y la limpieza pasa a mañana como libre (si mañana entra cliente: activar → salida-entrada).
+--   Arreglo: al bloquear un piso que sí se limpia hoy se quita la marca auto158 de «bloqueos», para que la sincronización no cree una limpieza de más mañana.
+--   privado.bloqueo_apurados_quitar(piso, quién): quitar el bloqueo de hoy a mano (permiso permanente de Chio 22/12 para Claude y el equipo).
