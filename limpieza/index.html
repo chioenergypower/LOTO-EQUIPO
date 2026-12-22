@@ -249,7 +249,7 @@ h1,h2,h3,.sec2>summary,.mday,.cant b{font-variant-numeric:lining-nums tabular-nu
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-22-empresa1";
+var APPV="2026-12-22-wifi1";
 var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null,ULT=0,VNUEVA="",ULT_TOQUE=0,LSEQ=0,AGT=0,T0=Date.now(),REFR=false;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra'],'revisar':['🔍 Solo revisar (no se limpia)','Revisar']};
@@ -329,7 +329,7 @@ function faltaHtml(){return'<div id="fLst">'+FALTA_OBJ.map(function(o,i){return'
 function leerFaltas(){var r=[];[].forEach.call(document.querySelectorAll('#fLst b[data-o]'),function(b){var n=+b.dataset.n||0;if(n>0)r.push({objeto:b.dataset.o,cantidad:n})});var ot=($('fOtro')&&$('fOtro').value.trim())||'',nx=+(($('fqx')||{}).dataset||{}).n||0;if(ot)r.push({objeto:ot,cantidad:Math.max(1,nx)});return r}
 var FIN_REP=null;
 /* Routers principales (Chio 15/12): estos pisos dan WiFi a otros; su router no se apaga nunca. Igual que apartamentos.router_principal. */
-var ROUTERS={'Edén':'Atardecer','Horizonte':'Alpino, Hamsa, Sierra de Mariola, Terralta','Loto':'Alma, Ganesh, Lakhasmi, Luz, Valle','Nieve':'Blessed, Cielo, Laguna, Montaña, Nordkapp, Sunset','Nirvana':'Copo, Luna','Luna':'Sol','Silencio':'Amanecer'};
+var ROUTERS={'Edén':'Atardecer','Horizonte':'Hamsa, Sierra de Mariola, Terralta y, a través de Terralta, Alpino','Terralta':'Alpino (Terralta es el repetidor de Alpino; el router principal está en Horizonte)','Loto':'Alma, Ganesh, Lakhasmi, Luz, Valle','Nieve':'Blessed, Cielo, Laguna, Montaña, Nordkapp, Sunset','Nirvana':'Copo, Luna','Luna':'Sol','Silencio':'Amanecer'};
 function updFin(){var fo=$('finOk'),sf=$('sofaCk'),rt=$('routerCk');if(fo)fo.disabled=!FIN_REP||(sf&&!sf.checked)||(rt&&!rt.checked)}
 async function cargaRef(igual){try{R=await rpc('mi_refuerzo')}catch(e){}var s='';try{s=JSON.stringify(R)}catch(e2){}if(igual&&s&&s===LREF)return;LREF=s;renderRef();try{renderMsg()}catch(e){}}
 function minHasta(x){var n=new Date(now()).toLocaleTimeString('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit',hour12:false}).split(':'),p=String(x).split(':');return(+p[0]*60+ +p[1])-(+n[0]*60+ +n[1])}
@@ -666,6 +666,7 @@ function ordenar(T){if(D&&D.puesto_camas)return ordenCamas(T);var R={'activar':-
     if(a.tipo==='salida-entrada'){var ea=a.hora_entrada||'17:00',eb=b.hora_entrada||'17:00';if(ea!==eb)return ea<eb?-1:1}
     var da=a.hora_salida||'11:00',db=b.hora_salida||'11:00';if(da!==db)return da<db?-1:1;return a.apartamento<b.apartamento?-1:a.apartamento>b.apartamento?1:0}))}
 /* R-22.12-NATURE-LUEGO-ATLAS (Chio): si en la lista están Nature y Atlas, van juntos: primero Nature, luego Atlas, y después lo de arriba.
+   R-22.12-EMPRESA-PRIMERO (Chio, 2.º mensaje): empresa, Edén y Blossom SIEMPRE antes; orden: salida-entrada, empresa/Edén/Blossom, Nature, Atlas, resto.
    Si arriba hay salida-entrada, primero esas salida-entrada, luego Nature y Atlas, y después el resto. */
 /* R-22.12-EMPRESA-PRIMERO (Chio): pisos de la empresa, Edén y Blossom, los primeros dentro de cada grupo (misma lista que ajustes.bloqueo_apurados.prioridad). */
 var PRIO=['Edén','Blossom','Cielo','Nieve','Sunset','Montaña','Nirvana','Sol','Luna','Loto','Lakhasmi','Luz','Valle','Silencio','Hamsa','Shiva','Atardecer'];
@@ -674,7 +675,8 @@ function natAtlas(O){var esNA=function(t){return t.tipo!=='activar'&&(t.apartame
   na.sort(function(a,b){return a.apartamento==='Nature'?-1:b.apartamento==='Nature'?1:0});
   var act=O.filter(function(t){return t.tipo==='activar'}),resto=O.filter(function(t){return t.tipo!=='activar'&&!esNA(t)});
   var se=resto.filter(function(t){return t.tipo==='salida-entrada'}),otros=resto.filter(function(t){return t.tipo!=='salida-entrada'});
-  return act.concat(se,na,otros)}
+  var pr=otros.filter(function(t){return PRIO.indexOf(t.apartamento)>=0}),res=otros.filter(function(t){return PRIO.indexOf(t.apartamento)<0});
+  return act.concat(se,pr,na,res)}
 function fila(t,n){var d=desde(t);return'<button class="fila'+(hecho(t)?' hecho':'')+(t.tipo==='salida-entrada'&&!hecho(t)?' se':'')+(cambiosDe(t.apartamento).length&&!hecho(t)?' cb':'')+'" data-act="ver" data-id="'+t.id+'"><span class="num">'+(hecho(t)?'✅':n)+'</span><span class="nn">'+(cambiosDe(t.apartamento).length&&!hecho(t)?'<span style="color:var(--t-ro);font-weight:800">🚨 CAMBIO · </span>':'')+esc(t.apartamento)+((t.peticiones||[]).length&&!hecho(t)?'<br><span style="font-size:12px;font-weight:700;color:var(--t-na)">🎒 Llevar: '+esc(t.peticiones.join(', '))+'</span>':'')+(t.sofa_cama>0&&!hecho(t)?'<br><span style="font-size:12px;font-weight:700;color:var(--t-mo)">🛋️ Ropa del sofá cama</span>':'')+(t.solo_camas&&t.camas&&!hecho(t)?'<br><span style="font-size:12px;color:var(--t-gr)">🛏️ '+esc(t.camas)+'</span>':'')+(!t.solo_camas&&t.camas_hechas&&!hecho(t)?'<br><span style="font-size:12px;font-weight:700;color:var(--t-ve)">🛏️ Camas hechas ✅'+(t.llave_cajetin?' · 🔑 llave en el cajetín':'')+'</span>':'')+(!t.camas_hechas&&t.camas_inicio&&!hecho(t)?'<br><span style="font-size:12px;font-weight:700;color:var(--t-na)">'+(t.solo_camas?'▶ Haciendo camas desde las '+hm(t.camas_inicio):'📍 '+esc(t.camas_de||'Camas')+' está aquí haciendo las camas')+'</span>':'')+'<br><span style="font-size:12px;font-weight:700;color:var(--t-az)">'+esc(conTxt(t.con))+'</span></span><span class="badge b-'+t.tipo+'">'+(libre(t)?'Libre':(TIPO[t.tipo]||['',t.tipo])[1])+'</span><span class="hh">'+(d?(t.tipo==='activar'?d:'desde '+d):'')+'</span></button>'}
 function card(t,bloq){
   var done=!!t.fin,h='<div class="apt t-'+t.tipo+(done?' dn':'')+'"><div class="apt-h"><span class="apt-n">'+(done?'✅ ':'')+esc(t.apartamento)+'</span><span class="badge b-'+t.tipo+'">'+(TIPO[t.tipo]||['',t.tipo])[1]+'</span></div>';

@@ -179,7 +179,7 @@ label.lb{display:block;font-size:13px;font-weight:700;color:var(--fg);margin:4px
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-21-orden";
+var APPV="2026-12-22-wifi1";
 var D=null,J=null,BUSY=false,MOD=null,FIL='Todos',VIS='hoy';try{VIS=localStorage.getItem('mant-vis')||'hoy'}catch(e){}
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var EST={pendiente:['Pendiente','pen'],asignado:['Asignado','pen'],en_curso:['En curso','cur'],terminado:['Terminado','fin']};
@@ -310,7 +310,7 @@ function runBanner(){
 function limite(p){return +p.estimado>0?+p.estimado:60}
 function largo(p,m){return m>limite(p)}
 /* Routers principales (Chio 15/12): estos pisos dan WiFi a otros; su router no se apaga nunca. Igual que apartamentos.router_principal. */
-var ROUTERS={'Edén':'Atardecer','Horizonte':'Alpino, Hamsa, Sierra de Mariola, Terralta','Loto':'Alma, Ganesh, Lakhasmi, Luz, Valle','Nieve':'Blessed, Cielo, Laguna, Montaña, Nordkapp, Sunset','Nirvana':'Copo, Luna','Luna':'Sol','Silencio':'Amanecer'};
+var ROUTERS={'Edén':'Atardecer','Horizonte':'Hamsa, Sierra de Mariola, Terralta y, a través de Terralta, Alpino','Terralta':'Alpino (Terralta es el repetidor de Alpino; el router principal está en Horizonte)','Loto':'Alma, Ganesh, Lakhasmi, Luz, Valle','Nieve':'Blessed, Cielo, Laguna, Montaña, Nordkapp, Sunset','Nirvana':'Copo, Luna','Luna':'Sol','Silencio':'Amanecer'};
 function pintaReal(p){var el=$('fReal');if(!el||!p||!MOD)return;var m=minAhora(p);
   if(!largo(p,m)){el.innerHTML='';MOD.real=null;return}
   // Chio 15/11 01:09: José escribe él mismo las horas y los minutos (ej. 0 h 29 min, 1 h 34 min).

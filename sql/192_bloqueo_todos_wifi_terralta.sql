@@ -1,0 +1,6 @@
+-- 192 · APLICADO 22/12 por Code como migración «bloqueo_apurados_todos_y_wifi_terralta_192» (orden de Chio 22/12).
+-- Bloqueo si vamos apurados para TODOS los pisos con ICNEA (ajustes.bloqueo_apurados.todos = true, excluir = externos, KOMODIN, Casa Chio).
+-- Orden: salida-entrada, empresa/Edén/Blossom, Nature, Atlas, resto (también en la app de Limpieza).
+-- Wifi: Horizonte (router principal) → Terralta (repetidor) → Alpino. apartamentos.router_principal de Alpino = Terralta.
+--   Apps Limpieza y Mantenimiento: ROUTERS['Terralta'] = Alpino → aviso de dejar el router encendido al apagar.
+-- Regla R-22.12-WIFI-HORIZONTE-TERRALTA-ALPINO.
