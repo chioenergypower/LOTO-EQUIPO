@@ -1,4 +1,4 @@
--- sql/185 · Chio 22/12 (R-22.12-APP-15-DIAS-TODOS-ACTUALIZADA)
+-- sql/185 · APLICADO 22/12 con el sí de Chio (migración parejas_fijas_navidad_y_15_dias_185) · Chio 22/12 (R-22.12-APP-15-DIAS-TODOS-ACTUALIZADA)
 -- 1) Hasta el 06/01/2027 el reparto automático usa PAREJAS FIJAS: Yudi+Denzel, Grishell+Seba, Julieta+José Luis.
 --    1, 2 o 3 parejas según los pisos del día (hasta 6 pisos por pareja). Días de 1–2 pisos: la pareja de Grishell.
 --    Si falta alguien de una pareja, los que quedan sueltos forman pareja (nunca Grishell con Denzel).
