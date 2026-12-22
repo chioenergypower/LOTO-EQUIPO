@@ -1,0 +1,3 @@
+-- 196 · APLICADO 22/12 («externos_desactivar_ia_196», orden de Chio): en los clientes de TimeTree que llamamos, al contactar y cuando escriben
+-- hay que DESACTIVAR la IA de UpMarket en su conversación (no tiene la información de esos pisos). Texto añadido a la llamada,
+-- al aviso de las 9:00/17:00 y a la nota «📞 CONTACTADO» que recibe Claude (rec_agenda_marcar).
