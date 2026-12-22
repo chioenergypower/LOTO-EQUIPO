@@ -249,7 +249,7 @@ h1,h2,h3,.sec2>summary,.mday,.cant b{font-variant-numeric:lining-nums tabular-nu
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-22-15dias";
+var APPV="2026-12-22-natatlas";
 var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null,ULT=0,VNUEVA="",ULT_TOQUE=0,LSEQ=0,AGT=0,T0=Date.now(),REFR=false;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra'],'revisar':['🔍 Solo revisar (no se limpia)','Revisar']};
@@ -660,10 +660,18 @@ function ordenar(T){if(D&&D.puesto_camas)return ordenCamas(T);var R={'activar':-
   /* R-20.12-ORDEN-SIEMPRE-POR-HORA-LLEGADA (182): primero los libres (salida-entrada antes), luego los que ENTRAN hoy por hora de llegada
      (sin hora = 17:00) y al final los que se APAGAN (solo salida) por hora de salida. */
   function g(t){var l=libre(t);if(t.tipo==='salida-entrada')return l?0:2;if(t.tipo==='salida')return l?1:3;return t.tipo==='apagar'?5:4}
-  return T.slice().sort(function(a,b){var xa=cambiosDe(a.apartamento).length&&!hecho(a)?0:1,xb=cambiosDe(b.apartamento).length&&!hecho(b)?0:1;if(xa!==xb)return xa-xb;if(a.tipo==='activar'&&b.tipo==='activar'){var ka=(a.edificio||'')+'|'+String(a.planta||'').padStart(3,'0')+'|'+(a.puerta||''),kb=(b.edificio||'')+'|'+String(b.planta||'').padStart(3,'0')+'|'+(b.puerta||'');return ka<kb?-1:ka>kb?1:0}if(a.tipo==='activar'||b.tipo==='activar')return R[a.tipo]-R[b.tipo];
+  return natAtlas(T.slice().sort(function(a,b){var xa=cambiosDe(a.apartamento).length&&!hecho(a)?0:1,xb=cambiosDe(b.apartamento).length&&!hecho(b)?0:1;if(xa!==xb)return xa-xb;if(a.tipo==='activar'&&b.tipo==='activar'){var ka=(a.edificio||'')+'|'+String(a.planta||'').padStart(3,'0')+'|'+(a.puerta||''),kb=(b.edificio||'')+'|'+String(b.planta||'').padStart(3,'0')+'|'+(b.puerta||'');return ka<kb?-1:ka>kb?1:0}if(a.tipo==='activar'||b.tipo==='activar')return R[a.tipo]-R[b.tipo];
     var ga=g(a),gb=g(b);if(ga!==gb)return ga-gb;
     if(a.tipo==='salida-entrada'){var ea=a.hora_entrada||'17:00',eb=b.hora_entrada||'17:00';if(ea!==eb)return ea<eb?-1:1}
-    var da=a.hora_salida||'11:00',db=b.hora_salida||'11:00';if(da!==db)return da<db?-1:1;return a.apartamento<b.apartamento?-1:a.apartamento>b.apartamento?1:0})}
+    var da=a.hora_salida||'11:00',db=b.hora_salida||'11:00';if(da!==db)return da<db?-1:1;return a.apartamento<b.apartamento?-1:a.apartamento>b.apartamento?1:0}))}
+/* R-22.12-NATURE-LUEGO-ATLAS (Chio): si en la lista están Nature y Atlas, van juntos: primero Nature, luego Atlas, y después lo de arriba.
+   Si arriba hay salida-entrada, primero esas salida-entrada, luego Nature y Atlas, y después el resto. */
+function natAtlas(O){var esNA=function(t){return t.tipo!=='activar'&&(t.apartamento==='Nature'||t.apartamento==='Atlas')};
+  var na=O.filter(esNA);if(!na.some(function(t){return t.apartamento==='Nature'})||!na.some(function(t){return t.apartamento==='Atlas'}))return O;
+  na.sort(function(a,b){return a.apartamento==='Nature'?-1:b.apartamento==='Nature'?1:0});
+  var act=O.filter(function(t){return t.tipo==='activar'}),resto=O.filter(function(t){return t.tipo!=='activar'&&!esNA(t)});
+  var se=resto.filter(function(t){return t.tipo==='salida-entrada'}),otros=resto.filter(function(t){return t.tipo!=='salida-entrada'});
+  return act.concat(se,na,otros)}
 function fila(t,n){var d=desde(t);return'<button class="fila'+(hecho(t)?' hecho':'')+(t.tipo==='salida-entrada'&&!hecho(t)?' se':'')+(cambiosDe(t.apartamento).length&&!hecho(t)?' cb':'')+'" data-act="ver" data-id="'+t.id+'"><span class="num">'+(hecho(t)?'✅':n)+'</span><span class="nn">'+(cambiosDe(t.apartamento).length&&!hecho(t)?'<span style="color:var(--t-ro);font-weight:800">🚨 CAMBIO · </span>':'')+esc(t.apartamento)+((t.peticiones||[]).length&&!hecho(t)?'<br><span style="font-size:12px;font-weight:700;color:var(--t-na)">🎒 Llevar: '+esc(t.peticiones.join(', '))+'</span>':'')+(t.sofa_cama>0&&!hecho(t)?'<br><span style="font-size:12px;font-weight:700;color:var(--t-mo)">🛋️ Ropa del sofá cama</span>':'')+(t.solo_camas&&t.camas&&!hecho(t)?'<br><span style="font-size:12px;color:var(--t-gr)">🛏️ '+esc(t.camas)+'</span>':'')+(!t.solo_camas&&t.camas_hechas&&!hecho(t)?'<br><span style="font-size:12px;font-weight:700;color:var(--t-ve)">🛏️ Camas hechas ✅'+(t.llave_cajetin?' · 🔑 llave en el cajetín':'')+'</span>':'')+(!t.camas_hechas&&t.camas_inicio&&!hecho(t)?'<br><span style="font-size:12px;font-weight:700;color:var(--t-na)">'+(t.solo_camas?'▶ Haciendo camas desde las '+hm(t.camas_inicio):'📍 '+esc(t.camas_de||'Camas')+' está aquí haciendo las camas')+'</span>':'')+'<br><span style="font-size:12px;font-weight:700;color:var(--t-az)">'+esc(conTxt(t.con))+'</span></span><span class="badge b-'+t.tipo+'">'+(libre(t)?'Libre':(TIPO[t.tipo]||['',t.tipo])[1])+'</span><span class="hh">'+(d?(t.tipo==='activar'?d:'desde '+d):'')+'</span></button>'}
 function card(t,bloq){
   var done=!!t.fin,h='<div class="apt t-'+t.tipo+(done?' dn':'')+'"><div class="apt-h"><span class="apt-n">'+(done?'✅ ':'')+esc(t.apartamento)+'</span><span class="badge b-'+t.tipo+'">'+(TIPO[t.tipo]||['',t.tipo])[1]+'</span></div>';
