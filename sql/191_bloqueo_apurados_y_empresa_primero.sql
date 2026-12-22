@@ -1,0 +1,10 @@
+-- 191 · APLICADO 22/12 por Code como migración «bloqueo_apurados_191» (orden de Chio 22/12).
+-- R-22.12-BLOQUEO-APURADOS: si un piso de la lista (ajustes.bloqueo_apurados.pisos) no tiene entrada hoy y su limpieza
+--   no estará terminada antes de las 17:00 (hora de fin calculada > 16:45, o a las 16:15 sin terminar), se cierra su noche
+--   de hoy en ICNEA con privado.icnea_claude('cerrar_noches'); al marcar Terminado se abre sola ('abrir_noches').
+--   Tabla privado.bloqueo_apurados (solo abre lo que cerró él). Reloj pg_cron «bloqueo-apurados» cada 5 min.
+--   Probar sin tocar nada: select privado.bloqueo_apurados_revisar(true, '2026-12-24 12:30+01');
+--   Apagar: update ajustes set valor = jsonb_set(valor,'{activo}','false') where clave='bloqueo_apurados';
+-- R-22.12-EMPRESA-PRIMERO: pisos de la empresa, Edén y Blossom los primeros (app de Limpieza, lista PRIO,
+--   igual que ajustes.bloqueo_apurados.prioridad).
+-- El código completo está en la migración de Supabase.

@@ -249,7 +249,7 @@ h1,h2,h3,.sec2>summary,.mday,.cant b{font-variant-numeric:lining-nums tabular-nu
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-22-natatlas";
+var APPV="2026-12-22-empresa1";
 var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null,ULT=0,VNUEVA="",ULT_TOQUE=0,LSEQ=0,AGT=0,T0=Date.now(),REFR=false;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra'],'revisar':['🔍 Solo revisar (no se limpia)','Revisar']};
@@ -662,10 +662,13 @@ function ordenar(T){if(D&&D.puesto_camas)return ordenCamas(T);var R={'activar':-
   function g(t){var l=libre(t);if(t.tipo==='salida-entrada')return l?0:2;if(t.tipo==='salida')return l?1:3;return t.tipo==='apagar'?5:4}
   return natAtlas(T.slice().sort(function(a,b){var xa=cambiosDe(a.apartamento).length&&!hecho(a)?0:1,xb=cambiosDe(b.apartamento).length&&!hecho(b)?0:1;if(xa!==xb)return xa-xb;if(a.tipo==='activar'&&b.tipo==='activar'){var ka=(a.edificio||'')+'|'+String(a.planta||'').padStart(3,'0')+'|'+(a.puerta||''),kb=(b.edificio||'')+'|'+String(b.planta||'').padStart(3,'0')+'|'+(b.puerta||'');return ka<kb?-1:ka>kb?1:0}if(a.tipo==='activar'||b.tipo==='activar')return R[a.tipo]-R[b.tipo];
     var ga=g(a),gb=g(b);if(ga!==gb)return ga-gb;
+    var qa=PRIO.indexOf(a.apartamento)<0?1:0,qb=PRIO.indexOf(b.apartamento)<0?1:0;if(qa!==qb)return qa-qb;
     if(a.tipo==='salida-entrada'){var ea=a.hora_entrada||'17:00',eb=b.hora_entrada||'17:00';if(ea!==eb)return ea<eb?-1:1}
     var da=a.hora_salida||'11:00',db=b.hora_salida||'11:00';if(da!==db)return da<db?-1:1;return a.apartamento<b.apartamento?-1:a.apartamento>b.apartamento?1:0}))}
 /* R-22.12-NATURE-LUEGO-ATLAS (Chio): si en la lista están Nature y Atlas, van juntos: primero Nature, luego Atlas, y después lo de arriba.
    Si arriba hay salida-entrada, primero esas salida-entrada, luego Nature y Atlas, y después el resto. */
+/* R-22.12-EMPRESA-PRIMERO (Chio): pisos de la empresa, Edén y Blossom, los primeros dentro de cada grupo (misma lista que ajustes.bloqueo_apurados.prioridad). */
+var PRIO=['Edén','Blossom','Cielo','Nieve','Sunset','Montaña','Nirvana','Sol','Luna','Loto','Lakhasmi','Luz','Valle','Silencio','Hamsa','Shiva','Atardecer'];
 function natAtlas(O){var esNA=function(t){return t.tipo!=='activar'&&(t.apartamento==='Nature'||t.apartamento==='Atlas')};
   var na=O.filter(esNA);if(!na.some(function(t){return t.apartamento==='Nature'})||!na.some(function(t){return t.apartamento==='Atlas'}))return O;
   na.sort(function(a,b){return a.apartamento==='Nature'?-1:b.apartamento==='Nature'?1:0});
