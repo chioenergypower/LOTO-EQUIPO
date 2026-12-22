@@ -249,7 +249,7 @@ h1,h2,h3,.sec2>summary,.mday,.cant b{font-variant-numeric:lining-nums tabular-nu
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-21-orden";
+var APPV="2026-12-22-agenda15";
 var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null,ULT=0,VNUEVA="",ULT_TOQUE=0,LSEQ=0,AGT=0,T0=Date.now(),REFR=false;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra'],'revisar':['🔍 Solo revisar (no se limpia)','Revisar']};
@@ -296,7 +296,7 @@ async function load(silent,auto){
     var igual=!!(auto&&s&&s===LDAT&&Date.now()-LREN<55000);
     if(!igual){LDAT=s;LREN=Date.now();render()}
     vuelveSitio();cargaRef(igual);cargaFaltas(igual);cargaMovil();cargaMan(igual);cargaRepo();cargaTras();
-    if(AG&&Date.now()-AGT>300000)loadAg().then(function(){try{renderMsg()}catch(e2){}})}
+    if(AG&&Date.now()-AGT>($('tSem').hidden?300000:60000))loadAg().then(function(){try{renderMsg()}catch(e2){}})}
   catch(e){
     if(n!==LSEQ)return;
     if(e.codigo==='enlace_no_valido'){lotoOlvidar();gate('Este enlace ya no es válido. Pide uno nuevo a Recepción.')}
@@ -813,14 +813,15 @@ function dia(k){return new Date(k+'T12:00:00')}
 function durTxt(ts){var m=ts.reduce(function(a,t){return a+((t.tipo==='salida'||t.tipo==='salida-entrada'||t.tipo==='obra')?(t.minutos||60):0)},0);return m?' · unas '+fm(m).replace(' 00min','')+' de limpieza':''}
 function conDia(ts){var c=[];ts.forEach(function(t){(t.con||[]).forEach(function(n){if(c.indexOf(n)<0)c.push(n)})});return'<div class="loc" style="font-weight:800;color:var(--t-az)">'+esc(conTxt(c))+'</div>'}
 function chipsDe(ts){var G=[['⚡','activar',function(t){return t.tipo==='activar'}],['🔴','sale y entra',function(t){return t.tipo==='salida-entrada'}],['🟢','libres',function(t){return t.tipo==='salida'&&libre(t)}],['🟠','salidas',function(t){return t.tipo==='salida'&&!libre(t)}],['🧹','obra',function(t){return t.tipo==='obra'}],['🔌','solo apagar',function(t){return t.tipo==='apagar'}],['🔍','solo revisar',function(t){return t.tipo==='revisar'}]];
-  return conDia(ts)+'<div class="grp">'+G.map(function(g){var x=ts.filter(g[2]);if(!x.length)return'';return'<div class="gl"><b>'+g[0]+' '+x.length+' '+g[1]+'</b><span>'+x.map(function(t){return esc(t.apartamento)}).join(', ')+'</span></div>'}).join('')+'</div>'}
+  return conDia(ts)+'<div class="grp">'+G.map(function(g){var x=ts.filter(g[2]);if(!x.length)return'';return'<div class="gl"><b>'+g[0]+' '+x.length+' '+g[1]+'</b><span>'+x.map(function(t){return esc(String(t.apartamento).toUpperCase())+(t.hora_entrada&&t.tipo!=='salida'?' ('+esc(t.hora_entrada)+')':'')}).join(', ')+'</span></div>'}).join('')+'</div>'}
 async function loadAg(){try{AG=await rpc('mi_agenda');AGT=Date.now();renderAg()}catch(e){if(!AG)$('agEl').innerHTML='<p class="empty">No se ha podido cargar la agenda.<br>Comprueba la cobertura y vuelve a pulsar «Agenda».</p>'}}
 function renderAg(){
-  var by={};AG.tareas.forEach(function(t){(by[t.fecha]=by[t.fecha]||[]).push(t)});
-  var hoy=dia(AG.hoy),h='<div class="fc"><h3>📅 Tus próximos 7 días</h3>',i,d,k,ts,trab=0;
-  for(i=0;i<7;i++){d=new Date(hoy);d.setDate(d.getDate()+i);k=ymd(d);ts=by[k]||[];if(ts.length)trab++;
-    h+='<div class="wd'+(i===0?' hoy':'')+'"><div class="wh"><b>'+(i===0?'Hoy, ':'')+DAY[d.getDay()]+' '+d.getDate()+'</b><span>'+(ts.length?ts.length+(ts.length===1?' apartamento':' apartamentos')+durTxt(ts):'')+'</span></div>'+(ts.length?chipsDe(ts):'<div class="libre">🌴 Día libre: no hay apartamentos programados</div>')+'</div>'}
-  h+='<p style="font-size:12px;color:var(--mt);margin-top:10px">Esta semana: <b>'+trab+'</b> '+(trab===1?'día':'días')+' de trabajo y <b>'+(7-trab)+'</b> libres. Puede cambiar si entran reservas nuevas: se actualiza cada día.</p></div>';
+  var by={};AG.tareas=AG.tareas.filter(function(t){return !/NO LIMPIAR/i.test(t.nota||'')});AG.tareas.forEach(function(t){(by[t.fecha]=by[t.fecha]||[]).push(t)});
+  Object.keys(by).forEach(function(f){by[f].sort(function(a,b){var x=(a.hora_entrada||'99')+'|'+a.apartamento,y=(b.hora_entrada||'99')+'|'+b.apartamento;return x<y?-1:x>y?1:0})});
+  var hoy=dia(AG.hoy),h='<div class="fc"><h3>📅 Tus próximos 15 días</h3>',i,d,k,ts,trab=0;
+  for(i=0;i<15;i++){d=new Date(hoy);d.setDate(d.getDate()+i);k=ymd(d);ts=by[k]||[];if(ts.length)trab++;
+    h+='<div class="wd'+(i===0?' hoy':'')+'"><div class="wh"><b>'+(i===0?'Hoy, ':'')+DAY[d.getDay()]+' '+d.getDate()+'</b><span>'+(ts.length?ts.length+(ts.length===1?' apartamento':' apartamentos')+durTxt(ts):'')+'</span></div>'+(ts.length?chipsDe(ts):'<div class="libre">⚪ Sin trabajo asignado</div>')+'</div>'}
+  h+='<p style="font-size:12px;color:var(--mt);margin-top:10px">En estos 15 días: <b>'+trab+'</b> '+(trab===1?'día':'días')+' con trabajo y <b>'+(15-trab)+'</b> sin trabajo asignado. Puede cambiar si entran reservas nuevas: se actualiza solo.</p></div>';
   h+='<div class="fc"><h3>🗓️ Calendario</h3>';
   var m0=new Date(hoy.getFullYear(),hoy.getMonth(),1,12),fin=dia(AG.hasta);
   for(var mm=0;mm<2;mm++){var m=new Date(m0.getFullYear(),m0.getMonth()+mm,1,12);if(m>fin)break;
@@ -831,8 +832,8 @@ function renderAg(){
       var cl=k<AG.hoy?'p':k>AG.hasta?'x':ts.length?'w':'l';
       h+='<button class="cd '+cl+(k===AG.hoy?' t':'')+(k===AGSEL?' s':'')+'" data-act="agday" data-d="'+k+'" aria-label="'+i+' de '+MON[m.getMonth()]+'">'+i+'<small>'+(cl==='w'?ts.length+' 🧹':cl==='l'?'libre':'')+'</small></button>'}
     h+='</div>'}
-  h+='<div class="leg"><span>🟦 día con trabajo (nº de apartamentos)</span><span>🌴 libre</span><span>Toca un día para ver el detalle</span></div>';
-  if(AGSEL){d=dia(AGSEL);ts=by[AGSEL]||[];h+='<div class="wd" style="margin-top:10px;border-top:1px solid var(--bd);border-bottom:none"><div class="wh"><b>'+DAY[d.getDay()]+' '+d.getDate()+' de '+MON[d.getMonth()]+'</b><span>'+(ts.length?ts.length+(ts.length===1?' apartamento':' apartamentos')+durTxt(ts):'')+'</span></div>'+(AGSEL>AG.hasta?'<div class="loc">Todavía no está cargado tan lejos.</div>':ts.length?chipsDe(ts)+ts.filter(function(t){return t.nota}).map(function(t){return'<div class="nota" style="margin-top:6px">📝 <b>'+esc(t.apartamento)+':</b> '+esc(t.nota)+'</div>'}).join(''):'<div class="libre">🌴 Día libre: no hay apartamentos programados</div>')+'</div>'}
+  h+='<div class="leg"><span>🟦 día con trabajo (nº de apartamentos)</span><span>⚪ sin trabajo asignado</span><span>Toca un día para ver el detalle</span></div>';
+  if(AGSEL){d=dia(AGSEL);ts=by[AGSEL]||[];h+='<div class="wd" style="margin-top:10px;border-top:1px solid var(--bd);border-bottom:none"><div class="wh"><b>'+DAY[d.getDay()]+' '+d.getDate()+' de '+MON[d.getMonth()]+'</b><span>'+(ts.length?ts.length+(ts.length===1?' apartamento':' apartamentos')+durTxt(ts):'')+'</span></div>'+(AGSEL>AG.hasta?'<div class="loc">Todavía no está cargado tan lejos.</div>':ts.length?chipsDe(ts)+ts.filter(function(t){return t.nota}).map(function(t){return'<div class="nota" style="margin-top:6px">📝 <b>'+esc(t.apartamento)+':</b> '+esc(t.nota)+'</div>'}).join(''):'<div class="libre">⚪ Sin trabajo asignado</div>')+'</div>'}
   h+='</div>';
   $('agEl').innerHTML=h;
 }
