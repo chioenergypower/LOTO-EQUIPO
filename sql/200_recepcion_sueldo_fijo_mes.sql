@@ -1,0 +1,6 @@
+-- 200 · Chio 23/12: Santi cobra un fijo al mes en nómina (siempre). El importe NO va aquí: está en
+-- ajustes.pago_recepcion -> santi -> {"mes": <importe>, "mes_desde": "2026-12"}.
+-- privado.chio_equipo_mes: si la persona de Recepción tiene "mes", «Ganado» = ese fijo (y 'fijo_mes'); si no, por días como antes.
+-- Aplicado con un DO que cambia dos trozos de privado.chio_equipo_mes (ver migración recepcion_sueldo_fijo_mes_200).
+-- Además (datos): recepcion_movil.cambios 2026-12-21 = santi (José Luis no tuvo el móvil ese día);
+-- propietarios_app.fac_fuera += copo (no se emiten facturas a huéspedes de Sonia).
