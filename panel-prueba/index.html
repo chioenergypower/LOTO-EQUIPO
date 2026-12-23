@@ -245,7 +245,7 @@ button.icp:hover{background:#fbf4ff}
 <script src="../api.js"></script>
 <script src="../ice.js?v=2026-12-21"></script>
 <script>
-var APPV="2026-12-21-prueba4";
+var APPV="2026-12-23-prueba5";
 /* Todo lo que Chio tenga que pagar, siempre en «Pagos», aunque llegue como correo (Chio 15/12). Lo domiciliado se cobra solo: no. */
 /* Domiciliado (se cobra solo): Prolabor, luz, Digi, teléfono, internet, agua, gas… (Chio 15/12) */
 var DOMIC=/domiciliad|se (la |lo )?cobra sol|\bluz\b|electricidad|endesa|iberdrola|naturgy|repsol|\bdigi\b|movistar|vodafone|orange|yoigo|tel[eé]fono|internet|fibra|\bagua\b|\bgas\b|prolabor · factura/i;
@@ -594,7 +594,7 @@ function hrs(n){return String(Math.round((+n||0)*10)/10).replace(".",",")+" h"}
 function nmVal(k,p){return DRAFT[k]!=null?DRAFT[k]:(p.nomina!=null?String(p.nomina).replace(".",","):"")}
 function persona(m,p){
   var k="nm"+m.mes+p.id,rec=p.rol==="recepcion",b="",q=+p.queda||0,pg=+p.pagado||0,at=' data-mes="'+m.mes+'"';
-  if(rec){b+=kv("Días trabajados",(p.dias||0)+(p.viernes?" · "+p.viernes+" en viernes":""))+kv("Por día",eur(p.precio_dia)+(p.precio_viernes!==p.precio_dia?" · viernes "+eur(p.precio_viernes):""))+kv("Ganado","<b>"+eur(p.euros)+"</b>");
+  if(rec){b+=kv("Días trabajados",(p.dias||0)+(p.viernes?" · "+p.viernes+" en viernes":""))+(p.fijo_mes!=null?kv("Sueldo fijo al mes",eur(p.fijo_mes)+" (en nómina)"):kv("Por día",eur(p.precio_dia)+(p.precio_viernes!==p.precio_dia?" · viernes "+eur(p.precio_viernes):"")))+kv("Ganado","<b>"+eur(p.euros)+"</b>");
     b+=det("dl"+m.mes+p.id,"<span class='m'>Ver o corregir los días</span>",'<div class="chips" style="margin-top:0">'+(p.lista||[]).map(function(f){return '<button class="dch'+(dt(f).getDay()===5?" v":"")+'" data-dq="'+esc(p.id)+'" data-f="'+esc(f)+'">'+fd(f)+" ✕</button>"}).join("")+'</div><div class="f2"><input class="fi" type="date" data-d="dn'+m.mes+p.id+'" value="'+esc(dv("dn"+m.mes+p.id))+'"><button class="btn s" data-da="'+esc(p.id)+'"'+at+' style="flex:0 0 auto">Añadir día</button></div><div class="m" style="margin-top:6px">Cuenta como día cada día que abre Recepción. Toca un día para quitarlo.</div>')}
   else{b+=kv("Horas",hrs(p.horas))+kv("Precio por hora",eur(p.precio))+(p.movil&&p.movil.dias?kv("📱 Móvil de Recepción",p.movil.dias+(p.movil.dias===1?" día":" días")+" × "+eur(p.movil.precio_dia)+" = "+eur(p.movil.euros)):"")+kv("Ganado","<b>"+eur(p.euros)+"</b>")+kv(p.rol==="mantenimiento"?"Días":"Días con reloj",p.dias||0)+(p.pisos!=null?kv("Pisos hechos",p.pisos):"");
     if(p.sin_cerrar)b+='<div style="margin-top:6px"><span class="tag mal">'+pl(p.sin_cerrar,"día sin cerrar","días sin cerrar")+" · pueden faltar horas</span></div>"}
