@@ -249,7 +249,7 @@ h1,h2,h3,.sec2>summary,.mday,.cant b{font-variant-numeric:lining-nums tabular-nu
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-22-orden3";
+var APPV="2026-12-25-tarifa10";
 var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null,ULT=0,VNUEVA="",ULT_TOQUE=0,LSEQ=0,AGT=0,T0=Date.now(),REFR=false;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra'],'revisar':['🔍 Solo revisar (no se limpia)','Revisar']};
@@ -362,11 +362,15 @@ function renderShift(){
   else if(j)s.innerHTML='<div class="shift" style="padding:10px"><h3>⏰ Trabajando desde las '+hm(j.inicio)+' · <span id="sTm">'+fm(jMin())+'</span></h3>'+(PA()?'<button class="sbtn" data-act="parar" style="margin-top:6px;padding:9px 18px;margin-right:8px">⏸ Parar</button>':'')+'<button class="sbtn end" data-act="endshift" style="margin-top:6px;padding:9px 20px">🏁 Terminar jornada</button></div>';
   else s.innerHTML='<div class="shift"><h3>Buenos días</h3><button class="sbtn" data-act="startshift" style="font-size:20px;padding:16px 34px">▶ Comenzar jornada</button></div>';
 }
+function tarDia(f){var t=+D.tarifa_base||+D.tarifa||9;(D.tarifas||[]).forEach(function(x){if(x.desde<=f)t=+x.precio});return t}  // 25/12: precio por persona y fecha
+function eurMes(M){return Math.round(M.reduce(function(a,x){return a+x.minutos/60*tarDia(x.fecha)},0)*100)/100}
+function tarTxt(M){var c=(D.tarifas||[]).filter(function(x){return M.some(function(y){return y.fecha<x.desde})&&M.some(function(y){return y.fecha>=x.desde})}).slice(-1)[0];if(!c)return 'a '+D.tarifa+' €/h';
+  var an=M.filter(function(y){return y.fecha<c.desde}).slice(-1)[0],d=+c.desde.split('-')[2];return 'a '+tarDia(an.fecha)+' €/h hasta el '+(d-1)+' y a '+(+c.precio)+' €/h desde el '+d}
 function renderHoras(){
   var MES=(PA()&&R.mes)||D.mes;
   var tot=MES.reduce(function(a,x){return a+x.minutos},0);
   var eu=function(n){return n.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'},mv=D.movil,mvm=(mv&&mv.mes)||[],mvp=(mv&&mv.proximos)||[],ex=mvm.length*((mv&&+mv.precio)||0),fd=function(x){var p=x.split('-');return(+p[2])+' de '+MON[+p[1]-1]};
-  $('hTot').textContent=fm(tot);$('hEur').innerHTML=esc(eu(tot/60*D.tarifa)+' (a '+D.tarifa+' €/h)')+(mv&&(mvm.length||mvp.length)?'<div class="hmov" style="font-family:var(--fb);font-weight:400;text-align:left;color:var(--fg);margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(224,162,26,.14);font-size:15px;line-height:1.45">📱 <b>Móvil de Recepción: +'+esc(eu(+mv.precio))+' cada día que lo llevas</b><br>'+(mvm.length?'Este mes: '+esc(mvm.map(fd).join(', '))+' → <b>+'+esc(eu(ex))+'</b>':'Este mes todavía ninguno.')+(mvp.length?'<br>Próximos: '+esc(mvp.map(fd).join(', ')):'')+'<br><b>Total del mes: '+esc(eu(tot/60*D.tarifa+ex))+'</b></div>':'');
+  $('hTot').textContent=fm(tot);$('hEur').innerHTML=esc(eu(eurMes(MES))+' ('+tarTxt(MES)+')')+(mv&&(mvm.length||mvp.length)?'<div class="hmov" style="font-family:var(--fb);font-weight:400;text-align:left;color:var(--fg);margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(224,162,26,.14);font-size:15px;line-height:1.45">📱 <b>Móvil de Recepción: +'+esc(eu(+mv.precio))+' cada día que lo llevas</b><br>'+(mvm.length?'Este mes: '+esc(mvm.map(fd).join(', '))+' → <b>+'+esc(eu(ex))+'</b>':'Este mes todavía ninguno.')+(mvp.length?'<br>Próximos: '+esc(mvp.map(fd).join(', ')):'')+'<br><b>Total del mes: '+esc(eu(eurMes(MES)+ex))+'</b></div>':'');
   $('hDet').innerHTML=MES.length?MES.map(function(x){var p=x.fecha.split('-');return'<div class="hr"><span>'+(+p[2])+' de '+MON[+p[1]-1]+'</span><span>'+fm(x.minutos)+'</span></div>'}).join(''):'<p class="empty">Todavía no hay horas este mes.</p>';
 }
 // Apartado «Mantenimiento»: solo lo ve quien diga la base (mant_partes devuelve activo). Sin datos de huéspedes: piso, avería y fechas.
