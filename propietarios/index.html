@@ -205,7 +205,7 @@ footer button{border:0;background:none;color:var(--mut);text-decoration:underlin
 <script>
 /* App del propietario (v4, 10/12/2026). Cada móvil tiene su clave propia (localStorage «prop_k»); se entra con el enlace que envía Loto.
    De los huéspedes de Booking/Airbnb solo se ven fechas, canal, personas y dinero; nunca su nombre. */
-var APPV="2026-12-17-pegar";
+var APPV="2026-12-25-mant2025";
 var K=null,D=null,TAB="inicio",PISO=null,BUSY=false,ULT=0,FALLO=null;
 function est0(){return {dat:null,piso:null,ts:0,carga:false,fallo:0}}
 var AN=est0(),CA=est0(),DO=est0(),FA=est0(),AV=est0(),MP=est0();AN.anio=null;CA.desde=null;
@@ -530,6 +530,13 @@ function vPedir(C){
   return dd("pedir","➕","Pedir fechas",t?"":"Alojarte, reservar para alguien o bloquear","",h,!!(t||SEL.e))}
 
 /* ── Arreglos: mano de obra, material y fotos ── */
+function mantDet(c){var L=c.lineas||[],h='<div class="m">🔧 Arreglos de 2025 que no se habían descontado (partes sin fecha exacta). Total '+eur(c.total)+": "+eur(c.base)+" sin IVA + "+eur(c.iva)+" de IVA (21 %).</div>";
+  L.forEach(function(x){var p=[];if(+x.minutos)p.push(Math.round(+x.minutos)+" min");if(+x.mano_obra)p.push("Mano de obra "+eur(x.mano_obra)+(x.precio_cerrado&&!+x.minutos?" (precio cerrado)":""));
+    var ml=(x.materiales||[]).map(function(m){return esc(m.concepto)+" "+eur(m.precio)});if(ml.length)p.push("Material: "+ml.join(", "));
+    h+='<div class="m">• <b>'+esc(x.descripcion)+"</b>"+(x.origen==="presupuesto"?" (presupuesto)":"")+"<br>"+p.join(" · ")+"<br>"+eur(x.base)+" + IVA "+eur(x.iva)+" = <b>"+eur(x.total)+"</b>"+(x.estado==="pendiente"?' · <span class="neg">pendiente '+eur(x.falta)+"</span>":"")+"</div>"});
+  if(+c.ya_descontado)h+='<div class="m">Ya descontado en pagos anteriores: '+eur(c.ya_descontado)+".</div>";
+  if(+c.queda)h+='<div class="m"><b>Este mes se descuentan '+eur(c.importe)+". Quedan "+eur(c.queda)+" pendientes, que se descontarán del próximo pago.</b></div>";
+  return h}
 function arrDet(c){var p=[];if(+c.minutos||+c.mano_obra)p.push("Mano de obra: "+(+c.minutos?Math.round(+c.minutos)+" min, ":"")+eur(c.mano_obra));
   var ml=(c.materiales||[]).map(function(x){return esc(x.concepto)+(x.precio!=null?" "+eur(x.precio):"")});if(ml.length)p.push("Material: "+ml.join(", "));else if(+c.material)p.push("Material: "+eur(c.material));
   return (p.length?'<div class="m">🔧 '+p.join(" · ")+"</div>":"")+(+c.fotos?'<div class="acc"><button class="btn s gris" data-fotop="'+(c.parte||c.id)+'" data-nf="'+(+c.fotos)+'">📷 Ver '+(+c.fotos===1?"la foto":"las "+(+c.fotos)+" fotos")+"</button></div>":"")}
@@ -548,7 +555,7 @@ function lineasMes(x){
     (iva?row("Te vuelve el IVA",'<span class="pos">+'+eur(iva)+"</span>"):"")+row("Tus reservas",eur(x.propietario),"tot");
   (x.propias||[]).forEach(function(p){t+=row("Tu estancia "+fd(p.entrada)+" → "+fd(p.salida),'<span class="neg">−'+eur(p.importe)+"</span>")});
   if(+x.internet)t+=row("Internet del mes",'<span class="neg">−'+eur(x.internet)+"</span>");
-  (x.cargos||[]).forEach(function(c){t+=row(esc(c.concepto),'<span class="neg">−'+eur(c.importe)+"</span>")+(c.tipo==="arreglo"?arrDet(c):"")});
+  (x.cargos||[]).forEach(function(c){t+=row(esc(c.concepto),'<span class="neg">−'+eur(c.importe)+"</span>")+(c.tipo==="arreglo"?arrDet(c):c.tipo==="mant2025"?mantDet(c):"")});
   t+=row("Recibes",eur(x.a_pagar),"fin");
   if(+x.pendiente)t+='<div class="m">Quedan '+eur(x.pendiente)+" pendientes para el mes que viene.</div>";
   if(x.partes>1)t+='<div class="m">A repartir entre '+x.partes+" propietarios.</div>";
@@ -635,7 +642,7 @@ function vGastos(ms){
   if(t.uso)inner+='<div class="m">Aparte: '+eur(t.uso)+" de limpiezas de tus estancias y de tus reservas para otras personas. Es uso propio: normalmente no se desgrava (pregúntale a tu asesor).</div>";
   lista.forEach(function(m){var g=gastosMes(m),fl=(m.facturas_loto||[]).map(function(f){return row("Factura de Loto N.º "+esc(f.numero||""),eur(f.total))}).join("");
     inner+=dd("hg"+m.mes,"📆",Fmes(m.mes),!g.loto?"Gastos del mes":(m.facturas_loto||[]).length?"Con factura de Loto":"Factura de Loto: a primeros del mes siguiente",eur(g.ded),
-      (g.loto?row("Servicio de Loto (IVA incl.)",eur(g.loto),"n"):"")+row("Comisiones Booking / Airbnb",eur(g.com))+g.l.map(function(c){return row(esc(c.concepto),eur(c.importe))+(c.tipo==="arreglo"?arrDet(c):"")}).join("")+
+      (g.loto?row("Servicio de Loto (IVA incl.)",eur(g.loto),"n"):"")+row("Comisiones Booking / Airbnb",eur(g.com))+g.l.map(function(c){return row(esc(c.concepto),eur(c.importe))+(c.tipo==="arreglo"?arrDet(c):c.tipo==="mant2025"?mantDet(c):"")}).join("")+
       (g.int?row("Internet",eur(g.int)):"")+fl+docsMes("factura_canal",m.mes).map(docRow).join(""),false)});
   inner+='<div class="m" style="margin-top:8px">Para desgravar un gasto hace falta su factura. Las de Loto y las de Booking y Airbnb las tienes aquí y en «Documentos». Tus gastos (IBI, comunidad, seguro…) los puedes subir en «Para tu renta».</div>';
   return dd("hgas","💸","Tus gastos","Lo que puedes desgravar",eur(t.ded),inner,false)}
