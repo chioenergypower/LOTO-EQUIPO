@@ -189,7 +189,7 @@ nav button.neon{border-color:#e0a21a;font-weight:700}
 <script src="../api.js"></script>
 <script src="../ice.js?v=2026-12-21"></script>
 <script>
-var APPV="2026-12-22-pendpiso";
+var APPV="2026-12-25-sinpagar";
 /* Versión nueva: la app NO se recarga mientras haya algo abierto o a medio escribir (el chat, unas instrucciones, un formulario).
    Espera a que esté libre; mientras, sale un aviso arriba para actualizar a mano. */
 var VNUEVA="", ULT_TOQUE=0, ULT_CARGA=0, SIN_CON=false, VOLV=false;
@@ -1212,7 +1212,8 @@ async function msLimpieza(b){
 var AG=null, AG_ERR="";
 /* Chio 18/12: los equipos (Lidl, ciclismo…) pagan aparte: no salen como «sin pagar». */
 function esEquipo(t){return /(lidl|trek|ciclis|cycling|visma|tudor|bike|\bteam\b|\bequipo\b)/i.test(t||"")}
-function agLimpia(A){if(A&&A.sin_pagar)A.sin_pagar=A.sin_pagar.filter(function(r){return !esEquipo(r.cliente)});return A}
+/* Chio 25/12 (sql/213): ya no salen tarjetas «Reserva #… sin pagar»; el cobro pendiente llega como tarea el día antes. */
+function agLimpia(A){if(A)A.sin_pagar=[];return A}
 var AG_ICO={llamar:"📞",tarea:"☑️",revisar:"🔎",incidencia:"🔧",nota:"📝"};
 function telLimpio(t){return String(t||"").replace(/[^\d+]/g,"")}
 /* 16/12: teléfono del cliente (ICNEA) → llamar o WhatsApp. */
@@ -1227,7 +1228,7 @@ function agItem(x){
     resto=resto.charAt(0).toUpperCase()+resto.slice(1)}
   var h='<div class="card ag'+(llamar?' agl':'')+'"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px;align-items:flex-start"><b style="min-width:0">'+(AG_ICO[x.tipo]||"☑️")+' '+esc(cab)+'</b>'+(x.hora?'<span class="tag s-ocupado" style="margin:0;white-space:nowrap">'+esc(x.hora)+'</span>':'')+'</div>';
   if(llamar&&x.apartamento)h+='<div>👤 '+(x.cliente?'Llamar a <b>'+esc(x.cliente)+'</b>':'Llamar al cliente <span class="mut">(falta el nombre)</span>')+'</div>'+(resto?'<div class="mut">'+esc(resto)+'</div>':'');
-  else if(sub)h+='<div>'+esc(sub)+'</div>';
+  else if(sub)h+='<div>'+(!llamar&&x.cliente?'👤 ':'')+esc(sub)+'</div>';
   if(x.detalle)h+='<div class="clip mut" onclick="this.classList.toggle(\'abierta\')">'+esc(x.detalle)+'</div>';
   if(x.resultado)h+='<div class="mut" style="color:var(--warn)">'+esc(x.resultado)+'</div>';
   if(x.instrucciones)h+='<details style="margin-top:6px"><summary><b>📋 Qué hacer</b></summary><div style="white-space:pre-wrap;margin-top:4px">'+esc(x.instrucciones)+'</div></details>';
@@ -1237,6 +1238,7 @@ function agItem(x){
     else h+='<span class="mut" style="flex-basis:100%">⚠️ Falta el teléfono: lo apunta Claude en cuanto lo tenga.</span>';
     h+='<button class="btn s" onclick="agMarcar('+x.id+',\'contactado\',this)">✅ Contactado</button><button class="btn s" onclick="agMarcar('+x.id+',\'no_contesta\',this)">❌ No contesta</button>';
   } else {
+    if(x.telefono)h+='<a class="btn s tel" href="tel:'+esc(telLimpio(x.telefono))+'">📞 Llamar</a><a class="btn s tel" target="_blank" rel="noopener" href="https://wa.me/'+esc(waNum(x.telefono))+'">💬 WhatsApp</a>';
     h+='<button class="btn" onclick="agMarcar('+x.id+',\'hecho\',this)">✔ Hecho</button>';
     if((x.tipo==="incidencia"||x.tipo==="revisar")&&!x.instrucciones)h+='<button class="btn s" data-t="'+esc("¿Qué hay que hacer? "+x.titulo+(x.apartamento?" · "+x.apartamento:""))+'" onclick="preguntar(this.getAttribute(\'data-t\'))">💡 ¿Qué hago?</button>';
   }
