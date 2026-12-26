@@ -137,6 +137,8 @@ details[open]>summary::after{transform:rotate(-135deg);margin-bottom:-3px}
 .ej .chip.el{min-height:36px;padding:0 13px;font-size:13.5px;margin-top:6px;flex:0 0 auto;background:var(--lav)}
 .st.sg .sgl{font-size:13.5px;color:var(--mut);min-width:62px}
 .ca.cs{width:66px}
+.sb[hidden]{display:none}
+.ca.cq{width:66px}
 .lb.sw{margin-top:12px}
 .como{color:var(--mut);font-size:13.5px;margin-top:2px;padding:10px 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:40px}
 .como.ab{white-space:pre-wrap;overflow:visible}
@@ -325,7 +327,7 @@ h2+.it,h2+.ci,h2+.ap,h2+.row,h2+.q,.grt+details.dc,.grt+.sa,.grt+.ap{border-top:
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="../config.js"></script>
 <script>
-var APPV="2026-12-24-elegir";
+var APPV="2026-12-26-sets";
 /* «Mi práctica»: una sola pantalla, sin compilar. Habla con la base por RPC (clave propia de este móvil en localStorage «pra_k»)
    y con Claude por la función «practica-claude». Nada de lo abierto, escrito o a medias se pierde al actualizarse. */
 var TABS=[["hoy","Hoy"],["cal","Calendario"],["cue","Cuentas"],["lib","Libros"],["mae","Maestro"]];
@@ -482,7 +484,7 @@ function arranca(){clearTimeout(PA.t);K=null;try{K=localStorage.getItem("pra_k")
 /* ---------- cargar datos ---------- */
 function guardaBL(){try{localStorage.setItem("pra_open",JSON.stringify(BL))}catch(e){}}
 function ponHoy(j){H=j;j.bloques=j.bloques||[];j.agenda=j.agenda||[];
-  j.bloques.forEach(function(b){b.ejercicios=b.ejercicios||[];b.ejercicios.forEach(function(e){e.cantidad=+e.cantidad||0;e.hecho=!!e.hecho;e._s={cantidad:e.cantidad,hecho:e.hecho,cuenta:e.cuenta}})});
+  j.bloques.forEach(function(b){b.ejercicios=b.ejercicios||[];b.ejercicios.forEach(function(e){e.cantidad=+e.cantidad||0;e.hecho=!!e.hecho;e._s={cantidad:e.cantidad,hecho:e.hecho,cuenta:e.cuenta,sets:e.sets,reps_set:e.reps_set,segundos:e.segundos}})});
   if(!j.energia){j.energia={pct:0,centros:CEN.map(function(c){return {id:c[0],nombre:c[1],pct:null,total:0}}),planos:{},falta:[],semana:null};energiaLocal()}
   if(BL.d!==j.hoy)BL={d:j.hoy,m:{}};
   j.bloques.forEach(function(b){var k="b"+b.id;if(BL.m[k]==null)BL.m[k]=b.ejercicios.some(function(e){return !e.hecho})?1:0});guardaBL()}
@@ -535,16 +537,24 @@ function toca(e,c,h,sg){WSEQ++;invalida();var k=H.dia+"|"+e.id,s=SV[k]||(SV[k]={
   if(e.cantidad>0||e.hecho||+e.segundos>0)e.cuenta=true;
   clearTimeout(s.t);s.t=setTimeout(function(){envia(k)},600);
   energiaLocal();parcial(e)}
+function srep(e){return +e.reps_set>0?+e.reps_set:(+e.reps_obj>0?+e.reps_obj:0)}
+function tocaSets(e,ss,rs){WSEQ++;invalida();var k=H.dia+"|"+e.id,s=SV[k]||(SV[k]={e:e,dia:H.dia,env:{},t:null,vuela:false});
+  if(ss!==undefined){e.sets=ss;s.env.p_sets=ss}
+  if(rs!==undefined){e.reps_set=rs;s.env.p_reps_set=rs}
+  var st=+e.sets||0,rp=srep(e);e.cantidad=st>0?r2(st*(rp>0?rp:1)):0;e.hecho=e.cantidad>0||+e.segundos>0;delete s.env.p_cantidad;if("p_hecho" in s.env)s.env.p_hecho=e.hecho;
+  if(e.cantidad>0||e.hecho)e.cuenta=true;
+  clearTimeout(s.t);s.t=setTimeout(function(){envia(k)},600);
+  energiaLocal();parcial(e)}
 async function envia(k,vivo){var s=SV[k];if(!s)return;clearTimeout(s.t);s.t=null;if(s.vuela)return;
   var env=s.env;s.env={};if(!Object.keys(env).length){delete SV[k];return}
   s.vuela=true;NPEND++;var mot=null,r=null;
   try{r=await rpc("pra_anota",Object.assign({p_dia:s.dia,p_ejercicio:s.e.id},env),false,vivo);if(r&&r.ok===false)mot=r.motivo||"error"}catch(x){mot=x.codigo||"error"}
   s.vuela=false;NPEND--;
   var mas=s.t!=null||Object.keys(s.env).length>0,e=s.e;
-  if(mot==null){e._s={cantidad:+(r&&r.cantidad)||0,hecho:!!(r&&r.hecho),segundos:r&&r.segundos!=null?+r.segundos:e.segundos,cuenta:e.cuenta};
-    if(!mas){e.cantidad=e._s.cantidad;e.hecho=e._s.hecho;e.segundos=e._s.segundos;delete SV[k];energiaLocal();parcial(e)}
+  if(mot==null){e._s={sets:r&&r.sets!=null?+r.sets:e.sets,reps_set:r&&r.reps_set!=null?+r.reps_set:e.reps_set,cantidad:+(r&&r.cantidad)||0,hecho:!!(r&&r.hecho),segundos:r&&r.segundos!=null?+r.segundos:e.segundos,cuenta:e.cuenta};
+    if(!mas){e.cantidad=e._s.cantidad;e.sets=e._s.sets;e.reps_set=e._s.reps_set;e.hecho=e._s.hecho;e.segundos=e._s.segundos;delete SV[k];energiaLocal();parcial(e)}
     clearTimeout(LT);LT=setTimeout(function(){if(MODO==="app"&&!pend())cargaHoy(true)},2500)}
-  else if(!mas){e.cantidad=e._s.cantidad;e.hecho=e._s.hecho;e.segundos=e._s.segundos;e.cuenta=e._s.cuenta;delete SV[k];energiaLocal();parcial(e,true);
+  else if(!mas){e.cantidad=e._s.cantidad;e.sets=e._s.sets;e.reps_set=e._s.reps_set;e.hecho=e._s.hecho;e.segundos=e._s.segundos;e.cuenta=e._s.cuenta;delete SV[k];energiaLocal();parcial(e,true);
     toast(mot==="sin_acceso"?"No se ha guardado":mot==="futuro"?"No se ha guardado: ese día aún no ha llegado":mot==="cantidad"?"No se ha guardado: esa cantidad no vale":mot==="no_existe"?"No se ha guardado: ese ejercicio ya no está":"No se ha guardado",3200)}
   if(SV[k]&&s.t==null&&Object.keys(s.env).length)envia(k)}
 /* Enviar ya lo que esté esperando (al cambiar de día o de pestaña, al salir) */
@@ -629,12 +639,13 @@ function bloqueH(b){var k="b"+b.id,pl=plc(b.plano),E=b.ejercicios,c=cb(b),en="ej
   h+=FORM&&FORM.en===en?formEj(b,null):'<button type="button" class="add" data-add="'+esc(b.id)+'">＋ Añadir ejercicio</button>';
   return h+"</div></details>"}
 function filaEj(b,e){if(FORM&&FORM.en==="ej:"+e.id)return formEj(b,e);
-  var id=esc(e.id),nm=esc(e.nombre),ob=+e.objetivo>0,fu=e.elegido===false,x=[];if(e.pauta)x.push(e.pauta);if(e.hora)x.push("⏰ "+hh(e.hora));if(e.activo===false)x.push("en el archivo");else if(fu)x.push("no la hago ahora");
+  var id=esc(e.id),nm=esc(e.nombre),sm=+e.sets_obj>0||+e.sets>0,ob=+e.objetivo>0,fu=e.elegido===false,x=[];if(e.pauta)x.push(e.pauta);if(e.hora)x.push("⏰ "+hh(e.hora));if(e.activo===false)x.push("en el archivo");else if(fu)x.push("no la hago ahora");
   var h='<div class="ej'+(fu?" fuera":"")+'" id="ej'+id+'"><div class="ejh"><button type="button" class="ck'+(e.hecho?" on":"")+'" data-ck="'+id+'" style="--p:'+pct(e.pct==null?epct(e):e.pct)+'" aria-pressed="'+(e.hecho?"true":"false")+'" aria-label="Hecho: '+nm+'"><span>✓</span></button>';
   h+='<div class="nm">'+nm+(x.length?'<div class="m">'+rj(esc(x.join(" · ")))+"</div>":"")+'</div><button type="button" class="ic sm" data-ed="'+id+'" aria-label="Cambiar '+nm+'">✎</button></div>';
   if(fu&&e.activo!==false)h+='<button type="button" class="chip el" data-el="'+id+'">＋ La hago</button>';
-  h+='<div class="st"><button type="button" class="sb" data-st="-1" data-e="'+id+'" aria-label="Menos">−</button><input class="ca" data-q="'+id+'" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="'+esc(cantTxt(e.cantidad))+'" aria-label="Cantidad de '+nm+'"><button type="button" class="sb" data-st="1" data-e="'+id+'" aria-label="Más">+</button><span class="un">'+(ob?"/ "+esc(cu(e.objetivo,e.unidad)):esc((UN[e.unidad]||UN.veces)[1]))+"</span>";
+  h+='<div class="st"><button type="button" class="sb" data-st="-1"'+(sm?" hidden":"")+' data-e="'+id+'" aria-label="Menos">−</button><input class="ca" data-q="'+id+'"'+(sm?" readonly":"")+' inputmode="decimal" autocomplete="off" enterkeyhint="done" value="'+esc(cantTxt(e.cantidad))+'" aria-label="Cantidad de '+nm+'"><button type="button" class="sb" data-st="1"'+(sm?" hidden":"")+' data-e="'+id+'" aria-label="Más">+</button><span class="un">'+(ob?"/ "+esc(cu(e.objetivo,e.unidad)):esc((UN[e.unidad]||UN.veces)[1]))+"</span>";
   h+=notaLk(e)+"</div>";
+  if(sm)h+='<div class="st sg"><span class="sgl">🔁 Sets</span><button type="button" class="sb" data-sets="-1" data-e="'+id+'" aria-label="Menos sets">−</button><input class="ca cq" data-ssi="'+id+'" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="'+esc(cantTxt(e.sets||0))+'" aria-label="Sets de '+nm+'"><button type="button" class="sb" data-sets="1" data-e="'+id+'" aria-label="Más sets">+</button><span class="un">'+(+e.sets_obj>0?"/ "+esc(cantTxt(e.sets_obj)):"")+'</span></div><div class="st sg"><span class="sgl">Reps/set</span><button type="button" class="sb" data-reps="-1" data-e="'+id+'" aria-label="Menos repeticiones por set">−</button><input class="ca cq" data-rsi="'+id+'" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="'+esc(cantTxt(srep(e)))+'" aria-label="Repeticiones por set de '+nm+'"><button type="button" class="sb" data-reps="1" data-e="'+id+'" aria-label="Más repeticiones por set">+</button><span class="un">'+(+e.reps_obj>0?"/ "+esc(cantTxt(e.reps_obj)):"")+"</span></div>";
   if(+e.mantener>0||+e.segundos>0)h+='<div class="st sg"><span class="sgl">⏱ Mantener</span><button type="button" class="sb" data-sg="-1" data-e="'+id+'" aria-label="Menos tiempo">−</button><input class="ca cs" data-s="'+id+'" autocomplete="off" enterkeyhint="done" value="'+esc(segTxt(e.segundos))+'" aria-label="Segundos que mantienes '+nm+'"><button type="button" class="sb" data-sg="1" data-e="'+id+'" aria-label="Más tiempo">+</button><span class="un">'+(+e.mantener>0?"/ "+esc(fSeg(e.mantener)):"s")+"</span></div>";
   if(e.como)h+='<div class="como'+(OPEN["co"+e.id]?" ab":"")+'" data-cl="co'+id+'">'+esc(e.como)+"</div>";
   return h+notaH(e)+"</div>"}
@@ -649,10 +660,12 @@ function notaPon(e){var r=$("ej"+e.id);if(!r)return;var s=r.querySelector(".st")
 /* Tras un toque: se retoca solo lo que cambia (sin repintar ni quitar el foco) */
 function parcial(e,fuerza){var r=$("ej"+e.id);
   if(r){var ck=r.querySelector(".ck");ck.classList.toggle("on",!!e.hecho);ck.setAttribute("aria-pressed",e.hecho?"true":"false");ck.style.setProperty("--p",pct(e.pct));
-    var i=r.querySelector(".ca:not(.cs)");if(i&&(fuerza||document.activeElement!==i))i.value=cantTxt(e.cantidad);var j=r.querySelector(".cs");if(j&&(fuerza||document.activeElement!==j))j.value=segTxt(e.segundos)}
+    var i=r.querySelector(".ca:not(.cs)");if(i&&(fuerza||document.activeElement!==i))i.value=cantTxt(e.cantidad);var j=r.querySelector(".cs");if(j&&(fuerza||document.activeElement!==j))j.value=segTxt(e.segundos);
+    var si=r.querySelector("[data-ssi]");if(si&&(fuerza||document.activeElement!==si))si.value=cantTxt(e.sets||0);var ri=r.querySelector("[data-rsi]");if(ri&&(fuerza||document.activeElement!==ri))ri.value=cantTxt(srep(e))}
   var x=ejDe(e.id),b=x&&x[0];if(b){var m=$("bm"+b.id),c=$("bc"+b.id),n=cb(b);if(m)m.innerHTML=metaB(b);if(c){c.textContent=n[0]+"/"+n[1];c.hidden=!n[1];c.classList.toggle("fin",!!n[1]&&n[0]===n[1])}}
   pintaEnergia()}
-function parcialTodo(){if(!H||H.dia!==(DIA||H.hoy))return;H.bloques.forEach(function(b){b.ejercicios.forEach(function(e){var r=$("ej"+e.id);if(r){var ck=r.querySelector(".ck");ck.classList.toggle("on",!!e.hecho);ck.style.setProperty("--p",pct(e.pct));var i=r.querySelector(".ca:not(.cs)");if(i&&document.activeElement!==i)i.value=cantTxt(e.cantidad);var j=r.querySelector(".cs");if(j&&document.activeElement!==j)j.value=segTxt(e.segundos)}});
+function parcialTodo(){if(!H||H.dia!==(DIA||H.hoy))return;H.bloques.forEach(function(b){b.ejercicios.forEach(function(e){var r=$("ej"+e.id);if(r){var ck=r.querySelector(".ck");ck.classList.toggle("on",!!e.hecho);ck.style.setProperty("--p",pct(e.pct));var i=r.querySelector(".ca:not(.cs)");if(i&&document.activeElement!==i)i.value=cantTxt(e.cantidad);var j=r.querySelector(".cs");if(j&&document.activeElement!==j)j.value=segTxt(e.segundos);
+      var si=r.querySelector("[data-ssi]");if(si&&document.activeElement!==si)si.value=cantTxt(e.sets||0);var ri=r.querySelector("[data-rsi]");if(ri&&document.activeElement!==ri)ri.value=cantTxt(srep(e))}});
     var m=$("bm"+b.id),c=$("bc"+b.id),n=cb(b);if(m)m.innerHTML=metaB(b);if(c){c.textContent=n[0]+"/"+n[1];c.hidden=!n[1];c.classList.toggle("fin",!!n[1]&&n[0]===n[1])}});pintaEnergia()}
 
 /* ---------- citas (agenda propia y del maestro) ---------- */
@@ -705,8 +718,8 @@ function tablaMes(d){var T=d.tabla||[],n=(d.dias||[]).length,hoyN=String(d.hoy).
   h+="<th>Total</th></tr></thead><tbody>";
   T.forEach(function(f){if(String(f.bloque)!==String(b0)){b0=f.bloque;h+='<tr class="bh '+plc(f.plano)+'"><th class="p0">'+esc(f.bloque_nombre)+'</th><td colspan="'+(n+1)+'"></td></tr>'}
     h+='<tr data-ej="'+esc(f.id)+'"><th class="p0">'+esc(f.nombre)+(f.activo===false?"<small>en el archivo</small>":"")+"</th>";
-    var C=f.celdas||{};for(i=1;i<=n;i++){var c=C[i]||C[String(i)],t="";if(c){if(+c[0]>0)t=num(c[0]);else if(c[1]||+c[2]>0)t="✓";if(+c[2]>0)t+="<small>"+esc(fSeg(c[2]))+"</small>"}h+="<td"+(i===hoyN?' class="hy"':"")+">"+t+"</td>"}
-    h+='<td class="tt">'+(+f.total>0?esc(cu(f.total,f.unidad)):"")+(+f.seg>0?"<small>⏱ "+esc(fSeg(f.seg))+"</small>":"")+"<small>"+(+f.dias||0)+(+f.dias===1?" día":" días")+"</small></td></tr>"});
+    var C=f.celdas||{};for(i=1;i<=n;i++){var c=C[i]||C[String(i)],t="";if(c){if(+c[0]>0)t=num(c[0]);else if(c[1]||+c[2]>0)t="✓";if(+c[2]>0)t+="<small>"+esc(fSeg(c[2]))+"</small>";if(+c[3]>0)t+="<small>"+num(c[3])+(+c[4]>0?"×"+num(c[4]):" sets")+"</small>"}h+="<td"+(i===hoyN?' class="hy"':"")+">"+t+"</td>"}
+    h+='<td class="tt">'+(+f.total>0?esc(cu(f.total,f.unidad)):"")+(+f.seg>0?"<small>⏱ "+esc(fSeg(f.seg))+"</small>":"")+(+f.sets>0?"<small>"+num(f.sets)+" sets</small>":"")+"<small>"+(+f.dias||0)+(+f.dias===1?" día":" días")+"</small></td></tr>"});
   return h+"</tbody></table></div>"}
 
 /* ---------- Cuentas ---------- */
@@ -723,7 +736,7 @@ function vCue(){var d=CU.dat;if(!d)return centro(esc(CU.fallo)||"Cargando…");
   var g0=null,c="";
   bl.forEach(function(b){if(b.grupo!==g0){if(b.grupo)c+='<div class="grt">'+esc(b.grupo)+"</div>";g0=b.grupo}
     var t=sumUT(sumU(b.fs)),tb='<div class="tw" data-sx="cu'+esc(b.id)+'" data-ini="fin"><table class="tb"><thead><tr><th class="p0">Ejercicio</th>'+MS.map(function(nm){return "<th>"+nm.slice(0,3)+"</th>"}).join("")+"<th>Total</th></tr></thead><tbody>";
-    b.fs.forEach(function(f){tb+='<tr data-ej="'+esc(f.id)+'"><th class="p0">'+esc(f.nombre)+(f.activo===false?"<small>en el archivo</small>":"")+"</th>"+MS.map(function(_,i){var v=+(f.meses||[])[i]||0;var sg=+(f.segs||[])[i]||0;return "<td>"+(v?num(v):"")+(sg?"<small>"+esc(fSeg(sg))+"</small>":"")+"</td>"}).join("")+'<td class="tt">'+(+f.total>0?esc(cu(f.total,f.unidad)):"")+(+f.seg>0?"<small>⏱ "+esc(fSeg(f.seg))+"</small>":"")+"<small>"+(+f.dias||0)+(+f.dias===1?" día":" días")+"</small></td></tr>"});
+    b.fs.forEach(function(f){tb+='<tr data-ej="'+esc(f.id)+'"><th class="p0">'+esc(f.nombre)+(f.activo===false?"<small>en el archivo</small>":"")+"</th>"+MS.map(function(_,i){var v=+(f.meses||[])[i]||0;var sg=+(f.segs||[])[i]||0;return "<td>"+(v?num(v):"")+(sg?"<small>"+esc(fSeg(sg))+"</small>":"")+"</td>"}).join("")+'<td class="tt">'+(+f.total>0?esc(cu(f.total,f.unidad)):"")+(+f.seg>0?"<small>⏱ "+esc(fSeg(f.seg))+"</small>":"")+(+f.sets>0?"<small>"+num(f.sets)+" sets</small>":"")+"<small>"+(+f.dias||0)+(+f.dias===1?" día":" días")+"</small></td></tr>"});
     c+=det("cu"+b.id,'<span class="bn">'+esc(b.nombre)+'</span><span class="bm '+b.plano+'" style="color:var(--pc)">'+(t.length?esc(t.join(" · ")):"—")+"</span>",tb+"</tbody></table></div>")});
   return h+card("Por bloque",c,"","cblo")}
 
@@ -817,6 +830,7 @@ function formEj(b,e){var el=fv("elegido",FORM.ini.elegido)!=="0";
     +'<div class="f2">'+fSe("Se cuenta en","unidad",UNL)+fIn("Objetivo","objetivo","text",' autocomplete="off" placeholder="9"')+"</div>"
     +fIn("Pauta (con letras)","pauta","text",' maxlength="200" autocomplete="off" placeholder="9 rep, lento"')
     +'<div class="lb"><span>⏱ Mantener la postura</span><div class="f2">'+fIn("Minutos","mmin","text",' inputmode="numeric" autocomplete="off" placeholder="0"')+fIn("Segundos","mseg","text",' inputmode="numeric" autocomplete="off" placeholder="15"')+"</div></div>"
+    +'<div class="lb"><span>🔁 Sets</span><div class="f2">'+fIn("Sets (objetivo)","sets","text",' inputmode="numeric" autocomplete="off" placeholder="3"')+fIn("Repeticiones por set","repset","text",' inputmode="numeric" autocomplete="off" placeholder="10"')+"</div></div>"
     +fTa("Cómo lo hago","como",' maxlength="2000"')+fHo("Hora de aviso","hora")
     +'<label class="lb sw"><span>La hago en mi práctica<small class="m" style="display:block">Si no, se ve apagado y no cuenta para el día ni la energía</small></span><input type="checkbox" data-d="f_elegido"'+(el?" checked":"")+"></label>"+fPie(false);
   if(e){var l=b.ejercicios.filter(function(x){return x.activo!==false}),i=l.indexOf(e);
@@ -834,8 +848,10 @@ async function guardaForm(b){var f=FORM;if(!f||f.ocu)return;var x={},k,a,fn,bien
     if(ob!==null&&isNaN(ob)){var mo=/(\d+(?:[.,]\d{1,2})?)/.exec(x.objetivo);if(!x.pauta)x.pauta=x.objetivo;ob=mo?numEs(mo[1]):null}ob=ob>0&&ob<=99999?ob:null;
     var mm=numEs(x.mmin),ms=numEs(x.mseg);if((mm!==null&&isNaN(mm))||(ms!==null&&isNaN(ms)))return ferrPon("En «Mantener» pon solo números: minutos y segundos.");
     var mt=r2((mm||0)*60+(ms||0));mt=mt>0?mt:null;if(mt>86400)return ferrPon("El tiempo de «Mantener» es demasiado largo.");var eg=x.elegido!=="0";
-    if(f.id==null){a={bloque:f.b,nombre:x.nombre,unidad:x.unidad,elegido:eg};if(x.como)a.como=x.como;if(x.pauta)a.pauta=x.pauta;if(ob!==null)a.objetivo=ob;if(mt!==null)a.mantener=mt;if(x.hora)a.hora=x.hora;bien="Añadido"}
+    var so=numEs(x.sets),ro=numEs(x.repset);if((so!==null&&isNaN(so))||(ro!==null&&isNaN(ro))||so>1000||ro>99999)return ferrPon("En «Sets» y «Repeticiones por set» pon solo números.");so=so>0?so:null;ro=ro>0?ro:null;f.sw={so:so,ro:ro};f.swc=0;
+    if(f.id==null){a={bloque:f.b,nombre:x.nombre,unidad:x.unidad,elegido:eg};if(x.como)a.como=x.como;if(x.pauta)a.pauta=x.pauta;if(ob!==null)a.objetivo=ob;if(mt!==null)a.mantener=mt;if(x.hora)a.hora=x.hora;bien="Añadido";if(so)f.swc=1}
     else{a={id:f.id};var n=0;["nombre","como","pauta","unidad","hora"].forEach(function(c){if(x[c]!==String(f.ini[c]).trim()){a[c]=x[c];n++}});var o0=numEs(f.ini.objetivo);o0=o0>0?o0:null;if(ob!==o0){a.objetivo=ob;n++}
+      var s0=numEs(f.ini.sets),r0=numEs(f.ini.repset);s0=s0>0?s0:null;r0=r0>0?r0:null;if(so!==s0||ro!==r0){f.swc=1;n++}
       var m0=r2((numEs(f.ini.mmin)||0)*60+(numEs(f.ini.mseg)||0));m0=m0>0?m0:null;if(mt!==m0){a.mantener=mt;n++}if(eg!==(f.ini.elegido!=="0")){a.elegido=eg;n++}
       if(!n){cierraForm();pinta();toast("Sin cambios");return}}
     fn="pra_ejercicio"}
@@ -848,6 +864,8 @@ async function guardaForm(b){var f=FORM;if(!f||f.ocu)return;var x={},k,a,fn,bien
   else return;
   ferrPon("");f.ocu=true;var r=await manda(fn,{p:a},b,MOT[f.t]);f.ocu=false;
   if(r.mal){if(FORM===f)ferrPon(r.mal);else toast(r.mal);return}
+  if(f.t==="ej"&&f.swc){var id2=f.id!=null?f.id:(r.r&&r.r.id);if(id2!=null){f.ocu=true;var rq=await manda("pra_sets_objetivo",{p_id:id2,p_sets:f.sw.so||0,p_reps:f.sw.ro||0},b,MOT.ej);f.ocu=false;
+    if(rq.mal){if(FORM===f)ferrPon(rq.mal);else toast(rq.mal);return}}}
   if(FORM===f){cierraForm();pinta()}toast(bien);await trasForm(f)}
 async function borraForm(b){var f=FORM;if(!f||f.id==null||f.ocu)return;var fn={cita:"pra_cita",libro:"pra_libro",ap:"pra_apunte",sab:"pra_saber_poner"}[f.t];if(!fn)return;
   f.ocu=true;var r=await manda(fn,{p:{id:f.id,borrar:true}},b,MOT[f.t]);f.ocu=false;
@@ -857,7 +875,7 @@ async function ejOtro(b,p,bien){var f=FORM;if(!f||f.t!=="ej"||f.id==null||f.ocu)
   if(r.mal){if(FORM===f)ferrPon(r.mal);else toast(r.mal);return}
   if(p.activo===false&&FORM===f)cierraForm();toast(bien);invalida();AR.ts=0;pinta();await cargaHoy(false)}
 function abreEj(bid,id){var x=id!=null?ejDe(id):null,b=x?x[0]:blDe(bid);if(!b)return;var e=x&&x[1];
-  abreForm({t:"ej",en:e?"ej:"+e.id:"ej:"+b.id+":new",b:b.id,id:e?e.id:null,ini:e?{nombre:e.nombre||"",como:e.como||"",pauta:e.pauta||"",unidad:UN[e.unidad]?e.unidad:"veces",objetivo:+e.objetivo>0?cantTxt(e.objetivo):"",mmin:+e.mantener>=60?String(Math.floor(+e.mantener/60)):"",mseg:+e.mantener>0&&Math.round(+e.mantener%60)?String(Math.round(+e.mantener%60)):"",hora:hh(e.hora),elegido:e.elegido===false?"0":"1"}:{nombre:"",como:"",pauta:"",unidad:UN[b.unidad]?b.unidad:"veces",objetivo:"",mmin:"",mseg:"",hora:"",elegido:"1"}},!e)}
+  abreForm({t:"ej",en:e?"ej:"+e.id:"ej:"+b.id+":new",b:b.id,id:e?e.id:null,ini:e?{nombre:e.nombre||"",como:e.como||"",pauta:e.pauta||"",unidad:UN[e.unidad]?e.unidad:"veces",objetivo:+e.objetivo>0?cantTxt(e.objetivo):"",mmin:+e.mantener>=60?String(Math.floor(+e.mantener/60)):"",mseg:+e.mantener>0&&Math.round(+e.mantener%60)?String(Math.round(+e.mantener%60)):"",hora:hh(e.hora),elegido:e.elegido===false?"0":"1",sets:+e.sets_obj>0?cantTxt(e.sets_obj):"",repset:+e.reps_obj>0?cantTxt(e.reps_obj):""}:{nombre:"",como:"",pauta:"",unidad:UN[b.unidad]?b.unidad:"veces",objetivo:"",mmin:"",mseg:"",hora:"",elegido:"1",sets:"",repset:""}},!e)}
 function abreCita(ctx,id){var c=id!=null?citasDe(id)[0]:null;if(id!=null&&!c)return;var d=hoyS();
   if(!c&&ctx==="hoy"&&H)d=H.dia;if(!c&&ctx==="cal"&&MES.dat&&MES.dat.mes!==MES.dat.mes_actual)d=MES.dat.mes+"-01";
   abreForm({t:"cita",en:"cita:"+ctx+":"+(c?c.id:"new"),id:c?c.id:null,ini:c?{titulo:c.titulo||"",dia:String(c.dia||"").slice(0,10),hasta:c.hasta?String(c.hasta).slice(0,10):"",hora:hh(c.hora),lugar:c.lugar||"",detalle:c.detalle||"",enlace:c.enlace||"",cal:c.cal==="maestro"?"maestro":"mio"}:{titulo:"",dia:d,hasta:"",hora:"",lugar:"",detalle:"",enlace:"",cal:ctx==="mae"||(ctx==="cal"&&MES.fil==="maestro")?"maestro":"mio"}},!c)}
@@ -960,9 +978,13 @@ document.addEventListener("input",function(e){var x=e.target;if(!x||!x.dataset)r
   if(x.id==="cht"){chAlto();return}
   if(x.dataset.d)DRAFT[x.dataset.d]=x.type==="checkbox"?(x.checked?"1":"0"):x.value;
   if(x.dataset.s!=null){var rs=ejDe(x.dataset.s),ns=segLee(x.value);if(rs&&ns!==null&&!isNaN(ns)&&ns<=86400&&ns!==(+rs[1].segundos||0))toca(rs[1],undefined,undefined,ns)}
+  if(x.dataset.ssi!=null){var q1=ejDe(x.dataset.ssi),n1=numEs(x.value);if(q1&&n1!==null&&!isNaN(n1)&&n1<=1000&&n1!==(+q1[1].sets||0))tocaSets(q1[1],n1)}
+  if(x.dataset.rsi!=null){var q2=ejDe(x.dataset.rsi),n2=numEs(x.value);if(q2&&n2!==null&&!isNaN(n2)&&n2<=99999&&n2!==srep(q2[1]))tocaSets(q2[1],undefined,n2)}
   if(x.dataset.q!=null){var r=ejDe(x.dataset.q),n=numEs(x.value);if(r&&n!==null&&!isNaN(n)&&n<=99999&&n!==r[1].cantidad)toca(r[1],n)}});
 document.addEventListener("change",async function(e){var x=e.target;if(!x||!x.dataset)return;
   if(x.id==="chi1"||x.id==="chi2"){var fs=[].slice.call(x.files||[]);x.value="";chFotos(fs);return}
+  if(x.dataset.ssi!=null){var q1=ejDe(x.dataset.ssi);if(!q1)return;var n1=numEs(x.value);if(n1===null)n1=0;if(!isNaN(n1)&&n1<=1000&&n1!==(+q1[1].sets||0))tocaSets(q1[1],n1);x.value=cantTxt(q1[1].sets||0);return}
+  if(x.dataset.rsi!=null){var q2=ejDe(x.dataset.rsi);if(!q2)return;var n2=numEs(x.value);if(n2===null)n2=0;if(!isNaN(n2)&&n2<=99999&&n2!==srep(q2[1]))tocaSets(q2[1],undefined,n2);x.value=cantTxt(srep(q2[1]));return}
   if(x.dataset.q!=null){var r=ejDe(x.dataset.q);if(!r)return;var n=numEs(x.value);if(n===null)n=0;if(!isNaN(n)&&n<=99999&&n!==r[1].cantidad)toca(r[1],n);x.value=cantTxt(r[1].cantidad);return}
   if(x.dataset.s!=null){var rs=ejDe(x.dataset.s);if(!rs)return;var ns=segLee(x.value);if(ns===null)ns=0;if(!isNaN(ns)&&ns<=86400&&ns!==(+rs[1].segundos||0))toca(rs[1],undefined,undefined,ns);x.value=segTxt(rs[1].segundos);return}
   if(x.dataset.nota!=null){guardaNota(x.dataset.nota,x.value);return}
@@ -1001,6 +1023,8 @@ document.addEventListener("click",async function(e){
   if(ds.dia){x=ds.dia;if(TAB!=="hoy")ir("hoy");irDia(x);return}
   if(ds.ck!=null){x=ejDe(ds.ck);if(x)toca(x[1],undefined,!x[1].hecho);return}
   if(ds.st){x=ejDe(ds.e);if(!x)return;var ej=x[1],n=r2(Math.max(0,(+ej.cantidad||0)+(+ds.st)*(ej.unidad==="min"?5:1)));if(n!==ej.cantidad){toca(ej,n);parcial(ej,true)}return}
+  if(ds.sets){x=ejDe(ds.e);if(!x)return;var ej3=x[1],n3=Math.max(0,r2((+ej3.sets||0)+(+ds.sets)));if(n3!==(+ej3.sets||0)){tocaSets(ej3,n3);parcial(ej3,true)}return}
+  if(ds.reps){x=ejDe(ds.e);if(!x)return;var ej4=x[1],n4=Math.max(0,r2(srep(ej4)+(+ds.reps)));if(n4!==srep(ej4)){tocaSets(ej4,undefined,n4);parcial(ej4,true)}return}
   if(ds.sg){x=ejDe(ds.e);if(!x)return;var ej2=x[1],sv=+ej2.segundos||0,pa=sv>=120?15:5,ns2=Math.max(0,Math.round(sv/pa)*pa+(+ds.sg)*pa);if(ns2!==sv){toca(ej2,undefined,undefined,ns2);parcial(ej2,true)}return}
   if(ds.el!=null){x=ejDe(ds.el);if(!x)return;r=await manda("pra_ejercicio",{p:{id:x[1].id,elegido:true}},b,MOT.ej);if(r.mal){toast(r.mal);return}toast("Cuenta en tu práctica");invalida();await cargaHoy(false);return}
   if(ds.ed!=null){abreEj(null,ds.ed);return}
