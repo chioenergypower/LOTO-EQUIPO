@@ -220,7 +220,7 @@ h1,h2,h3,.sec2>summary,.mday,.cant b{font-variant-numeric:lining-nums tabular-nu
 <div id="app" hidden>
   <div class="bar"><div><h2 id="uName"></h2><div class="dt" id="uDate"></div><div id="uComp" style="font-size:15px;margin-top:4px"></div></div><span class="st" id="sync">Al día</span></div>
   <div class="tab" id="tHoy"><details class="guia" id="guiaEl"><summary>❓ Ayuda</summary><ol><li>Pulsa <b>Comenzar jornada</b> (si se te olvida, empieza sola al pulsar <b>Empiezo</b> en tu primer piso).</li><li>Lo que <b>brilla en rosa</b> es lo siguiente que tienes que pulsar.</li><li>Haz el piso de <b>👉 EMPIEZA AQUÍ</b>: <b>Empiezo</b> al entrar, <b>Terminado</b> al salir.</li><li>La app te pone sola el siguiente.</li><li>Si algo está roto: <b>Avisar de algo</b>.</li></ol><p class="loc">🔒 Enlace solo tuyo.</p></details>
-<div id="manBan"></div><div id="iniEl"></div><div id="shiftEl"></div><div id="refEl"></div><div id="pendEl"></div><div id="faltEl"></div><div id="movEl"></div><div id="camEl"></div><div id="keyEl"></div><div id="resEl"></div><div id="aptEl"></div></div>
+<div id="manBan"></div><div id="iniEl"></div><div id="shiftEl"></div><div id="refEl"></div><div id="pendEl"></div><div id="faltEl"></div><div id="movEl"></div><div id="lavEl"></div><div id="camEl"></div><div id="keyEl"></div><div id="resEl"></div><div id="aptEl"></div></div>
   <div class="tab" id="tSem" hidden><div id="agEl"><p class="empty">Cargando tu agenda…</p></div></div>
   <div class="tab" id="tMat" hidden>
     <div id="trasEl"></div>
@@ -249,7 +249,7 @@ h1,h2,h3,.sec2>summary,.mday,.cant b{font-variant-numeric:lining-nums tabular-nu
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-25-tarifa10";
+var APPV="2026-12-26-lavadoras";
 var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null,ULT=0,VNUEVA="",ULT_TOQUE=0,LSEQ=0,AGT=0,T0=Date.now(),REFR=false;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra'],'revisar':['🔍 Solo revisar (no se limpia)','Revisar']};
@@ -371,6 +371,7 @@ function renderHoras(){
   var tot=MES.reduce(function(a,x){return a+x.minutos},0);
   var eu=function(n){return n.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'},mv=D.movil,mvm=(mv&&mv.mes)||[],mvp=(mv&&mv.proximos)||[],ex=mvm.length*((mv&&+mv.precio)||0),fd=function(x){var p=x.split('-');return(+p[2])+' de '+MON[+p[1]-1]};
   $('hTot').textContent=fm(tot);$('hEur').innerHTML=esc(eu(eurMes(MES))+' ('+tarTxt(MES)+')')+(mv&&(mvm.length||mvp.length)?'<div class="hmov" style="font-family:var(--fb);font-weight:400;text-align:left;color:var(--fg);margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(224,162,26,.14);font-size:15px;line-height:1.45">📱 <b>Móvil de Recepción: +'+esc(eu(+mv.precio))+' cada día que lo llevas</b><br>'+(mvm.length?'Este mes: '+esc(mvm.map(fd).join(', '))+' → <b>+'+esc(eu(ex))+'</b>':'Este mes todavía ninguno.')+(mvp.length?'<br>Próximos: '+esc(mvp.map(fd).join(', ')):'')+'<br><b>Total del mes: '+esc(eu(eurMes(MES)+ex))+'</b></div>':'');
+  var LV=D.lavadoras;if(LV){var ln=lavTot(LV),lp=+LV.precio||0,le=ln*lp;$('hEur').innerHTML+='<div style="font-family:var(--fb);font-weight:400;text-align:left;color:var(--fg);margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(61,127,166,.13);font-size:15px;line-height:1.45">🧺 <b>Lavadoras: +'+esc(eu(lp))+' cada una</b><br>'+(ln?'Este mes: '+esc(LV.mes.map(function(x){return lavFd(x.fecha)+' ('+x.cantidad+')'}).join(', '))+' → <b>'+ln+' lavadoras = +'+esc(eu(le))+'</b>':'Este mes todavía ninguna.')+'<br><b>Total del mes: '+esc(eu(eurMes(MES)+ex+le))+'</b></div>'}
   $('hDet').innerHTML=MES.length?MES.map(function(x){var p=x.fecha.split('-');return'<div class="hr"><span>'+(+p[2])+' de '+MON[+p[1]-1]+'</span><span>'+fm(x.minutos)+'</span></div>'}).join(''):'<p class="empty">Todavía no hay horas este mes.</p>';
 }
 // Apartado «Mantenimiento»: solo lo ve quien diga la base (mant_partes devuelve activo). Sin datos de huéspedes: piso, avería y fechas.
@@ -512,7 +513,7 @@ function render(){
   var cm=[];D.tareas.forEach(function(t){(t.con||[]).forEach(function(n){if(cm.indexOf(n)<0)cm.push(n)})});
   $('uComp').innerHTML=D.tareas.length?(cm.length?'👥 Hoy trabajas con <b>'+esc(cm.join(' y '))+'</b>':'👤 Hoy trabajas <b>sola/solo</b>'):'';
   $('pendEl').innerHTML=D.llevar.length?'<div class="pend"><h4>⚠️ PENDIENTE DE LLEVAR</h4><p>Cuando lo pongas en el piso, pulsa «Repuesto». Si no hay, pulsa «No hay» y entra en la lista de la compra.</p><ul>'+D.llevar.map(function(x){return'<li><span>'+esc(x.objeto)+' → <b>'+esc(x.apartamento)+'</b>'+(x.compra?'<br><span class="enc">🛒 En la lista de la compra</span>':'')+'</span><span class="pbt"><button class="mini" data-act="llevado" data-id="'+x.id+'">✅ Repuesto</button>'+(x.compra?'':'<button class="mini no" data-act="nohay" data-id="'+x.id+'">❌ No hay</button>')+'</span></li>'}).join('')+'</ul></div>':'';
-  $('camEl').innerHTML=camAviso();$('keyEl').innerHTML=keyAviso();keyAuto();
+  $('lavEl').innerHTML=lavHtml();$('camEl').innerHTML=camAviso();$('keyEl').innerHTML=keyAviso();keyAuto();
   var T=D.tareas,O=ordenar(T),lim=O.filter(function(t){return t.tipo!=='activar'}),act=O.filter(function(t){return t.tipo==='activar'}),hechos=T.filter(hecho);
   $('resEl').innerHTML=T.length?'<div class="res"><span>🧹 '+lim.length+' pisos</span>'+(act.length?'<span>⚡ '+act.length+' activar</span>':'')+'<span style="color:var(--ok)">✅ '+hechos.length+' de '+T.length+'</span></div>':'';
   var h='';
@@ -646,6 +647,21 @@ function keysQuien(q){KQ=q;var pl=q.length>1,con=[];D.tareas.forEach(function(t)
     +'<button class="bsub" style="margin-bottom:8px;padding:14px;font-size:16px;background:#8a5a00" data-act="keyq" data-q="'+esc(D.yo.id)+'">🔑 '+(pl?'Las':'La')+' tengo yo: '+(pl?'las':'la')+' marco al dejar'+(pl?'las':'la')+'</button>'
     +eq.map(function(e){return'<button class="bsub" style="margin-bottom:8px;padding:14px;font-size:16px" data-act="keyq" data-q="'+esc(e.id)+'">👤 '+(pl?'Las':'La')+' tiene '+esc(e.nombre)+'</button>'}).join('')
     +'<button class="bsub" style="margin-bottom:8px;padding:14px;font-size:16px;background:#a23a22" data-act="keyq" data-q="no_se">❓ No lo sé (se preguntará a todo el equipo)</button>')}
+// 214 · Lavadoras (Chio 26/12): solo quien tiene precio en la base. Se pagan aparte, fuera de la jornada.
+function lavFd(x){var p=x.split('-');return(+p[2])+' de '+MON[+p[1]-1]}
+function lavEu(n){return n.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' €'}
+function lavTot(L){return((L&&L.mes)||[]).reduce(function(a,x){return a+(+x.cantidad||0)},0)}
+function lavHtml(){var L=D&&D.lavadoras;if(!L)return'';var h='',pr=+L.precio||0,n=lavTot(L);
+  if(L.preguntar)h+='<div class="pend" data-lavq="1" style="border-color:#3d7fa6"><h4 style="font-size:16px">🧺 ¿Cuántas lavadoras pusiste el '+esc(lavFd(L.preguntar))+'?</h4><p style="font-size:14px">Se pagan a '+esc(lavEu(pr))+' cada una, aparte de tus horas.</p><button class="bsub" data-act="lav" data-f="'+esc(L.preguntar)+'" style="margin-top:8px">✏️ Contestar</button></div>';
+  h+='<div style="max-width:640px;margin:0 auto 12px;background:#e8f1f7;border:2px solid #7fa3b8;color:#21455c;border-radius:12px;padding:10px 12px;font-size:15px"><b>🧺 Lavadoras</b> · hoy: <b>'+(+L.hoy||0)+'</b> · este mes: <b>'+n+'</b> (+'+esc(lavEu(n*pr))+')<button class="bsub" data-act="lav" data-f="'+esc(D.fecha)+'" style="margin-top:8px">🧺 Apuntar lavadoras</button></div>';
+  return h}
+function lavModal(f){var L=D.lavadoras||{},ay=manAdd(D.fecha,-1),cur=0;
+  ((L.mes)||[]).forEach(function(x){if(x.fecha===f)cur=+x.cantidad});if(f===D.fecha)cur=+L.hoy||0;
+  var dias=[[D.fecha,'Hoy'],[ay,'Ayer']];if(L.preguntar&&L.preguntar!==ay&&L.preguntar!==D.fecha)dias.push([L.preguntar,lavFd(L.preguntar)]);
+  modal('<h3>🧺 Lavadoras</h3><p style="text-align:center;margin-bottom:10px">'+(f===D.fecha?'Hoy':f===ay?'Ayer':'El '+esc(lavFd(f)))+' · '+esc(lavEu(+L.precio||0))+' cada una</p>'
+   +'<div style="display:flex;gap:6px;justify-content:center;margin-bottom:10px">'+dias.map(function(x){return'<button class="mini" data-act="lav" data-f="'+x[0]+'" style="'+(x[0]===f?'background:#21455c;color:#fff':'')+'">'+esc(x[1])+'</button>'}).join('')+'</div>'
+   +'<span class="lb">¿Cuántas lavadoras en total ese día?</span><div class="cant"><button type="button" class="cbt" data-act="lcant" data-d="-1" aria-label="Una menos">−</button><b id="lavN" data-n="'+cur+'" aria-live="polite">'+cur+'</b><button type="button" class="cbt" data-act="lcant" data-d="1" aria-label="Una más">+</button></div>'
+   +'<button class="bsub" data-act="lavok" data-f="'+esc(f)+'" style="margin-top:12px">✅ Guardar</button><button class="bsub" data-act="close" style="margin-top:8px;background:#888">Cancelar</button>')}
 function camAviso(){
   if(D.puesto_camas)return D.tareas.some(function(t){return t.solo_camas})?'<div class="camw k">🔑 <b>Las llaves de limpieza las llevas tú todo el día.</b> Cuídalas y no las dejes en ningún piso. Al acabar el día van al cuarto de limpieza y se marcan una a una.<br>En cada piso, lo primero: <b>la llave del cliente, dentro del cajetín</b>. Nunca dentro del piso ni en el bolsillo.</div>':'';
   var n=null;D.tareas.forEach(function(t){if(t.camas_de)n=t.camas_de});if(!n)return'';
@@ -1062,6 +1078,9 @@ document.addEventListener('click',async function(e){
       return}
     else ok=await act('mensaje',{p_apartamento:ap,p_texto:v},'📩 Enviado a Recepción');
     if(ok){$('matI').value='';var mc=$('matC');if(mc){mc.dataset.n=1;mc.textContent='1'}}}
+  else if(a==='lav'){lavModal(t.dataset.f)}
+  else if(a==='lcant'){var le2=$('lavN');if(le2){var ln2=Math.min(60,Math.max(0,(+le2.dataset.n||0)+(+t.dataset.d)));le2.dataset.n=ln2;le2.textContent=ln2}}
+  else if(a==='lavok'){var lq=+(($('lavN')||{}).dataset||{}).n||0;actM('lavadoras_apuntar',{p_fecha:t.dataset.f,p_cantidad:lq},'🧺 Apuntado: '+lq+(lq===1?' lavadora':' lavadoras')).then(function(ok){if(ok)closeModal()})}
   else if(a==='cant'){var ce=$(t.dataset.c);if(ce){var cn=Math.min(30,Math.max(1,(+ce.dataset.n||1)+(+t.dataset.d)));ce.dataset.n=cn;ce.textContent=cn}}
   else if(a==='inc')modal('<h3>🔧 Incidencia en '+esc(apt)+'</h3><label class="lb" for="mDesc">¿Qué está roto o no funciona?</label><textarea class="fi" id="mDesc" rows="3" placeholder="Ejemplo: el enchufe de la cocina no funciona"></textarea><label class="lb" for="mUrg">¿Es urgente?</label><select class="fi" id="mUrg"><option value="">— Elige —</option><option value="1">🔴 URGENTE: hay que arreglarlo hoy</option><option value="0">🟢 Puede esperar</option></select>'+fotoInput('mFot','📷 Fotos (mínimo 2: de cerca y de lejos)',true)+'<button class="bsub" data-act="incok" data-apt="'+esc(apt)+'">Avisar a mantenimiento</button><button class="blink" data-act="close">Cancelar</button>');
   else if(a==='incok'){var d=$('mDesc').value.trim(),u=$('mUrg').value==='1',fs=filesDe('mFot');if(!d){toast('Describe el problema');return}if($('mUrg').value===''){toast('Elige si es URGENTE o puede esperar');return}if(fs.length<2){toast(FOTO_MIN+' Llevas '+fs.length+'.');return}
