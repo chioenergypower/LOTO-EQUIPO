@@ -327,7 +327,7 @@ h2+.it,h2+.ci,h2+.ap,h2+.row,h2+.q,.grt+details.dc,.grt+.sa,.grt+.ap{border-top:
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="../config.js"></script>
 <script>
-var APPV="2026-12-26-sets";
+var APPV="2026-12-27-sin-hora";
 /* «Mi práctica»: una sola pantalla, sin compilar. Habla con la base por RPC (clave propia de este móvil en localStorage «pra_k»)
    y con Claude por la función «practica-claude». Nada de lo abierto, escrito o a medias se pierde al actualizarse. */
 var TABS=[["hoy","Hoy"],["cal","Calendario"],["cue","Cuentas"],["lib","Libros"],["mae","Maestro"]];
@@ -537,6 +537,8 @@ function toca(e,c,h,sg){WSEQ++;invalida();var k=H.dia+"|"+e.id,s=SV[k]||(SV[k]={
   if(e.cantidad>0||e.hecho||+e.segundos>0)e.cuenta=true;
   clearTimeout(s.t);s.t=setTimeout(function(){envia(k)},600);
   energiaLocal();parcial(e)}
+/* Qué campos lleva cada bloque: físicos = sets, repeticiones y mantener; Kriyas = sets y repeticiones por set; el resto (mantras, meditación, relajación…) solo minutos */
+function tipoB(b){return b&&b.plano==="fisico"?"fis":(b&&(b.id==="kriyas"||/kriya/i.test(b.nombre||""))?"kri":"min")}
 function srep(e){return +e.reps_set>0?+e.reps_set:(+e.reps_obj>0?+e.reps_obj:0)}
 function tocaSets(e,ss,rs){WSEQ++;invalida();var k=H.dia+"|"+e.id,s=SV[k]||(SV[k]={e:e,dia:H.dia,env:{},t:null,vuela:false});
   if(ss!==undefined){e.sets=ss;s.env.p_sets=ss}
@@ -639,14 +641,14 @@ function bloqueH(b){var k="b"+b.id,pl=plc(b.plano),E=b.ejercicios,c=cb(b),en="ej
   h+=FORM&&FORM.en===en?formEj(b,null):'<button type="button" class="add" data-add="'+esc(b.id)+'">＋ Añadir ejercicio</button>';
   return h+"</div></details>"}
 function filaEj(b,e){if(FORM&&FORM.en==="ej:"+e.id)return formEj(b,e);
-  var id=esc(e.id),nm=esc(e.nombre),sm=+e.sets_obj>0||+e.sets>0,ob=+e.objetivo>0,fu=e.elegido===false,x=[];if(e.pauta)x.push(e.pauta);if(e.hora)x.push("⏰ "+hh(e.hora));if(e.activo===false)x.push("en el archivo");else if(fu)x.push("no la hago ahora");
+  var tp=tipoB(b),id=esc(e.id),nm=esc(e.nombre),sm=tp==="kri"||(tp==="fis"&&(+e.sets_obj>0||+e.sets>0)),ob=+e.objetivo>0,fu=e.elegido===false,x=[];if(e.pauta)x.push(e.pauta);if(e.activo===false)x.push("en el archivo");else if(fu)x.push("no la hago ahora");
   var h='<div class="ej'+(fu?" fuera":"")+'" id="ej'+id+'"><div class="ejh"><button type="button" class="ck'+(e.hecho?" on":"")+'" data-ck="'+id+'" style="--p:'+pct(e.pct==null?epct(e):e.pct)+'" aria-pressed="'+(e.hecho?"true":"false")+'" aria-label="Hecho: '+nm+'"><span>✓</span></button>';
   h+='<div class="nm">'+nm+(x.length?'<div class="m">'+rj(esc(x.join(" · ")))+"</div>":"")+'</div><button type="button" class="ic sm" data-ed="'+id+'" aria-label="Cambiar '+nm+'">✎</button></div>';
   if(fu&&e.activo!==false)h+='<button type="button" class="chip el" data-el="'+id+'">＋ La hago</button>';
   h+='<div class="st"><button type="button" class="sb" data-st="-1"'+(sm?" hidden":"")+' data-e="'+id+'" aria-label="Menos">−</button><input class="ca" data-q="'+id+'"'+(sm?" readonly":"")+' inputmode="decimal" autocomplete="off" enterkeyhint="done" value="'+esc(cantTxt(e.cantidad))+'" aria-label="Cantidad de '+nm+'"><button type="button" class="sb" data-st="1"'+(sm?" hidden":"")+' data-e="'+id+'" aria-label="Más">+</button><span class="un">'+(ob?"/ "+esc(cu(e.objetivo,e.unidad)):esc((UN[e.unidad]||UN.veces)[1]))+"</span>";
   h+=notaLk(e)+"</div>";
-  if(sm)h+='<div class="st sg"><span class="sgl">🔁 Sets</span><button type="button" class="sb" data-sets="-1" data-e="'+id+'" aria-label="Menos sets">−</button><input class="ca cq" data-ssi="'+id+'" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="'+esc(cantTxt(e.sets||0))+'" aria-label="Sets de '+nm+'"><button type="button" class="sb" data-sets="1" data-e="'+id+'" aria-label="Más sets">+</button><span class="un">'+(+e.sets_obj>0?"/ "+esc(cantTxt(e.sets_obj)):"")+'</span></div><div class="st sg"><span class="sgl">Reps/set</span><button type="button" class="sb" data-reps="-1" data-e="'+id+'" aria-label="Menos repeticiones por set">−</button><input class="ca cq" data-rsi="'+id+'" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="'+esc(cantTxt(srep(e)))+'" aria-label="Repeticiones por set de '+nm+'"><button type="button" class="sb" data-reps="1" data-e="'+id+'" aria-label="Más repeticiones por set">+</button><span class="un">'+(+e.reps_obj>0?"/ "+esc(cantTxt(e.reps_obj)):"")+"</span></div>";
-  if(+e.mantener>0||+e.segundos>0)h+='<div class="st sg"><span class="sgl">⏱ Mantener</span><button type="button" class="sb" data-sg="-1" data-e="'+id+'" aria-label="Menos tiempo">−</button><input class="ca cs" data-s="'+id+'" autocomplete="off" enterkeyhint="done" value="'+esc(segTxt(e.segundos))+'" aria-label="Segundos que mantienes '+nm+'"><button type="button" class="sb" data-sg="1" data-e="'+id+'" aria-label="Más tiempo">+</button><span class="un">'+(+e.mantener>0?"/ "+esc(fSeg(e.mantener)):"s")+"</span></div>";
+  if(sm)h+='<div class="st sg"><span class="sgl">🔁 Sets</span><button type="button" class="sb" data-sets="-1" data-e="'+id+'" aria-label="Menos sets">−</button><input class="ca cq" data-ssi="'+id+'" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="'+esc(cantTxt(e.sets||0))+'" aria-label="Sets de '+nm+'"><button type="button" class="sb" data-sets="1" data-e="'+id+'" aria-label="Más sets">+</button><span class="un">'+(+e.sets_obj>0?"/ "+esc(cantTxt(e.sets_obj)):"")+'</span></div><div class="st sg"><span class="sgl">'+(tp==="kri"?"Repeticiones por set":"Reps/set")+'</span><button type="button" class="sb" data-reps="-1" data-e="'+id+'" aria-label="Menos repeticiones por set">−</button><input class="ca cq" data-rsi="'+id+'" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="'+esc(cantTxt(srep(e)))+'" aria-label="Repeticiones por set de '+nm+'"><button type="button" class="sb" data-reps="1" data-e="'+id+'" aria-label="Más repeticiones por set">+</button><span class="un">'+(+e.reps_obj>0?"/ "+esc(cantTxt(e.reps_obj)):"")+"</span></div>";
+  if(tp==="fis"&&(+e.mantener>0||+e.segundos>0))h+='<div class="st sg"><span class="sgl">⏱ Mantener</span><button type="button" class="sb" data-sg="-1" data-e="'+id+'" aria-label="Menos tiempo">−</button><input class="ca cs" data-s="'+id+'" autocomplete="off" enterkeyhint="done" value="'+esc(segTxt(e.segundos))+'" aria-label="Segundos que mantienes '+nm+'"><button type="button" class="sb" data-sg="1" data-e="'+id+'" aria-label="Más tiempo">+</button><span class="un">'+(+e.mantener>0?"/ "+esc(fSeg(e.mantener)):"s")+"</span></div>";
   if(e.como)h+='<div class="como'+(OPEN["co"+e.id]?" ab":"")+'" data-cl="co'+id+'">'+esc(e.como)+"</div>";
   return h+notaH(e)+"</div>"}
 function notaEd(e){return NOTA!=null&&String(NOTA)===String(e.id)}
@@ -829,9 +831,9 @@ function formEj(b,e){var el=fv("elegido",FORM.ini.elegido)!=="0";
   var h='<div class="frm" id="frm"><div class="ft">'+(e?"Cambiar ejercicio":"Nuevo ejercicio")+"</div>"+fIn("Nombre","nombre","text",' maxlength="120" autocomplete="off"')
     +'<div class="f2">'+fSe("Se cuenta en","unidad",UNL)+fIn("Objetivo","objetivo","text",' autocomplete="off" placeholder="9"')+"</div>"
     +fIn("Pauta (con letras)","pauta","text",' maxlength="200" autocomplete="off" placeholder="9 rep, lento"')
-    +'<div class="lb"><span>⏱ Mantener la postura</span><div class="f2">'+fIn("Minutos","mmin","text",' inputmode="numeric" autocomplete="off" placeholder="0"')+fIn("Segundos","mseg","text",' inputmode="numeric" autocomplete="off" placeholder="15"')+"</div></div>"
-    +'<div class="lb"><span>🔁 Sets</span><div class="f2">'+fIn("Sets (objetivo)","sets","text",' inputmode="numeric" autocomplete="off" placeholder="3"')+fIn("Repeticiones por set","repset","text",' inputmode="numeric" autocomplete="off" placeholder="10"')+"</div></div>"
-    +fTa("Cómo lo hago","como",' maxlength="2000"')+fHo("Hora de aviso","hora")
+    +(tipoB(b)==="fis"?'<div class="lb"><span>⏱ Mantener la postura</span><div class="f2">'+fIn("Minutos","mmin","text",' inputmode="numeric" autocomplete="off" placeholder="0"')+fIn("Segundos","mseg","text",' inputmode="numeric" autocomplete="off" placeholder="15"')+"</div></div>":"")
+    +(tipoB(b)!=="min"?'<div class="lb"><span>🔁 Sets</span><div class="f2">'+fIn("Sets (objetivo)","sets","text",' inputmode="numeric" autocomplete="off" placeholder="3"')+fIn("Repeticiones por set","repset","text",' inputmode="numeric" autocomplete="off" placeholder="10"')+"</div></div>":"")
+    +fTa("Cómo lo hago","como",' maxlength="2000"')
     +'<label class="lb sw"><span>La hago en mi práctica<small class="m" style="display:block">Si no, se ve apagado y no cuenta para el día ni la energía</small></span><input type="checkbox" data-d="f_elegido"'+(el?" checked":"")+"></label>"+fPie(false);
   if(e){var l=b.ejercicios.filter(function(x){return x.activo!==false}),i=l.indexOf(e);
     h+='<div class="acc"><button type="button" class="btn s" data-mv="-1"'+(i<=0?" disabled":"")+'>↑ Subir</button><button type="button" class="btn s" data-mv="1"'+(i<0||i>=l.length-1?" disabled":"")+'>↓ Bajar</button></div>';
