@@ -149,7 +149,7 @@ a{color:var(--lav)}
 <script src="../api.js"></script>
 <script src="../ice.js?v=2026-12-21"></script>
 <script>
-var APPV="2026-12-23-fijo";
+var APPV="2026-12-27-archivar";
 /* Todo lo que Chio tenga que pagar, siempre en «Pagos», aunque llegue como correo (Chio 15/12). Lo domiciliado se cobra solo: no. */
 /* Domiciliado (se cobra solo): Prolabor, luz, Digi, teléfono, internet, agua, gas… (Chio 15/12) */
 var DOMIC=/domiciliad|se (la |lo )?cobra sol|\bluz\b|electricidad|endesa|iberdrola|naturgy|repsol|\bdigi\b|movistar|vodafone|orange|yoigo|tel[eé]fono|internet|fibra|\bagua\b|\bgas\b|prolabor · factura/i;
@@ -707,11 +707,19 @@ function vPr1(x){
     '<div class="acc"><button class="btn" data-psu="'+id+'">⬆️ Subir</button></div>';
   return '<div class="it">'+det("pr"+id,"<b>"+esc(x.nombre)+"</b> "+tags,b)+"</div>"}
 var PMT={sugerencia:"💡 Sugerencia",paquete:"📦 Paquete",reponer:"🧺 Reponer",mantenimiento:"🔧 Avería",foto:"📷 Foto",pregunta:"❓ Pregunta",llegada:"🕔 Su llegada",otro:"✉️ Mensaje"};
+function prMsgIt(m,arch){return '<div class="it"><div><b>'+esc(m.nombre)+"</b> · "+esc(m.piso||"")+" · "+fdd(m.creado)+" "+(m.respondido?'<span class="tag lav">Contestado</span>':'<span class="tag mal">Sin contestar</span>')+'</div><div class="m">'+(PMT[m.tipo]||"✉️ Mensaje")+(m.foto?" · con foto":"")+'</div><div'+(arch?' class="tach"':"")+">«"+esc(m.texto)+"»</div>"+(m.respuesta?'<div class="m">↳ Loto: '+esc(m.respuesta)+"</div>":"")+
+  '<div class="acc">'+(arch?'<button class="btn s" type="button" data-pmd="'+m.id+'">Deshacer</button>':'<button class="btn s" type="button" data-pma="'+m.id+'">🗑 Archivar</button>')+"</div></div>"}
 function vPrMsg(l){
-  var sin=l.filter(function(m){return !m.respondido}).length;
-  var it=l.map(function(m){return '<div class="it"><div><b>'+esc(m.nombre)+"</b> · "+esc(m.piso||"")+" · "+fdd(m.creado)+" "+(m.respondido?'<span class="tag lav">Contestado</span>':'<span class="tag mal">Sin contestar</span>')+'</div><div class="m">'+(PMT[m.tipo]||"✉️ Mensaje")+(m.foto?" · con foto":"")+"</div><div>«"+esc(m.texto)+"»</div>"+(m.respuesta?'<div class="m">↳ Loto: '+esc(m.respuesta)+"</div>":"")+"</div>"}).join("");
+  var act=l.filter(function(m){return !m.archivado}),arc=l.filter(function(m){return m.archivado});
+  var sin=act.filter(function(m){return !m.respondido}).length;
   return card("📨 Mensajes de propietarios",(sin?'<div class="m"><b>'+pl(sin,"mensaje sin contestar","mensajes sin contestar")+"</b>. Claude recepción contesta y organiza; lo que necesite de ti te lo pone en «Decisiones».</div>":'<div class="m">Todo contestado. Claude recepción contesta y organiza; lo que necesite de ti te lo pone en «Decisiones».</div>')+
-    det("prmsg",'<span class="m">Ver los '+l.length+" mensajes de los últimos 60 días</span>",it),sin?"aviso":"")}
+    (act.length?det("prmsg",'<span class="m">Ver '+pl(act.length,"mensaje","mensajes")+" (últimos 60 días)</span>",act.map(function(m){return prMsgIt(m,0)}).join("")):'<div class="m">No queda ninguno sin archivar.</div>')+
+    (arc.length?det("prmsga",'<span class="m">🗑 Archivados · '+arc.length+"</span>",arc.map(function(m){return prMsgIt(m,1)}).join("")):""),sin?"aviso":"")}
+async function prMsgArch(id,si,btn){
+  if(BUSY)return;BUSY=true;ocupa(btn);
+  try{var r=await rpc("chio_prop_msg_archivar",{p_id:+id,p_si:si});if(r&&r.ok){((PR.dat&&PR.dat.mensajes)||[]).forEach(function(m){if(String(m.id)===String(id))m.archivado=si?new Date().toISOString():null});toast(si?"Archivado":"Vuelve a estar en la lista")}else toast("No se ha podido guardar",4000)}
+  catch(e){toast(e.codigo==="sin_conexion"?"Sin conexión: no se ha guardado":"No se ha podido guardar",4000)}
+  BUSY=false;libre(btn);pinta()}
 function vProp(){
   var P=PR.dat;if(!P){if(puede(PR))cargaPr();return card("Apps de propietarios",vac(PR.fallo?"No se ha podido cargar. Toca ↻.":"Cargando…"))}
   var L=P.lista||[],den=L.filter(function(x){return x.moviles>0}).length,pf=0,pe=0;L.forEach(function(x){pf+=+x.por_firmar||0;pe+=+x.pedidos||0});
@@ -925,6 +933,8 @@ document.addEventListener("click",async function(e){
   if(ds.pcp){var ie=$("pe"+ds.pcp);if(ie){var cop=false;ie.focus();ie.select();try{ie.setSelectionRange(0,9999)}catch(x){}try{cop=document.execCommand("copy")}catch(x){}ie.blur();
     if(!cop&&navigator.clipboard)try{navigator.clipboard.writeText(ie.value).then(function(){toast("Copiado")},function(){toast("Mantén el dedo encima del enlace y copia")})}catch(x){}
     toast(cop?"Copiado":"Mantén el dedo encima del enlace y copia")}return}
+  if(ds.pma){await prMsgArch(ds.pma,true,b);return}
+  if(ds.pmd){await prMsgArch(ds.pmd,false,b);return}
   if(ds.pq){if(!ds.si){PR.conf["q"+ds.pq]=1;pinta();return}delete PR.conf["q"+ds.pq];var rq=await prHacer("quitar_moviles",{id:ds.pq},"Hecho: tendrá que entrar con un enlace nuevo",b);if(rq&&rq.ok){delete PR.enl[ds.pq];cargaPr()}else pinta();return}
   if(ds.prt){if(!ds.si){PR.conf["d"+ds.prt]=1;pinta();return}delete PR.conf["d"+ds.prt];var rt=await prHacer("retirar_doc",{id:ds.pid,doc:+ds.prt},"Retirado: ya no lo ve",b);if(rt&&rt.ok)cargaPr();else pinta();return}
   if(ds.pfa){if(!ds.si){PR.conf["fa"+ds.pfa]=1;pinta();return}delete PR.conf["fa"+ds.pfa];var rfa=await prHacer("facturas",{id:ds.pfa,si:ds.v==="1"},ds.v==="1"?"Facturas activadas":"Facturas en pausa",b);
