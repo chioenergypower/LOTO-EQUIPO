@@ -149,7 +149,7 @@ a{color:var(--lav)}
 <script src="../api.js"></script>
 <script src="../ice.js?v=2026-12-21"></script>
 <script>
-var APPV="2026-12-29-equipo";
+var APPV="2026-12-29-arrastre";
 /* Todo lo que Chio tenga que pagar, siempre en «Pagos», aunque llegue como correo (Chio 15/12). Lo domiciliado se cobra solo: no. */
 /* Domiciliado (se cobra solo): Prolabor, luz, Digi, teléfono, internet, agua, gas… (Chio 15/12) */
 var DOMIC=/domiciliad|se (la |lo )?cobra sol|\bluz\b|electricidad|endesa|iberdrola|naturgy|repsol|\bdigi\b|movistar|vodafone|orange|yoigo|tel[eé]fono|internet|fibra|\bagua\b|\bgas\b|prolabor · factura/i;
@@ -521,10 +521,11 @@ function persona(m,p){
   var dl=p.desc_lista||[],kc="dc"+m.mes+p.id,ki="di"+m.mes+p.id;
   if(p.descuentos>0||dl.length)b+=kv("Descuentos",menos(p.descuentos),"menos")+dl.map(function(x){return '<div class="row n" style="padding:0 0 0 12px"><span class="m">'+esc(x.concepto)+" · "+menos(x.importe)+(x.fijo?" · fijo":"")+"</span>"+(x.fijo||x.id==null?"":'<button class="lnk nw" type="button" data-dsq="'+esc(x.id)+'">Quitar</button>')+"</div>"}).join("");
   if(nuevo){
-    b+='<div class="m" style="margin-top:8px">'+(nom?"Saldo = nómina − lo pagado":"Saldo = ganado − descuentos − lo pagado (nómina incluida)")+"</div>";
+    if(p.arrastre)b+=kv("Del mes anterior · cobrado de más",menos(p.arrastre),"menos");
+    b+='<div class="m" style="margin-top:8px">'+(nom?"Saldo = nómina − lo pagado":"Saldo = ganado − descuentos − lo pagado (nómina incluida)"+(p.arrastre?" − lo cobrado de más el mes anterior":""))+"</div>";
     if(cam>0)b+=kv("Saldo ahora",q>0.004?eur(q)+" por pagar":q<-0.004?eur(-q)+" a favor de Loto":eur(0))+kv("<b>Saldo cuando firmes</b>","<b>"+(qf>0.004?eur(qf)+" por pagar":qf<-0.004?eur(-qf)+" a favor de Loto":"0 € · al día")+"</b>",qf<-0.004?"menos":"");
     else b+=kv("<b>Saldo</b>","<b>"+(q>0.004?eur(q)+" por pagar":q<-0.004?eur(-q)+" a favor de Loto":"0 € · al día")+"</b>",q<-0.004?"menos":"");
-    if(qf<-0.004)b+='<div class="m">A favor de Loto: ha cobrado más de lo que le toca este mes. Se puede descontar el mes que viene.</div>';
+    if(qf<-0.004)b+='<div class="m">A favor de Loto: ha cobrado más de lo que le toca. Pasa solo al mes siguiente y se descuenta allí.</div>';
   }
   if(nuevo&&qf<=0.004){}
   else if(nuevo&&qf>0.004)b+='<div class="acc"><button class="btn ok" data-pg="'+esc(p.id)+'"'+at+' data-si="1">OK, pagado el resto ('+eur(qf)+')</button></div>';
