@@ -9,6 +9,8 @@
 //           v6 (04/12/2026): también las observaciones de llegada y de salida (en privado, como las demás).
 //           v8 (16/12/2026, Chio, R-16.12-NOMBRE-CLIENTE-SIEMPRE-EN-ICNEA): también el NOMBRE Y APELLIDOS del cliente
 //           (columna privado.icnea_reservas.cliente; la base lo copia a la estancia para que recepción busque por nombre).
+//           v10 (29/12/2026, OK de Chio): enlace de la Guest App (columna guest_app) y reservas de la app del propietario
+//           marcadas como de propietario por su nota.
 // Qué NO hace: no escribe en ICNEA; no toca estancias, limpiezas ni tarifas; no guarda teléfonos, correos ni el
 //              número de reserva (solo una huella con sal secreta).
 // Secretos: ICNEA_USER, ICNEA_PASSWORD (ICNEA); clave del reloj en el Vault (reloj_clave).
@@ -117,6 +119,12 @@ async function rpc<T>(nombre: string, args: unknown): Promise<T> {
   return (t ? JSON.parse(t) : null) as T;
 }
 
+// v10: enlace de la Guest App, solo https://app.icnea.net/guest.html?id=…
+function guestApp(x: string): string | null {
+  const v = tag(x, "guest_app").replace(/&amp;/g, "&").trim();
+  return /^https:\/\/app\.icnea\.net\/guest\.html\?id=[A-Za-z0-9%+/=._-]{10,200}$/.test(v) ? v : null;
+}
+
 // Ficha de una reserva → fila (sin teléfonos ni correos)
 function leerFicha(x: string, clave: string) {
   const bloqueDias = seccion(x, "dates");
@@ -148,7 +156,8 @@ function leerFicha(x: string, clave: string) {
     fecha_reserva: fecha(tag(x, "booking_date")) ?? fecha(tag(x, "reservation_date")),
     hora_salida: corto(tag(x, "departure_time"), 8),
     idioma: corto(tag(x, "customer_language"), 10),
-    propietario: /propietari/i.test(nombre),
+    // v10 (Chio 29/12): también las reservas que crea la app del propietario (el cliente va con su nombre, sin «propietario»).
+    propietario: /propietari/i.test(nombre) || /App del propietario · petición n\.º/.test(tag(x, "reservation_remarks") || tag(x, "booking_remarks")),
     moneda: corto(tag(x, "currency"), 3),
     total: num(tag(x, "total_amount")),
     importe_noches: suma(preciosNoche),
@@ -171,6 +180,8 @@ function leerFicha(x: string, clave: string) {
     cliente: esKomodin ? null : nombreCliente(x),
     // v9 (Chio 16/12): teléfono del cliente (solo para Recepción y Claude; nunca en Limpieza).
     telefono: esKomodin ? null : telefonoCliente(x),
+    // v10 (Chio 29/12): enlace de la Guest App de ICNEA (pago con tarjeta, check-in). Solo lectura; solo si tiene la forma buena.
+    guest_app: esKomodin ? null : guestApp(x),
   };
 }
 
