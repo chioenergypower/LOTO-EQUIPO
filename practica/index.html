@@ -55,6 +55,8 @@ h1{font:600 25px/1.15 var(--ser);margin:0;letter-spacing:-.01em}
 #dk span{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #dkm{flex:0 0 auto;width:46px;height:46px;border:0;background:none;color:var(--mut);display:flex;align-items:center;justify-content:center;border-radius:50%;padding:0}
 #dkm svg{width:20px;height:20px}
+.rtm{text-align:center;margin:8px 0}.rtm b{display:block;font-size:56px;line-height:1.1;font-weight:700}.rtm span{color:var(--mut);font-size:14px}
+@media(max-width:380px){#nav button{font-size:10px}}
 #nav{border-top:1px solid var(--line);display:flex;justify-content:center;padding:4px max(4px,env(safe-area-inset-left)) calc(4px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-right))}
 #nav button{flex:1 1 0;min-width:0;max-width:128px;border:0;background:none;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 0 3px;font-size:11px;line-height:1.3;min-height:52px;position:relative;border-radius:14px;white-space:nowrap}
 #nav button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;padding:1px;border-radius:9px;box-sizing:content-box}
@@ -327,14 +329,15 @@ h2+.it,h2+.ci,h2+.ap,h2+.row,h2+.q,.grt+details.dc,.grt+.sa,.grt+.ap{border-top:
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="../config.js"></script>
 <script>
-var APPV="2026-12-27-sin-hora";
+var APPV="2026-12-29-retos";
 /* «Mi práctica»: una sola pantalla, sin compilar. Habla con la base por RPC (clave propia de este móvil en localStorage «pra_k»)
    y con Claude por la función «practica-claude». Nada de lo abierto, escrito o a medias se pierde al actualizarse. */
-var TABS=[["hoy","Hoy"],["cal","Calendario"],["cue","Cuentas"],["lib","Libros"],["mae","Maestro"]];
+var TABS=[["hoy","Hoy"],["cal","Calendario"],["cue","Cuentas"],["lib","Libros"],["ret","Retos"],["mae","Maestro"]];
 var ICO={hoy:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
   cal:'<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8 3v4M16 3v4"/>',
   cue:'<path d="M5 20v-8M12 20V5M19 20v-5"/>',
   lib:'<path d="M4 5.5c2.5-1 5.5-1 8 .5 2.5-1.5 5.5-1.5 8-.5v13c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5zM12 6v13"/>',
+  ret:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 12l6-6"/>',
   mae:'<path d="M12 3c3 3.4 4.6 6.3 4.6 9.2a4.6 4.6 0 0 1-9.2 0C7.4 9.3 9 6.4 12 3zM5 20.5h14"/>'};
 var DS=["dom","lun","mar","mié","jue","vie","sáb"],DL=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 var MS=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
@@ -345,7 +348,7 @@ var TIPOS=[["mantra","Mantras"],["prana","Pranas"],["kriya","Kriyas"],["asana","
 var GP="https://play.google.com/store/apps/details?id=io.heckel.ntfy",AS="https://apps.apple.com/app/ntfy/id1625396347";
 
 var K=null,MODO="carga",TAB="hoy",ANT="hoy",DIA=null,H=null,HC=false,HN=0,FALLO="",ULT=0,INT=0,RED=true;
-var MES={dat:null,pide:null,fil:"dos"},CU={dat:null,pide:null},LI={dat:null,seg:"lib"},SA={dat:null},MA={dat:null},AJ={dat:null,msg:null},AR={dat:null};
+var MES={dat:null,pide:null,fil:"dos"},CU={dat:null,pide:null},LI={dat:null,seg:"lib"},RT={dat:null},SA={dat:null},MA={dat:null},AJ={dat:null,msg:null},AR={dat:null};
 var OPEN={},DRAFT={},FORM=null,NOTA=null,C2={k:null,t:null,ts:0},SV={},NPEND=0,WSEQ=0,LT=null,ND={ocu:false,msg:"",dia:null};
 var BL={d:null,m:{}},SXI={};
 var PA={cod:null,ts:0,estado:"",t:null,err:"",red:true};
@@ -509,17 +512,19 @@ async function cargaMes(m,sil){MES.pide=m||null;var ok=await trae(MES,"pra_mes",
 async function cargaCu(a,sil){CU.pide=a||null;var ok=await trae(CU,"pra_cuentas",a?{p_anio:a}:{},sil);if(!ok&&CU.dat&&!CU.carga)CU.pide=CU.dat.anio===CU.dat.anio_actual?null:CU.dat.anio;refresca(sil,"cue")}
 async function cargaLib(sil){var p=[trae(LI,"pra_libros",{},sil)];if(LI.seg==="cua"||SA.dat)p.push(trae(SA,"pra_saber",{},sil));await Promise.all(p);
   if(TAB==="lib"&&LI.dat&&LI.seg==="lib"&&H&&H.preguntas_nuevas>0){H.preguntas_nuevas=0;pintaNav()}refresca(sil,"lib")}
+async function cargaRet(sil){await trae(RT,"pra_retos",{},sil);refresca(sil,"ret")}
 async function cargaMae(sil){await trae(MA,"pra_maestro",{},sil);refresca(sil,"mae")}
 async function cargaAj(sil){await Promise.all([trae(AJ,"pra_movil",{p_que:"ver"},sil),trae(AR,"pra_archivo",{},true)]);refresca(sil,"aj")}
-function invalida(){MES.ts=CU.ts=LI.ts=SA.ts=MA.ts=0}
+function invalida(){MES.ts=CU.ts=LI.ts=SA.ts=MA.ts=RT.ts=0}
 async function carga(sil){INT=Date.now();var p=[cargaHoy(sil)];
-  if(TAB==="cal")p.push(cargaMes(MES.pide,sil));else if(TAB==="cue")p.push(cargaCu(CU.pide,sil));else if(TAB==="lib")p.push(cargaLib(sil));else if(TAB==="mae")p.push(cargaMae(sil));else if(TAB==="aj")p.push(cargaAj(sil));
+  if(TAB==="cal")p.push(cargaMes(MES.pide,sil));else if(TAB==="cue")p.push(cargaCu(CU.pide,sil));else if(TAB==="lib")p.push(cargaLib(sil));else if(TAB==="ret")p.push(cargaRet(sil));else if(TAB==="mae")p.push(cargaMae(sil));else if(TAB==="aj")p.push(cargaAj(sil));
   await Promise.all(p)}
 function viejo(o){return !o.carga&&(!o.dat||Date.now()-(o.ts||0)>60000)}
 function ir(t){if(TAB!=="aj")ANT=TAB;if(t!==TAB)vaciar();TAB=t;if(t!=="aj")try{sessionStorage.setItem("pra_tab",t)}catch(e){}c2Fuera();
   if(t==="cal"&&viejo(MES))cargaMes(MES.pide,!!MES.dat);
   if(t==="cue"&&viejo(CU))cargaCu(CU.pide,!!CU.dat);
   if(t==="lib"&&(viejo(LI)||(LI.seg==="cua"&&viejo(SA))))cargaLib(!!LI.dat);
+  if(t==="ret"&&viejo(RT))cargaRet(!!RT.dat);
   if(t==="mae"&&viejo(MA))cargaMae(!!MA.dat);
   if(t==="aj"&&viejo(AJ))cargaAj(!!AJ.dat);
   if(t==="lib"&&LI.dat&&LI.seg==="lib"&&H&&H.preguntas_nuevas>0)H.preguntas_nuevas=0;
@@ -807,14 +812,16 @@ function vAj(){var h='<div class="dsw"><button type="button" class="chip" data-t
   h+=card("Ejercicios en el archivo",c,"","carc");
   h+=card("Este móvil",(H&&H.nombre?"<p>"+esc(H.nombre)+"</p>":"")+'<div class="acc" style="margin-top:0">'+b2("salir","Salir de este móvil","no",' id="salir"')+'</div><p class="m" id="ver">Versión '+esc(APPV)+"</p>","","cmov");
   return h}
-var VISTAS={hoy:vHoy,cal:vCal,cue:vCue,lib:vLib,mae:vMae,aj:vAj};
+var VISTAS={hoy:vHoy,cal:vCal,cue:vCue,lib:vLib,ret:vRet,mae:vMae,aj:vAj};
 
 /* ---------- formularios (uno abierto cada vez; lo escrito vive en DRAFT y aguanta cualquier repintado) ---------- */
 var MOT={ej:{bloque:"Ese bloque ya no existe.",nombre:"Escribe el nombre.",demasiados:"Hay demasiados ejercicios en este bloque. Guarda alguno en el archivo.",no_existe:"Ese ejercicio ya no existe."},
   cita:{titulo:"Escribe el título.",fecha:"Revisa las fechas.",cal:"Elige el calendario.",no_existe:"Esa cita ya no existe."},
   libro:{titulo:"Escribe el título.",no_existe:"Ese libro ya no existe."},
   ap:{texto:"Escribe el apunte.",libro:"Ese libro ya no existe.",no_existe:"Ese apunte ya no existe."},
-  sab:{nombre:"Escribe el nombre.",tipo:"Elige el tipo.",no_existe:"Eso ya no existe."}};
+  sab:{nombre:"Escribe el nombre.",tipo:"Elige el tipo.",no_existe:"Eso ya no existe."},
+  reto:{titulo:"Escribe el nombre del reto.",demasiados:"Hay demasiados retos. Borra alguno.",no_existe:"Ese reto ya no existe."},
+  rreg:{dia:"Elige el día.",no_existe:"Ese reto o apunte ya no existe."}};
 function fv(k,def){return DRAFT["f_"+k]!=null?DRAFT["f_"+k]:(def==null?"":String(def))}
 function fIn(l,k,tipo,at){return '<label class="lb"><span>'+l+'</span><input class="fi" type="'+(tipo||"text")+'" data-d="f_'+k+'" value="'+esc(fv(k,FORM.ini[k]))+'"'+(at||"")+"></label>"}
 function fTa(l,k,at){return '<label class="lb"><span>'+l+'</span><textarea class="fi" data-d="f_'+k+'"'+(at||"")+">"+esc(fv(k,FORM.ini[k]))+"</textarea></label>"}
@@ -842,9 +849,44 @@ function formEj(b,e){var el=fv("elegido",FORM.ini.elegido)!=="0";
 function formCita(){return '<div class="frm" id="frm"><div class="ft">'+(FORM.id!=null?"Cambiar cita":"Nueva cita")+"</div>"+fIn("Título","titulo","text",' maxlength="160" autocomplete="off"')+'<div class="f2">'+fIn("Día","dia","date")+fIn("Hasta","hasta","date")+"</div>"+fHo("Hora","hora")+fIn("Lugar","lugar","text",' maxlength="160"')+fTa("Detalle","detalle",' maxlength="2000"')+fIn("Enlace","enlace","url",' inputmode="url" autocomplete="off" placeholder="https://"')+fSe("Calendario","cal",[["mio","Mi calendario"],["maestro","Maestro"]])+fPie(FORM.id!=null)+"</div>"}
 function formLibro(){return '<div class="frm" id="frm"><div class="ft">'+(FORM.id!=null?"Cambiar libro":"Nuevo libro")+"</div>"+fIn("Título","titulo","text",' maxlength="200" autocomplete="off"')+fIn("Autor","autor","text",' maxlength="160"')+fSe("Estado","estado",[["leyendo","Leyendo"],["pendiente","Pendiente"],["leido","Leído"]])+fTa("Nota","nota",' maxlength="2000"')+fPie(FORM.id!=null)+"</div>"}
 function formAp(){return '<div class="frm" id="frm"><div class="ft">'+(FORM.id!=null?"Cambiar apunte":"Nuevo apunte")+"</div>"+fTa("Apunte","texto",' maxlength="4000"')+'<div class="f2">'+fIn("Página","pagina","text",' maxlength="20" inputmode="numeric" autocomplete="off"')+fSe("Plano","plano",[["","—"]].concat(PLS.map(function(k){return [k,PL[k]]})))+"</div>"+fIn("Día","dia","date")+fPie(FORM.id!=null)+"</div>"}
+/* ---------- Retos ---------- */
+var RTT={ayuno:"Ayuno",caminar:"Caminar",gimnasio:"Gimnasio",celibato:"Celibato",otro:"Otro"};
+function lunesDe(s){var d=dt(s),w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return iso(d)}
+function diasU(l){var m={};l.forEach(function(g){m[String(g.dia).slice(0,10)]=1});return Object.keys(m)}
+function retoDe(id){var r=null;((RT.dat&&RT.dat.retos)||[]).forEach(function(x){if(String(x.id)===String(id))r=x});return r}
+function regDe(id){var r=null;((RT.dat&&RT.dat.retos)||[]).forEach(function(x){(x.registros||[]).forEach(function(g){if(String(g.id)===String(id))r=[x,g]})});return r}
+function regTxt(t,g){var m=[];if(g.horas!=null)m.push(num(+g.horas)+" h");if(g.km!=null)m.push(num(+g.km)+" km");if(g.pasos!=null)m.push(num(+g.pasos)+" pasos");if(g.minutos!=null)m.push(num(+g.minutos)+" min");if(g.texto)m.push(g.texto);if(!m.length&&(t==="celibato"||t==="otro"))m.push("Hecho");return m.join(" · ")}
+function rgRow(t,g){if(FORM&&FORM.en==="rg:"+g.id)return formRreg();var tx=regTxt(t,g);
+  return '<div class="ap"><div class="apc"><div class="pre">'+esc(fdm(String(g.dia).slice(0,10),hoyS())+(tx?" · "+tx:""))+"</div>"+(g.nota?'<div class="m pre">'+esc(g.nota)+"</div>":"")+'</div><button type="button" class="ic sm" data-rge="'+esc(g.id)+'" aria-label="Cambiar apunte">✎</button></div>'}
+function vRet(){var d=RT.dat;if(!d)return centro(esc(RT.fallo)||"Cargando…");var hoy=hoyS(),lu=lunesDe(hoy),c="";
+  (d.retos||[]).forEach(function(r){var t=r.tipo,rs=r.registros||[],dias=diasU(rs),sem=diasU(rs.filter(function(g){var q=String(g.dia).slice(0,10);return q>=lu&&q<=hoy})).length,meta,b="";
+    if(t==="gimnasio")meta=sem+(r.objetivo_semana?" de "+r.objetivo_semana:"")+" esta semana";
+    else if(t==="ayuno")meta=rs.length+(rs.length===1?" ayuno":" ayunos");
+    else meta=dias.length+(dias.length===1?" día":" días");
+    if(FORM&&FORM.en==="rt:"+r.id)b=formReto();
+    else{
+      if(r.descripcion)b+='<div class="pre m">'+esc(r.descripcion)+"</div>";
+      if(t==="celibato"||t==="otro"){var hh=rs.filter(function(g){return String(g.dia).slice(0,10)===hoy})[0];
+        b+='<div class="rtm"><b>'+dias.length+"</b><span>"+(dias.length===1?"día acumulado":"días acumulados")+'</span></div><div class="acc"><button type="button" class="btn'+(hh?" s":"")+'" data-rh="'+esc(r.id)+'">'+(hh?"✓ Hecho hoy (toca para quitar)":"Marcar hoy como hecho")+"</button></div>"}
+      else if(t==="gimnasio"&&r.objetivo_semana)b+='<div class="rtm"><b>'+sem+" / "+r.objetivo_semana+"</b><span>días esta semana</span></div>";
+      if(r.notas)b+='<div class="pre m">'+esc(r.notas)+"</div>";
+      b+=(fAq("rg:"+r.id+":new")||'<button type="button" class="add" data-rgn="'+esc(r.id)+'">＋ '+(t==="celibato"||t==="otro"?"Apuntar otro día":"Apuntar")+"</button>");
+      if(rs.length)b+='<div class="grt">Historial</div>'+rs.map(function(g){return rgRow(t,g)}).join("");
+      b+='<div class="acc"><button type="button" class="btn s" data-rte="'+esc(r.id)+'">✎ Reto</button></div>'}
+    c+=det("rt"+r.id,'<span class="bn">'+esc(r.titulo)+'</span><span class="bm">'+esc(RTT[t]+" · "+meta)+"</span>",b)});
+  if(!(d.retos||[]).length)c+='<p class="m">Todavía no tienes retos.</p>';
+  c+=fAq("rt:new")||'<button type="button" class="add" data-rtn="1">＋ Nuevo reto</button>';
+  return card("Mis retos",c,"","cret")}
+function fNu(l,k,paso,ph){return '<div class="lb"><span>'+l+'</span><div class="hr"><button type="button" class="btn s" data-nu="'+k+':-'+paso+'" aria-label="Menos">−</button><input class="fi" type="text" inputmode="decimal" data-d="f_'+k+'" value="'+esc(fv(k,FORM.ini[k]))+'" autocomplete="off" placeholder="'+(ph||"")+'"><button type="button" class="btn s" data-nu="'+k+':'+paso+'" aria-label="Más">+</button></div></div>'}
+function formReto(){var n=FORM.id==null;return '<div class="frm" id="frm"><div class="ft">'+(n?"Nuevo reto":"Cambiar reto")+"</div>"+(n?fSe("Tipo","tipo",[["ayuno","Ayuno"],["caminar","Caminar"],["gimnasio","Gimnasio"],["celibato","Celibato"],["otro","Otro (cuenta días)"]]):"")+fIn("Nombre","titulo","text",' maxlength="120" autocomplete="off"')+fTa("Descripción: qué voy a hacer y cómo","descripcion",' maxlength="2000"')+(n||FORM.tp==="gimnasio"?fNu("Días por semana (solo gimnasio)","objsem",1,"3"):"")+fTa("Anotaciones","notas",' maxlength="4000"')+fPie(!n)+"</div>"}
+function formRreg(){var t=FORM.tp,h='<div class="frm" id="frm"><div class="ft">'+(FORM.id!=null?"Cambiar apunte":"Nuevo apunte")+"</div>"+fIn("Día","dia","date");
+  if(t==="ayuno")h+=fNu("Horas de ayuno","horas",1,"16");
+  if(t==="caminar")h+=fNu("Distancia (km)","km",0.5,"5")+fNu("Pasos","pasos",1000,"8000");
+  if(t==="gimnasio")h+=fNu("Tiempo (minutos)","minutos",5,"60")+fIn("Qué entrenamiento he hecho","texto","text",' maxlength="500" autocomplete="off"');
+  return h+fTa("Anotación","nota",' maxlength="2000"')+fPie(FORM.id!=null)+"</div>"}
 function formSab(){return '<div class="frm" id="frm"><div class="ft">'+(FORM.id!=null?"Cambiar":"Nuevo")+"</div>"+fSe("Tipo","tipo",TIPOS.map(function(t){return [t[0],t[1].replace(/s$/,"")]}))+fIn("Nombre","nombre","text",' maxlength="160" autocomplete="off"')+fTa("Texto","texto",' maxlength="6000"')+fPie(FORM.id!=null)+"</div>"}
-var FORMS={cita:formCita,libro:formLibro,ap:formAp,sab:formSab};
-async function trasForm(f){invalida();if(f.t==="ej"){BL.m["b"+f.b]=1;guardaBL();await cargaHoy(false)}else if(f.t==="cita")await carga(false);else await cargaLib(false)}
+var FORMS={cita:formCita,libro:formLibro,ap:formAp,sab:formSab,reto:formReto,rreg:formRreg};
+async function trasForm(f){invalida();if(f.t==="ej"){BL.m["b"+f.b]=1;guardaBL();await cargaHoy(false)}else if(f.t==="cita")await carga(false);else if(f.t==="reto"||f.t==="rreg")await cargaRet(false);else await cargaLib(false)}
 async function guardaForm(b){var f=FORM;if(!f||f.ocu)return;var x={},k,a,fn,bien="Guardado";for(k in f.ini)x[k]=String(fv(k,f.ini[k])).trim();
   if(f.t==="ej"){if(!x.nombre)return ferrPon(MOT.ej.nombre);var ob=numEs(x.objetivo);
     if(ob!==null&&isNaN(ob)){var mo=/(\d+(?:[.,]\d{1,2})?)/.exec(x.objetivo);if(!x.pauta)x.pauta=x.objetivo;ob=mo?numEs(mo[1]):null}ob=ob>0&&ob<=99999?ob:null;
@@ -863,13 +905,21 @@ async function guardaForm(b){var f=FORM;if(!f||f.ocu)return;var x={},k,a,fn,bien
   else if(f.t==="libro"){if(!x.titulo)return ferrPon(MOT.libro.titulo);a={titulo:x.titulo,autor:x.autor||null,estado:x.estado||"pendiente",nota:x.nota||null};if(f.id!=null)a.id=f.id;fn="pra_libro"}
   else if(f.t==="ap"){if(!x.texto)return ferrPon(MOT.ap.texto);a={libro:f.libro==null?null:f.libro,texto:x.texto,pagina:x.pagina||null,plano:x.plano||null,dia:x.dia||null};if(f.id!=null)a.id=f.id;fn="pra_apunte"}
   else if(f.t==="sab"){if(!x.nombre)return ferrPon(MOT.sab.nombre);a={tipo:x.tipo||"otro",nombre:x.nombre,texto:x.texto||""};if(f.id!=null)a.id=f.id;fn="pra_saber_poner"}
+  else if(f.t==="reto"){if(!x.titulo)return ferrPon(MOT.reto.titulo);var os=numEs(x.objsem);if(os!==null&&(isNaN(os)||os<1||os>7||os%1))return ferrPon("Los días por semana: un número del 1 al 7.");a={titulo:x.titulo,descripcion:x.descripcion||null,notas:x.notas||null,objetivo_semana:os};if(f.id==null)a.tipo=x.tipo||"otro";else a.id=f.id;fn="pra_reto"}
+  else if(f.t==="rreg"){if(!/^\d{4}-\d\d-\d\d$/.test(x.dia))return ferrPon(MOT.rreg.dia);var rh=numEs(x.horas),rk=numEs(x.km),rp=numEs(x.pasos),rm=numEs(x.minutos);
+    if(isNaN(rh)||isNaN(rk)||isNaN(rp)||isNaN(rm))return ferrPon("Pon solo números en horas, km, pasos y minutos.");
+    if(f.tp==="ayuno"&&!(rh>0))return ferrPon("Pon cuántas horas ha durado el ayuno.");
+    if(f.tp==="caminar"&&!(rk>0)&&!(rp>0))return ferrPon("Pon los km o los pasos (o los dos).");
+    if(f.tp==="gimnasio"&&!(rm>0))return ferrPon("Pon cuánto tiempo has estado.");
+    a={dia:x.dia,nota:x.nota||null};if(f.tp==="ayuno")a.horas=rh;if(f.tp==="caminar"){a.km=rk;a.pasos=rp===null?null:Math.round(rp)}if(f.tp==="gimnasio"){a.minutos=rm;a.texto=x.texto||null}
+    if(f.id==null)a.reto=f.reto;else a.id=f.id;fn="pra_reto_reg"}
   else return;
   ferrPon("");f.ocu=true;var r=await manda(fn,{p:a},b,MOT[f.t]);f.ocu=false;
   if(r.mal){if(FORM===f)ferrPon(r.mal);else toast(r.mal);return}
   if(f.t==="ej"&&f.swc){var id2=f.id!=null?f.id:(r.r&&r.r.id);if(id2!=null){f.ocu=true;var rq=await manda("pra_sets_objetivo",{p_id:id2,p_sets:f.sw.so||0,p_reps:f.sw.ro||0},b,MOT.ej);f.ocu=false;
     if(rq.mal){if(FORM===f)ferrPon(rq.mal);else toast(rq.mal);return}}}
   if(FORM===f){cierraForm();pinta()}toast(bien);await trasForm(f)}
-async function borraForm(b){var f=FORM;if(!f||f.id==null||f.ocu)return;var fn={cita:"pra_cita",libro:"pra_libro",ap:"pra_apunte",sab:"pra_saber_poner"}[f.t];if(!fn)return;
+async function borraForm(b){var f=FORM;if(!f||f.id==null||f.ocu)return;var fn={cita:"pra_cita",libro:"pra_libro",ap:"pra_apunte",sab:"pra_saber_poner",reto:"pra_reto",rreg:"pra_reto_reg"}[f.t];if(!fn)return;
   f.ocu=true;var r=await manda(fn,{p:{id:f.id,borrar:true}},b,MOT[f.t]);f.ocu=false;
   if(r.mal){if(FORM===f)ferrPon(r.mal);else toast(r.mal);return}
   if(FORM===f){cierraForm();pinta()}toast("Borrado");await trasForm(f)}
@@ -1018,7 +1068,7 @@ document.addEventListener("click",async function(e){
   if(MODO!=="app")return;
   if(ds.t){ir(ds.t);return}
   if(b.id==="aj"){ir(TAB==="aj"?ANT:"aj");return}
-  if(b.id==="rf"){if(b.disabled)return;b.disabled=true;b.textContent="…";await vaciar();INT=Date.now();r=await Promise.all([cargaHoy(false),TAB==="cal"?cargaMes(MES.pide,false):TAB==="cue"?cargaCu(CU.pide,false):TAB==="lib"?cargaLib(false):TAB==="mae"?cargaMae(false):TAB==="aj"?cargaAj(false):null]);
+  if(b.id==="rf"){if(b.disabled)return;b.disabled=true;b.textContent="…";await vaciar();INT=Date.now();r=await Promise.all([cargaHoy(false),TAB==="cal"?cargaMes(MES.pide,false):TAB==="cue"?cargaCu(CU.pide,false):TAB==="lib"?cargaLib(false):TAB==="ret"?cargaRet(false):TAB==="mae"?cargaMae(false):TAB==="aj"?cargaAj(false):null]);
     b.disabled=false;b.textContent="↻";toast(r[0]?"Actualizado":RED?"No se ha podido actualizar":"Sin conexión");return}
   if(ds.dd!=null){if(!H||HC)return;x=DIA||H.hoy;if(ds.dd!=="0"){x=masDias(x,+ds.dd);if(+ds.dd>0&&(DIA||H.hoy)>=H.hoy)return}else{HC=true;pinta();cargaHoy(false);return}irDia(x);return}
   if(ds.hoy){irDia(null);return}
@@ -1051,6 +1101,12 @@ document.addEventListener("click",async function(e){
   if(ds.le!=null){x=libroDe(ds.le);if(x)abreForm({t:"libro",en:"libro:"+x.id,id:x.id,ini:{titulo:x.titulo||"",autor:x.autor||"",estado:x.estado||"pendiente",nota:x.nota||""}});return}
   if(ds.pn!=null){x=ds.pn==="0"?null:libroDe(ds.pn);abreForm({t:"ap",en:"ap:"+(x?x.id:0)+":new",id:null,libro:x?x.id:null,ini:{texto:"",pagina:"",plano:"",dia:hoyS()}},true);return}
   if(ds.pe!=null){x=((LI.dat&&LI.dat.apuntes)||[]).filter(function(a){return String(a.id)===ds.pe})[0];if(x)abreForm({t:"ap",en:"ap:"+x.id,id:x.id,libro:x.libro==null?null:x.libro,ini:{texto:x.texto||"",pagina:x.pagina==null?"":String(x.pagina),plano:PL[x.plano]?x.plano:"",dia:x.dia?String(x.dia).slice(0,10):""}});return}
+  if(ds.rtn){abreForm({t:"reto",en:"rt:new",id:null,tp:null,ini:{tipo:"ayuno",titulo:"",descripcion:"",objsem:"",notas:""}},true);return}
+  if(ds.rte!=null){x=retoDe(ds.rte);if(x)abreForm({t:"reto",en:"rt:"+x.id,id:x.id,tp:x.tipo,ini:{titulo:x.titulo||"",descripcion:x.descripcion||"",objsem:x.objetivo_semana==null?"":String(x.objetivo_semana),notas:x.notas||""}});return}
+  if(ds.rgn!=null){x=retoDe(ds.rgn);if(x)abreForm({t:"rreg",en:"rg:"+x.id+":new",id:null,reto:x.id,tp:x.tipo,ini:{dia:hoyS(),horas:"",km:"",pasos:"",minutos:"",texto:"",nota:""}},true);return}
+  if(ds.rge!=null){x=regDe(ds.rge);if(x)abreForm({t:"rreg",en:"rg:"+x[1].id,id:x[1].id,reto:x[0].id,tp:x[0].tipo,ini:{dia:String(x[1].dia).slice(0,10),horas:x[1].horas==null?"":cantTxt(x[1].horas),km:x[1].km==null?"":cantTxt(x[1].km),pasos:x[1].pasos==null?"":String(x[1].pasos),minutos:x[1].minutos==null?"":cantTxt(x[1].minutos),texto:x[1].texto||"",nota:x[1].nota||""}});return}
+  if(ds.nu){var pq=ds.nu.split(":"),k0=pq[0],dl=parseFloat(pq[1]);if(!FORM||isNaN(dl))return;var cu=numEs(fv(k0,FORM.ini[k0]));cu=cu===null||isNaN(cu)?0:cu;var sv2=cantTxt(Math.max(0,r2(cu+dl)));DRAFT["f_"+k0]=sv2;[].forEach.call(document.querySelectorAll("[data-d]"),function(q){if(q.dataset.d==="f_"+k0)q.value=sv2});return}
+  if(ds.rh!=null){x=retoDe(ds.rh);if(!x)return;var hy=(x.registros||[]).filter(function(g){return String(g.dia).slice(0,10)===hoyS()})[0];r=hy?await manda("pra_reto_reg",{p:{id:hy.id,borrar:true}},b,MOT.rreg):await manda("pra_reto_reg",{p:{reto:x.id,dia:hoyS()}},b,MOT.rreg);if(r.mal){toast(r.mal);return}toast(hy?"Quitado":"Hecho hoy ✓");await cargaRet(false);return}
   if(ds.sn){abreForm({t:"sab",en:"sab:new",id:null,ini:{tipo:"mantra",nombre:"",texto:""}},true);return}
   if(ds.se!=null){x=(SA.dat||[]).filter(function(a){return String(a.id)===ds.se})[0];if(x)abreForm({t:"sab",en:"sab:"+x.id,id:x.id,ini:{tipo:TIPOS.some(function(z){return z[0]===x.tipo})?x.tipo:"otro",nombre:x.nombre||"",texto:x.texto||""}});return}
   if(ds.vac){DRAFT[ds.vac]="";[].forEach.call(document.querySelectorAll("[data-d]"),function(k){if(k.dataset.d===ds.vac)k.value=""});return}
