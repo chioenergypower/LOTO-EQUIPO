@@ -249,7 +249,7 @@ h1,h2,h3,.sec2>summary,.mday,.cant b{font-variant-numeric:lining-nums tabular-nu
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-26-lavadoras";
+var APPV="2026-12-30-orden";
 var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null,ULT=0,VNUEVA="",ULT_TOQUE=0,LSEQ=0,AGT=0,T0=Date.now(),REFR=false;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra'],'revisar':['🔍 Solo revisar (no se limpia)','Revisar']};
@@ -680,11 +680,19 @@ function ordenar(T){if(D&&D.puesto_camas)return ordenCamas(T);var R={'activar':-
   /* R-20.12-ORDEN-SIEMPRE-POR-HORA-LLEGADA (182): primero los libres (salida-entrada antes), luego los que ENTRAN hoy por hora de llegada
      (sin hora = 17:00) y al final los que se APAGAN (solo salida) por hora de salida. */
   function g(t){var l=libre(t);if(t.tipo==='salida-entrada')return l?0:2;if(t.tipo==='salida')return l?1:3;return t.tipo==='apagar'?5:4}
-  return natAtlas(T.slice().sort(function(a,b){var xa=cambiosDe(a.apartamento).length&&!hecho(a)?0:1,xb=cambiosDe(b.apartamento).length&&!hecho(b)?0:1;if(xa!==xb)return xa-xb;if(a.tipo==='activar'&&b.tipo==='activar'){var ka=(a.edificio||'')+'|'+String(a.planta||'').padStart(3,'0')+'|'+(a.puerta||''),kb=(b.edificio||'')+'|'+String(b.planta||'').padStart(3,'0')+'|'+(b.puerta||'');return ka<kb?-1:ka>kb?1:0}if(a.tipo==='activar'||b.tipo==='activar')return R[a.tipo]-R[b.tipo];
+  return conOrden(natAtlas(T.slice().sort(function(a,b){var xa=cambiosDe(a.apartamento).length&&!hecho(a)?0:1,xb=cambiosDe(b.apartamento).length&&!hecho(b)?0:1;if(xa!==xb)return xa-xb;if(a.tipo==='activar'&&b.tipo==='activar'){var ka=(a.edificio||'')+'|'+String(a.planta||'').padStart(3,'0')+'|'+(a.puerta||''),kb=(b.edificio||'')+'|'+String(b.planta||'').padStart(3,'0')+'|'+(b.puerta||'');return ka<kb?-1:ka>kb?1:0}if(a.tipo==='activar'||b.tipo==='activar')return R[a.tipo]-R[b.tipo];
     var ga=g(a),gb=g(b);if(ga!==gb)return ga-gb;
     var qa=PRIO.indexOf(a.apartamento)<0?1:0,qb=PRIO.indexOf(b.apartamento)<0?1:0;if(qa!==qb)return qa-qb;
     if(a.tipo==='salida-entrada'){var ea=a.hora_entrada||'17:00',eb=b.hora_entrada||'17:00';if(ea!==eb)return ea<eb?-1:1}
-    var da=a.hora_salida||'11:00',db=b.hora_salida||'11:00';if(da!==db)return da<db?-1:1;return a.apartamento<b.apartamento?-1:a.apartamento>b.apartamento?1:0}))}
+    var da=a.hora_salida||'11:00',db=b.hora_salida||'11:00';if(da!==db)return da<db?-1:1;return a.apartamento<b.apartamento?-1:a.apartamento>b.apartamento?1:0})))}
+/* Orden manual (Chio 30/12, sql/242): si Recepción fija el orden (tareas_limpieza.orden), manda ese orden.
+   Delante, los ya hechos sin orden; luego los de orden 1, 2, 3…; detrás, los pendientes sin orden con el orden de siempre. */
+function conOrden(O){if(!O.some(function(t){return t.orden!=null}))return O;
+  var hz=O.filter(function(t){return t.orden==null&&hecho(t)}),od=O.filter(function(t){return t.orden!=null}).sort(function(a,b){return a.orden-b.orden}),rs=O.filter(function(t){return t.orden==null&&!hecho(t)});
+  return hz.concat(od,rs)}
+/* Tareas «revisar» que se cronometran como un piso (Empiezo / Terminado) para que cuenten las horas: no son de alquiler. */
+var CON_TIEMPO=['Casa de Chío'];
+function revSin(t){return t.tipo==='revisar'&&CON_TIEMPO.indexOf(t.apartamento)<0}
 /* Orden de Chio 22/12 (R-22.12-ORDEN-LIMPIEZA): salida-entrada › empresa, Edén y Blossom › propietarios › al final Aire, Estrella, Queen, Nature y Atlas (los que más se complican). */
 var PRIO=['Edén','Blossom','Suite Avalanch','Cielo','Nieve','Sunset','Montaña','Nirvana','Sol','Luna','Loto','Lakhasmi','Luz','Valle','Silencio','Hamsa','Shiva','Atardecer'];
 var ULTIMOS=['Aire','Estrella','Queen','Nature','Atlas'];
@@ -703,7 +711,7 @@ function card(t,bloq){
   if(t.tipo==='salida-entrada')h+='<div class="pwr" style="background:#a23a22">🔴 HOY ENTRA OTRO CLIENTE<br><span style="font-size:14px">Tiene que estar listo antes de las '+esc(t.hora_entrada||'17:00')+'</span></div>';
   var rtr=ROUTERS[t.apartamento];
   if(t.tipo==='apagar')h+='<div class="pwr off">🔴 No limpiar — solo apagar '+(rtr?'luces y calefacción (NO bajar el cuadro)':'(bajar el cuadro de luz)')+'</div>';
-  else if(t.tipo==='revisar')h+='<div class="pwr router">🔍 NO limpiar — solo revisar que el piso está bien</div>';
+  else if(revSin(t))h+='<div class="pwr router">🔍 NO limpiar — solo revisar que el piso está bien</div>';
   else if(t.energia==='off')h+='<div class="pwr off">🔴 Apagado — '+(rtr?'luces y calefacción (NO bajar el cuadro)':'bajar el cuadro de luz')+'</div>';
   if(rtr)h+='<div class="pwr router">📶 Router encendido y cuadro de luz conectado<br><span style="font-size:14px">Da WiFi a: '+rtr+'</span></div>';
   if(t.energia==='on')h+='<div class="pwr on">🟢 Dejar encendido</div>';
@@ -721,7 +729,7 @@ function card(t,bloq){
   var dd=desde(t),ya=!dd||t.tipo==='activar'||dd<=new Date(now()).toTimeString().slice(0,5);
   if(bloq)h+='<p class="espera">'+(PA()?'Has terminado la jornada. Pulsa «▶ Volver a trabajar» arriba para seguir.':'Ya has terminado la jornada de hoy.')+'</p>';
   else if(t.tipo==='apagar')h+=done?'<span class="tdisp">✅ Apagado a las '+hm(t.fin)+'</span>':'<button class="big bstop" data-act="apagado" data-id="'+t.id+'">🔴 Ya está apagado</button>';
-  else if(t.tipo==='revisar')h+=done?'<span class="tdisp">✅ Revisado a las '+hm(t.fin)+'</span>':'<button class="big bstart" data-act="apagado" data-id="'+t.id+'">🔍 Ya está revisado</button>';
+  else if(revSin(t))h+=done?'<span class="tdisp">✅ Revisado a las '+hm(t.fin)+'</span>':'<button class="big bstart" data-act="apagado" data-id="'+t.id+'">🔍 Ya está revisado</button>';
   else if(t.solo_camas)h+=t.camas_hechas?'<span class="tdisp">✅ Camas hechas'+(t.camas_fin?' a las '+hm(t.camas_fin):'')+(t.llave_cajetin?' · 🔑 llave en el cajetín':'')+'</span>':t.camas_inicio?(t.llave_cajetin?'<div class="pwr on">🔑 Llave del cliente en el cajetín ✅</div>':'<button class="big" style="background:#8a5a00" data-act="llavecaj" data-id="'+t.id+'">🔑 Llave del cliente en el cajetín</button>')+'<div class="tdisp" style="text-align:center;font-size:18px">🛏️ Haciendo camas desde las '+hm(t.camas_inicio)+'</div><button class="big bstop" style="background:#2f6b3d" data-act="camas" data-id="'+t.id+'">🛏️ Camas hechas</button>':'<div class="pwr" style="background:#8a5a00">🔑 Lo primero: llave del cliente al cajetín</div><button class="big bstart" data-act="camasini" data-id="'+t.id+'">▶ Empiezo camas</button>';
   else if(done)h+='<div class="tr"><span class="tdisp">✅ '+fm(mins(t.inicio,t.fin))+'</span><button class="btn bgrey" data-act="reset" data-id="'+t.id+'" style="flex:0 0 auto">↩️ Reabrir</button></div>';
   else if(t.inicio)h+='<div class="tdisp" style="text-align:center;font-size:18px" data-tick="'+t.id+'">⏱ '+fm(mins(t.inicio))+'</div><button class="big bstop" style="background:#2f6b3d" data-act="stop" data-id="'+t.id+'">✅ Terminado</button>';
@@ -924,7 +932,7 @@ function endShiftFlow(){
   D.tareas.forEach(function(t){
     if(t.solo_camas)return;
     var rtr=ROUTERS[t.apartamento];if(rtr)items.push('📶 ¿'+t.apartamento+': router encendido y cuadro de luz conectado? (da WiFi a '+rtr+')');
-    if(t.tipo==='revisar'){if(!t.fin)items.push('🔍 ¿'+t.apartamento+' revisado? (hoy no se limpia)');return}
+    if(revSin(t)){if(!t.fin)items.push('🔍 ¿'+t.apartamento+' revisado? (hoy no se limpia)');return}
     if(t.tipo==='apagar'){items.push('🔴 ¿'+t.apartamento+(rtr?': luces y calefacción apagadas?':' ha quedado APAGADO?')+' (hoy no se limpia)');return}
     if(!t.fin)items.push('⏱ ¿'+t.apartamento+' está terminado? (sigue abierto)');
     if(t.energia==='off')items.push('🔴 ¿'+t.apartamento+(rtr?': luces y calefacción apagadas?':' ha quedado APAGADO?'));
