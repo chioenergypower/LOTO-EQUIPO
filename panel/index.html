@@ -194,7 +194,7 @@ a{color:var(--lav)}
 <script src="../api.js"></script>
 <script src="../ice.js?v=2026-12-31"></script>
 <script>
-var APPV="2026-12-31-icnea-mes";
+var APPV="2026-12-31-sistema";
 /* Todo lo que Chio tenga que pagar, siempre en «Pagos», aunque llegue como correo (Chio 15/12). Lo domiciliado se cobra solo: no. */
 /* Domiciliado (se cobra solo): Prolabor, luz, Digi, teléfono, internet, agua, gas… (Chio 15/12) */
 var DOMIC=/domiciliad|se (la |lo )?cobra sol|\bluz\b|electricidad|endesa|iberdrola|naturgy|repsol|\bdigi\b|movistar|vodafone|orange|yoigo|tel[eé]fono|internet|fibra|\bagua\b|\bgas\b|prolabor · factura/i;
@@ -754,7 +754,17 @@ function vCl(){
       var yo=x.de==="chio",p=x.pend,bt="";
       if(p&&p.abierto&&p.tipo!=="decision")bt='<div class="acc"><button class="btn ok" data-pe="'+p.id+'" data-ac="visto">Visto</button></div>';
       return '<div class="bub'+(yo?" yo":"")+(x.nuevo?" nv":"")+'" data-m="'+x.id+'">'+(x.urgente&&!yo?"🔴 ":"")+esc(x.texto)+bt+'<span class="m">'+(yo?"Tú":"Claude")+" · "+fts(x.ts)+(yo&&x.visto!=null?(x.visto?" · visto":" · esperando"):"")+(p&&p.abierto&&p.tipo==="decision"?" · contesta arriba, en Decisiones":"")+"</span></div>"}).join("")||vac("Hoy todavía no habéis hablado."))+
-    '<div class="m" style="padding:0 4px">Lo último, arriba. Cada día empieza limpia: solo sale lo de hoy y lo que sigue sin resolver. Claude contesta cuando pasa por sus tareas. Solo te suena lo muy importante, aquí y en el móvil.</div>'}
+    '<div class="m" style="padding:0 4px">Lo último, arriba. Cada día empieza limpia: solo sale lo de hoy y lo que sigue sin resolver. Claude contesta cuando pasa por sus tareas. Solo te suena lo muy importante, aquí y en el móvil.</div>'+vSis()}
+/* 31/12: agentes de la nube y conexiones (sql/271). Solo informa. */
+var SI={dat:null,ts:0,carga:false,fallo:0};
+async function cargaSi(){if(SI.carga)return;SI.carga=true;try{SI.dat=await rpc("chio_sistema",{});SI.ts=Date.now();SI.fallo=0}catch(e){SI.fallo=Date.now()}SI.carga=false;if(TAB==="cl"&&!escribiendo())pinta()}
+function vSis(){if(!SI.dat){if(puede(SI))cargaSi();return card("Sistema",vac(SI.fallo?"No se ha podido cargar. Toca ↻.":"Cargando…"))}
+  if(Date.now()-SI.ts>300000&&puede(SI))cargaSi();
+  var a=SI.dat.agentes||[],c=SI.dat.conexiones||[],mal=a.filter(function(x){return x.ultima&&!x.bien}).length+c.filter(function(x){return x.estado==="mal"}).length;
+  var ic={ok:"🟢",mal:"🔴",a_mano:"✋",sin_mirar:"⚪"};
+  return card("Sistema",'<div class="b" style="padding-bottom:6px">'+(mal?"🔴 "+pl(mal,"cosa parada","cosas paradas")+". Se avisa solo a Code.":"🟢 Todo funciona")+"</div>"+
+    det("sisa","Agentes en la nube <span class='m'>"+a.length+"</span>",a.map(function(x){return kv((!x.ultima?"⚪ ":x.bien?"🟢 ":"🔴 ")+esc(x.nombre),'<span class="m">'+(x.ultima?fts(x.ultima):"aún sin empezar")+"</span>")}).join(""))+
+    det("sisc","Conexiones <span class='m'>"+c.length+"</span>",c.map(function(x){return '<div style="padding:7px 0;border-top:1px solid var(--line)">'+(ic[x.estado]||"⚪")+" "+esc(x.app)+" · "+esc(x.que)+'<div class="m">'+esc(x.detalle||"")+"</div></div>"}).join("")))}
 
 /* Gastos: lo que suman las facturas guardadas, por mes, empresa, categoría y proveedor. No se listan una a una. */
 function nfa(n){return pl(+n||0,"factura","facturas")}
