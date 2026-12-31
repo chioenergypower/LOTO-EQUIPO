@@ -192,9 +192,9 @@ a{color:var(--lav)}
 <div id="toast"></div>
 <script src="../config.js"></script>
 <script src="../api.js"></script>
-<script src="../ice.js?v=2026-12-21"></script>
+<script src="../ice.js?v=2026-12-31"></script>
 <script>
-var APPV="2026-12-30-tablero";
+var APPV="2026-12-31-icnea-mes";
 /* Todo lo que Chio tenga que pagar, siempre en «Pagos», aunque llegue como correo (Chio 15/12). Lo domiciliado se cobra solo: no. */
 /* Domiciliado (se cobra solo): Prolabor, luz, Digi, teléfono, internet, agua, gas… (Chio 15/12) */
 var DOMIC=/domiciliad|se (la |lo )?cobra sol|\bluz\b|electricidad|endesa|iberdrola|naturgy|repsol|\bdigi\b|movistar|vodafone|orange|yoigo|tel[eé]fono|internet|fibra|\bagua\b|\bgas\b|prolabor · factura/i;
@@ -402,7 +402,7 @@ function vHoyEquipo(){
 /* Días (Chio 30/12): tablero de colores por grupo; mover un piso a otro grupo, cambiar el orden, añadir; hoja para guardar en PDF */
 var TIPOS_T=[["salida","🧹 Limpieza (sale cliente)"],["salida-entrada","🔄 Sale y entra el mismo día"],["activar","🛎️ Activar (encender)"],["apagar","🌙 Apagar"],["obra","🔧 Otra tarea"]];
 var AREAS=[["limpieza","🧹 Limpieza"],["mantenimiento","🔧 Mantenimiento"],["recepcion","🛎️ Recepción"]];
-async function cargaEd(){ED.carga=true;try{ED.dat=await rpc("chio_equipo_dias",{p_desde:null,p_dias:21});ED.ts=Date.now();ED.fallo=0}catch(e){ED.fallo=Date.now()}ED.carga=false;if((TAB==="dias"||TAB==="hoy")&&!escribiendo())pinta()}
+async function cargaEd(){ED.carga=true;try{ED.dat=await rpc("chio_equipo_dias",{p_desde:null,p_dias:32});ED.ts=Date.now();ED.fallo=0}catch(e){ED.fallo=Date.now()}ED.carga=false;if((TAB==="dias"||TAB==="hoy")&&!escribiendo())pinta()}
 function edCuenta(P){
   var C=[["salida","🧹 Salen","#ffe3ef","#c2255c"],["salida-entrada","🔄 Salen y entran","#efdcff","#7b3fb0"],["activar","🛎️ Activar","#fff1b8","#8a6400"],["otras","🔧 Otras","#ffe3cc","#a04a14"]];
   return '<div class="ctiles">'+C.map(function(c){var L=P.filter(function(p){return c[0]==="otras"?["salida","salida-entrada","activar"].indexOf(p.tipo)<0:p.tipo===c[0]});if(!L.length)return "";
@@ -426,6 +426,20 @@ function edTablero(E,d){
     return '<div class="gb" style="background:'+g.col[0]+'"><div class="gbh" style="color:'+g.col[1]+'"><span>'+(g.act?"🛎️ ":"👥 ")+"<b>"+esc(g.nombres)+'</b></span><span class="nw">'+g.hechos+"/"+tot+"</span></div>"+
       '<div class="bar mini'+(g.hechos===tot?" fin":"")+'"><span style="width:'+(tot?Math.round(100*g.hechos/tot):0)+'%"></span></div>'+
       g.tareas.map(function(t,i){return edPiso(t,g,gs,d,i,pend)}).join("")+"</div>"}).join("")}
+/* El mes entero de limpieza por pareja y día (Chio 31/12) */
+function edMes(E){
+  var cols=[],tot={},filas=(E.dias||[]).map(function(d){
+    var m={};edGrupos(E,d).forEach(function(g){if(g.act||!g.ids.length)return;var L=g.tareas.filter(function(t){return t.tipo==="salida"||t.tipo==="salida-entrada"||t.tipo==="obra"});if(!L.length)return;
+      if(!cols.some(function(c){return c.n===g.nombres}))cols.push({n:g.nombres,col:g.col});m[g.nombres]=L;tot[g.nombres]=(tot[g.nombres]||0)+L.length});
+    var sin=(d.pisos||[]).filter(function(t){return (t.tipo==="salida"||t.tipo==="salida-entrada")&&!(t.personas||[]).length});return {d:d,m:m,sin:sin}});
+  cols.sort(function(a,b){return tot[b.n]-tot[a.n]||(a.n<b.n?-1:1)});
+  if(!cols.length)return "";
+  var t='<div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;font-size:12px;line-height:1.35"><tr><th></th>'+cols.map(function(c){return '<th style="text-align:left;padding:5px 6px;background:'+c.col[0]+";color:"+c.col[1]+'">'+esc(c.n)+"<br><b>"+pl(tot[c.n],"piso","pisos")+"</b></th>"}).join("")+"</tr>"+
+    filas.map(function(f){var x=dt(f.d.fecha),n=0;cols.forEach(function(c){n+=(f.m[c.n]||[]).length});
+      return '<tr style="border-top:1px solid rgba(128,128,128,.25);vertical-align:top'+(f.d.fecha===D.fecha?";font-weight:600":"")+'"><td class="nw" style="padding:5px 6px 5px 0">'+DS[x.getDay()]+" <b>"+x.getDate()+'</b><br><span class="m">'+(n||"—")+"</span></td>"+
+        cols.map(function(c){return '<td style="padding:5px 6px">'+(f.m[c.n]||[]).map(function(p){return (p.estado==="hecho"?"✓ ":"")+esc(p.piso)+(p.tipo==="salida-entrada"?" 🔄":"")}).join("<br>")+"</td>"}).join("")+"</tr>"+
+        (f.sin.length?'<tr><td></td><td colspan="'+cols.length+'" class="tag mal">Sin pareja: '+f.sin.map(function(p){return esc(p.piso)}).join(", ")+"</td></tr>":"")}).join("")+"</table></div>";
+  return card("🗓️ El mes por parejas",det("edmes","<b>"+cols.map(function(c){return esc(c.n)+" "+tot[c.n]}).join(" · ")+"</b>",t+'<div class="m" style="margin-top:6px">🔄 = sale y entra el mismo día. En el orden de la ruta.</div>'))}
 function vEquipoDias(){
   var E=ED.dat;if(!E){if(puede(ED))cargaEd();return card("📅 Quién trabaja",vac(ED.fallo?"No se ha podido cargar. Toca ↻.":"Cargando…"))}
   if(Date.now()-ED.ts>20000&&puede(ED))cargaEd();
@@ -433,7 +447,7 @@ function vEquipoDias(){
   var ps=E.personas||[],pisos=E.pisos||[];
   function lista(a){return a&&a.length?esc(a.join(", ")):'<span class="m">nadie</span>'}
   function opP(k,suf,vacio){return '<option value="">'+vacio+'</option>'+ps.map(function(p){return '<option value="'+esc(p.id)+'"'+(dv(k+suf)===p.id?" selected":"")+">"+esc(p.nombre)+"</option>"}).join("")}
-  return card("📅 Quién trabaja · 3 semanas",(E.dias||[]).map(function(d){
+  return edMes(E)+card("📅 Quién trabaja · un mes",(E.dias||[]).map(function(d){
     var x=dt(d.fecha),k="ed"+d.fecha,P=d.pisos||[],gs=edGrupos(E,d),gl=gs.filter(function(g){return !g.act&&g.ids.length});
     var hz=P.filter(function(p){return p.estado==="hecho"}).length;
     var s='<div class="dia'+(d.fecha===D.fecha?" hoyd":"")+'"><div class="dd"><span>'+DS[x.getDay()]+"</span><b>"+x.getDate()+'</b></div><div style="min-width:0;flex:1">'+

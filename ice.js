@@ -103,3 +103,93 @@
     await iceVer(); ICE.msg = txt; ICE.cls = "ok"; pinta();
   };
 })();
+
+/* 31/12/2026 · Permiso de Chio: gestionar reservas por la API cuando la web de ICNEA se cae (public.rec_icnea_mas, sql/265).
+   Buscar por nombre, calendario en directo de un piso, cerrar/abrir noches y (en el panel) crear una reserva. */
+(function () {
+  var M = window.ICM = { ver: "", est: null, estT: 0, txt: "", res: null, piso: "", desde: "", cal: null, d1: "", d2: "", plan: null, n: {}, msg: "", cls: "", carga: false };
+  var PANEL = /\/panel(-prueba)?\//.test(location.pathname), viejaZona = window.iceZona;
+  function e(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function f(d) { var p = String(d || "").slice(0, 10).split("-"); return p.length < 3 ? "—" : p[2] + "/" + p[1]; }
+  function eur(n) { return n == null || n === "" ? "—" : (Math.round(+n * 100) / 100).toLocaleString("es-ES") + " €"; }
+  function mas(d, n) { var x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2) + "-" + ("0" + x.getDate()).slice(-2); }
+  function hoy() { var x = new Date(); return x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2) + "-" + ("0" + x.getDate()).slice(-2); }
+  function pinta() { var z = document.getElementById("icez"); if (z) z.innerHTML = window.iceZona(); }
+  function dis() { return M.carga ? " disabled" : ""; }
+  function pisos(sel, k) { return '<select onchange="icmIn(\'' + k + '\',this.value)"><option value="">Elige el piso…</option>' + ((M.est && M.est.pisos) || []).map(function (p) { return '<option' + (sel === p ? " selected" : "") + '>' + e(p) + '</option>'; }).join("") + '</select>'; }
+  function cam(k, lab, ex) { return '<div><span class="il">' + lab + '</span><input value="' + e(M.n[k] == null ? "" : M.n[k]) + '"' + (ex || "") + ' oninput="icmN(\'' + k + '\',this.value)"></div>'; }
+  async function llama(acc, p) { return await rpc("rec_icnea_mas", { p_accion: acc, p: p || {} }); }
+  function fallo(x) { M.msg = x && x.codigo === "sin_conexion" ? "Sin conexión." : "ICNEA no contesta ahora. Prueba en un minuto."; M.cls = "mal"; }
+  async function estado() { if (M.estC || Date.now() - M.estT < 300000 || !window.rpc) return; M.estC = true; M.estT = Date.now(); try { M.est = await llama("estado"); } catch (x) { } M.estC = false; var a = document.activeElement; if (!(a && a.closest && a.closest("#icez"))) pinta(); }
+  // Un cambio escrito a mano quita el «Hacerlo» ya comprobado, sin repintar (no se pierde el cursor)
+  function quitaPlan() { if (!M.plan) return; M.plan = null; M.msg = ""; ["icmgo", "icmm"].forEach(function (i) { var b = document.getElementById(i); if (b) b.remove(); }); }
+  window.icmIn = function (k, v) { M[k] = v; if (k === "piso") { M.cal = null; M.d1 = M.d2 = ""; } quitaPlan(); if (k === "piso") pinta(); };
+  window.icmN = function (k, v) { M.n[k] = v; quitaPlan(); };
+  window.icmTab = function (t) { M.ver = M.ver === t ? "" : t; M.msg = ""; M.plan = null; pinta(); };
+  window.icmBuscar = async function () {
+    if (M.carga) return; if (String(M.txt).trim().length < 3) { M.msg = "Escribe al menos 3 letras."; M.cls = "mal"; pinta(); return; }
+    M.carga = true; M.res = null; M.msg = "Buscando en ICNEA… puede tardar un poco."; M.cls = ""; pinta();
+    try { var r = await llama("buscar", { texto: M.txt, desde: mas(hoy(), -7), hasta: mas(hoy(), 110) }); if (r && r.ok) { M.res = r.encontradas || []; M.msg = M.res.length ? "" : "No encuentro a nadie con ese nombre en los próximos meses."; } else { M.msg = (r && (r.motivo || r.error)) || "No se ha podido buscar."; M.cls = "mal"; } } catch (x) { fallo(x); }
+    M.carga = false; pinta();
+  };
+  window.icmCal = async function (salto) {
+    if (M.carga) return; if (!M.piso) { M.msg = "Elige el piso."; M.cls = "mal"; pinta(); return; }
+    var d = salto ? mas(M.desde || hoy(), salto) : (M.desde || hoy()); if (d < hoy()) d = hoy(); M.desde = d;
+    M.carga = true; M.plan = null; M.msg = "Leyendo ICNEA…"; M.cls = ""; pinta();
+    try { var r = await llama("calendario", { apartamento: M.piso, desde: d, hasta: mas(d, 31) }); if (r && r.ok) { M.cal = r; M.msg = ""; } else { M.msg = (r && (r.motivo || r.error)) || "No se ha podido leer."; M.cls = "mal"; } } catch (x) { fallo(x); }
+    M.carga = false; pinta();
+  };
+  window.icmDia = function (d) { M.plan = null; M.msg = ""; if (!M.d1 || M.d2 !== M.d1 || d < M.d1) { M.d1 = M.d2 = d; } else M.d2 = d; pinta(); };
+  window.icmNoches = async function (abrir, ensayo) {
+    if (M.carga || !M.d1) return; M.carga = true; M.msg = ensayo ? "Comprobando… (no se cambia nada)" : "Cambiando en ICNEA…"; M.cls = ""; pinta();
+    var r = null; try { r = await llama(abrir ? "abrir_noches" : "cerrar_noches", { apartamento: M.piso, desde: M.d1, hasta: M.d2 || M.d1, ensayo: !!ensayo }); } catch (x) { fallo(x); }
+    M.carga = false; M.plan = null;
+    if (r && !r.ok) { M.msg = r.motivo || r.error || "No se ha podido."; M.cls = "mal"; }
+    else if (r && ensayo) { M.plan = { abrir: abrir }; M.msg = "Se puede " + (abrir ? "ABRIR" : "CERRAR") + " " + M.piso + " del " + f(M.d1) + " al " + f(M.d2) + " (noches, las dos incluidas)."; M.cls = "ok"; }
+    else if (r) { M.d1 = M.d2 = ""; await window.icmCal(0); M.msg = "✔ Hecho en ICNEA."; M.cls = "ok"; }
+    pinta();
+  };
+  window.icmCrear = async function (ensayo) {
+    if (M.carga) return; var n = M.n, t = String(n.precio_total || "").replace(/[\s€]/g, ""); if (t.indexOf(",") >= 0) t = t.replace(/\./g, "").replace(",", ".");
+    if (!n.llegada || !n.salida || !(+t > 0)) { M.msg = "Faltan las fechas o el precio total."; M.cls = "mal"; pinta(); return; }
+    var p = Object.assign({}, n, { apartamento: M.piso, precio_total: +t, adultos: parseInt(n.adultos, 10) || 1, ninos: parseInt(n.ninos, 10) || 0, canal: "Teléfono", ensayo: !!ensayo });
+    M.carga = true; M.msg = ensayo ? "Comprobando… (no se crea nada)" : "Creando la reserva…"; M.cls = ""; pinta();
+    var r = null; try { r = await llama("crear", p); } catch (x) { fallo(x); if (!ensayo) M.msg += " Mira el calendario antes de repetir."; }
+    M.carga = false; M.plan = null;
+    if (r && !r.ok) { M.msg = r.motivo || r.error || "No se puede crear."; M.cls = "mal"; }
+    else if (r && ensayo) { M.plan = { crear: true }; M.msg = "Se puede crear: " + M.piso + " · " + f(n.llegada) + " → " + f(n.salida) + " · " + eur(t) + "."; M.cls = "ok"; }
+    else if (r) { M.n = {}; M.msg = "✔ Reserva #" + r.id + " creada. En 1 o 2 minutos aparece en ICNEA."; M.cls = "ok"; }
+    pinta();
+  };
+  function zonaBuscar() {
+    return '<div class="row1" style="margin-top:8px"><input placeholder="Nombre del cliente" value="' + e(M.txt) + '" oninput="ICM.txt=this.value"><button type="button" class="ib" style="margin:0;white-space:nowrap" onclick="icmBuscar()"' + dis() + '>🔎 Buscar</button></div>' +
+      (M.res || []).map(function (r) { var c = r.cliente && r.cliente.nombre || r.cliente || ""; return '<button type="button" class="ib" style="display:block;width:100%;text-align:left;margin-right:0" onclick="icmTab(\'buscar\');iceDesde(\'' + e(String(r.numero).replace(/\D/g, "")) + '\')"><b>' + e(r.apartamento) + '</b> · ' + f(r.entrada) + ' → ' + f(r.salida) + '<br>' + e(typeof c === "string" ? c : "") + ' · nº ' + e(r.numero) + '</button>'; }).join("");
+  }
+  function zonaCal() {
+    var h = '<div style="margin-top:8px"><span class="il">Piso</span>' + pisos(M.piso, "piso") + '</div><div><button type="button" class="ib" onclick="icmCal(0)"' + dis() + '>📅 Ver</button>' +
+      (M.cal ? '<button type="button" class="ib" onclick="icmCal(-31)"' + dis() + '>◀ Antes</button><button type="button" class="ib" onclick="icmCal(31)"' + dis() + '>Después ▶</button>' : '') + '</div>';
+    if (!M.cal) return h;
+    var hue = (new Date(M.cal.dias[0].dia + "T12:00:00").getDay() + 6) % 7, rs = M.cal.reservas || [];
+    h += '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:8px;font-size:12px;text-align:center">' + ["L", "M", "X", "J", "V", "S", "D"].map(function (x) { return '<b>' + x + '</b>'; }).join("") + new Array(hue + 1).join("<span></span>") +
+      M.cal.dias.map(function (d) {
+        var r = rs.some(function (x) { return x.entrada <= d.dia && x.salida > d.dia && !/cancel/i.test(x.estado || ""); }), s = M.d1 && d.dia >= M.d1 && d.dia <= (M.d2 || M.d1), c = d.libre ? "#e5f4ea" : r ? "#e4dbea" : "#fdeceb";
+        return '<button type="button" onclick="icmDia(\'' + d.dia + '\')" style="font:inherit;font-size:12px;min-height:46px;padding:2px;border-radius:8px;color:#2d2433;cursor:pointer;background:' + c + ';border:' + (s ? "2px solid #5b3f6b" : "1px solid #ddd2e2") + '">' + f(d.dia) + '<br>' + (d.libre ? eur(d.precio) : r ? "Reserva" : "Cerrada") + '</button>';
+      }).join("") + '</div><div class="il" style="margin-top:6px">Toca la primera noche y luego la última.</div>';
+    if (M.d1) h += '<div><b>' + f(M.d1) + (M.d2 && M.d2 !== M.d1 ? ' al ' + f(M.d2) : '') + '</b></div>' + (M.plan ? '<button type="button" id="icmgo" class="ib ' + (M.plan.abrir ? "go" : "no") + '" onclick="icmNoches(' + !!M.plan.abrir + ',false)"' + dis() + '>✔ ' + (M.plan.abrir ? "Abrir" : "Cerrar") + ' en ICNEA</button>' :
+      '<button type="button" class="ib" onclick="icmNoches(false,true)"' + dis() + '>⛔ Cerrar noches</button><button type="button" class="ib" onclick="icmNoches(true,true)"' + dis() + '>✅ Abrir noches</button>');
+    return h;
+  }
+  function zonaCrear() {
+    return '<div style="margin-top:8px"><span class="il">Piso</span>' + pisos(M.piso, "piso") + '</div><div class="ig">' + cam("llegada", "Entrada", ' type="date"') + cam("salida", "Salida", ' type="date"') + cam("nombre", "Nombre") + cam("apellidos", "Apellidos") + cam("telefono", "Teléfono", ' inputmode="tel"') + cam("email", "Email", ' type="email"') +
+      cam("adultos", "Adultos", ' inputmode="numeric"') + cam("ninos", "Niños", ' inputmode="numeric"') + cam("precio_total", "Precio total (€)", ' inputmode="decimal"') + cam("fact_nif", "DNI / NIE / pasaporte") + cam("fact_direccion", "Dirección") + cam("fact_cp", "Código postal") + cam("fact_ciudad", "Ciudad") + cam("fact_pais", "País") + '</div><div class="il" style="margin-top:6px">Los datos de factura se pueden dejar para después.</div>' +
+      '<button type="button" class="ib" onclick="icmCrear(true)"' + dis() + '>🔍 Comprobar</button>' + (M.plan && M.plan.crear ? '<button type="button" id="icmgo" class="ib go" onclick="icmCrear(false)"' + dis() + '>✔ Crear la reserva</button>' : '');
+  }
+  window.iceZona = function () {
+    var h = viejaZona(); estado();
+    var s = M.est && M.est.ultima_sync ? new Date(M.est.ultima_sync) : null;
+    var t = [["buscar", "🔎 Buscar por nombre"], ["cal", "📅 Calendario y noches"]]; if (PANEL) t.push(["crear", "➕ Nueva reserva"]);
+    return (s ? '<div class="il" style="margin-bottom:6px">' + (M.est.al_dia ? "🟢 Conectado con ICNEA" : "🔴 ICNEA no contesta") + ' · último dato ' + s.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }) + '. Funciona aunque se caiga su web.</div>' : '') + h +
+      '<div style="margin-top:8px;border-top:1px solid #eee3f1">' + t.map(function (x) { return '<button type="button" class="ib' + (M.ver === x[0] ? " on" : "") + '" onclick="icmTab(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join("") + '</div>' +
+      (M.ver === "buscar" ? zonaBuscar() : M.ver === "cal" ? zonaCal() : M.ver === "crear" ? zonaCrear() : "") + (M.msg && M.ver ? '<div id="icmm" class="im ' + M.cls + '">' + e(M.msg) + '</div>' : '');
+  };
+})();

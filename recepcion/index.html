@@ -187,9 +187,9 @@ nav button.neon{border-color:#e0a21a;font-weight:700}
 
 <script src="../config.js"></script>
 <script src="../api.js"></script>
-<script src="../ice.js?v=2026-12-21"></script>
+<script src="../ice.js?v=2026-12-31"></script>
 <script>
-var APPV="2026-12-25-sinpagar";
+var APPV="2026-12-31-icnea";
 /* Versión nueva: la app NO se recarga mientras haya algo abierto o a medio escribir (el chat, unas instrucciones, un formulario).
    Espera a que esté libre; mientras, sale un aviso arriba para actualizar a mano. */
 var VNUEVA="", ULT_TOQUE=0, ULT_CARGA=0, SIN_CON=false, VOLV=false;
@@ -1077,7 +1077,7 @@ function resPrueba(){
   var ahora=new Date(D.ahora).getTime();
   var viva=D.reservas.filter(function(r){return r.estado!=="anulada"}), an=D.reservas.filter(function(r){return r.estado==="anulada"&&ahora-new Date(r.creado).getTime()<7*864e5});
   var h='<div class="card"><b>🔎 Buscar una reserva</b><div class="mut">Nombre del cliente, piso o nº de reserva. Salen los alojados y las reservas futuras.</div><input type="search" id="bq" placeholder="Ej.: Marta Sánchez" oninput="buscarRes(this,\'bqr\',null)" style="margin-top:6px"><div id="bqr"></div></div>';
-  h+='<div class="card"><b>✏️ Cambiar una reserva en ICNEA</b><div class="mut">Piso, fechas, confirmar, total, pagos o cancelar. Primero «Comprobar» (no cambia nada) y luego «Hacerlo».</div><div class="ice" id="icez">'+(window.iceZona?iceZona():"")+'</div></div>';
+  h+='<div class="card"><b>✏️ Cambiar una reserva en ICNEA</b><div class="mut">Buscar, piso, fechas, confirmar, total, pagos, cancelar, abrir o cerrar noches. Primero «Comprobar» (no cambia nada) y luego «Hacerlo».</div><div class="ice" id="icez">'+(window.iceZona?iceZona():"")+'</div></div>';
   h+='<h2>Reservas cerradas desde recepción</h2>'+(viva.map(tarjetaReserva).join("")||'<div class="mut">Ninguna en marcha</div>');
   if(an.length)h+='<details style="margin:10px 0"><summary class="mut">✖ Anuladas esta semana ('+an.length+')</summary>'+an.map(tarjetaReserva).join("")+'</details>';
   if(window.__BQ){var bq=window.__BQ;window.__BQ=null;setTimeout(function(){var i=document.getElementById("bq");if(i){i.value=bq;buscarRes(i,"bqr",null);i.scrollIntoView({block:"center"})}},0)}
