@@ -71,8 +71,29 @@ function rpc(fn,a){if(window.FAC_RPC)return window.FAC_RPC(fn,a);
 var m=/[#&]t=([a-f0-9]{64})/.exec(location.hash||""),mm=/[#&]mes=(\d{4}-\d{2})/.exec(location.hash||""),MES=mm&&mm[1],K=null,pp=/[#&]piso=([^&]+)/.exec(location.hash||""),MPISO=pp?decodeURIComponent(pp[1]):null,ll=/[#&]liq=(\d{4}-\d{2})/.exec(location.hash||""),LIQ=ll&&ll[1];
 if(MES||LIQ){try{K=localStorage.getItem("prop_k")}catch(e){}
   if(!K){fin('<div class="centro"><b>Abre este enlace desde la app del propietario, en el mismo móvil.</b></div>');return}}
-else if(!m){fin('<div class="centro"><b>Enlace incompleto</b><br>Incomplete link</div>');return}
+else if(!m){buscar();return}
 var T=m&&m[1],J=null,EDIT=false;
+
+/* sql/262: enlace igual para todos (lo manda UpMarket la víspera de la salida). El cliente encuentra aquí su factura o deja sus datos. */
+function buscar(){
+  var q=/[?&]p=([^&#]+)/.exec(location.search||""),P0="";try{P0=q?decodeURIComponent(q[1].replace(/\+/g," ")):""}catch(e){}
+  var EB={faltan:"Rellena todos los campos. · Please fill in all the fields.",no_encontrada:"No encontramos esa reserva. Revisa el apartamento, el día de llegada y el apellido de quien reservó. · We can't find that booking. Please check the apartment, arrival date and the surname used to book.",
+    documento:"Escribe el número de documento (DNI, NIE o pasaporte) que pusiste al registrarte. · Please enter the ID or passport number you gave at check-in.",espera:"Demasiados intentos. Prueba dentro de una hora. · Too many attempts, please try again in an hour."};
+  fin('<div class="hoja"><h2 class="t">Tu factura · Your invoice</h2><p>Escribe los datos de tu reserva para ver y descargar tu factura, o para dejarnos los datos que faltan.</p><p class="en">Enter your booking details to view and download your invoice, or to give us the missing details.</p>'+
+    '<form id="fbus"><label class="fl"><span>Apartamento · Apartment</span><select class="fi" name="piso"><option value="">…</option></select></label>'+
+    '<div class="dos"><label class="fl"><span>Día de llegada · Arrival date</span><input class="fi" type="date" name="entrada"></label>'+
+    '<label class="fl"><span>Apellido de la reserva · Surname on the booking</span><input class="fi" name="apellido" autocomplete="family-name" maxlength="80"></label></div>'+
+    '<label class="fl"><span>DNI, NIE o pasaporte (si ya te registraste) · ID or passport number (if you have checked in)</span><input class="fi" name="doc" autocapitalize="characters" maxlength="30"></label>'+
+    '<div class="err" id="berr" role="alert"></div><div style="text-align:center;margin-top:8px"><button class="btn" id="benv" type="submit">Ver mi factura · See my invoice</button></div></form></div>');
+  var f=document.getElementById("fbus"),er=document.getElementById("berr"),b=document.getElementById("benv"),pl=function(x){return x.normalize("NFD").replace(/[^A-Za-z0-9]/g,"").toLowerCase()};
+  rpc("factura_pisos",{}).then(function(l){if(!Array.isArray(l))throw 0;f.elements.piso.innerHTML='<option value="">Elige · Choose…</option>'+l.map(function(x){return '<option'+(pl(x)===pl(P0)?" selected":"")+'>'+esc(x)+"</option>"}).join("")}).catch(function(){er.textContent="Sin conexión. Recarga la página. · No connection, please reload."});
+  f.onsubmit=function(ev){ev.preventDefault();var p={};["piso","entrada","apellido","doc"].forEach(function(k){p[k]=String(f.elements[k].value||"").trim()});
+    if(!p.piso||!p.entrada||!p.apellido){er.textContent=EB.faltan;return}
+    b.disabled=true;er.textContent="";
+    rpc("factura_buscar",{p:p}).then(function(r){b.disabled=false;
+      if(r&&r.ok){T=r.t;fin('<div class="centro">Cargando… · Loading…</div>');return carga()}
+      er.textContent=EB[r&&r.motivo]||"No se ha podido buscar. Inténtalo otra vez. · Please try again.";if(r&&r.motivo==="documento")f.elements.doc.focus();
+    }).catch(function(){b.disabled=false;er.textContent="Sin conexión. Inténtalo otra vez. · No connection, please try again."})}}
 
 function qrUrl(f,vf){var e=f.emisor||{},p=String(f.fecha).slice(0,10).split("-");
   return vf.qr+"?nif="+encodeURIComponent(e.nif)+"&numserie="+encodeURIComponent(f.codigo)+"&fecha="+p[2]+"-"+p[1]+"-"+p[0]+"&importe="+(+f.total).toFixed(2)}
