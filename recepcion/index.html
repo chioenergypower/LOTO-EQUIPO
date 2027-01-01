@@ -189,7 +189,7 @@ nav button.neon{border-color:#e0a21a;font-weight:700}
 <script src="../api.js"></script>
 <script src="../ice.js?v=2026-12-31"></script>
 <script>
-var APPV="2026-12-31-icnea";
+var APPV="2027-01-01-fotos";
 /* Versión nueva: la app NO se recarga mientras haya algo abierto o a medio escribir (el chat, unas instrucciones, un formulario).
    Espera a que esté libre; mientras, sale un aviso arriba para actualizar a mano. */
 var VNUEVA="", ULT_TOQUE=0, ULT_CARGA=0, SIN_CON=false, VOLV=false;
@@ -685,13 +685,25 @@ function camasTxt(x){
 }
 function sofaTxt(x){return x.sofas_cama>0?'<div class="mut" style="color:#6d28d9;font-weight:700">🛋️ '+(x.sofas_cama>1?x.sofas_cama+' sofás cama':'Sofá cama')+': su ropa queda siempre preparada en el piso</div>':''}
 function copiarTxt(b){var t=b.getAttribute("data-t");try{navigator.clipboard.writeText(t).then(function(){alertar("Copiado ✅")},function(){alertar("No se pudo copiar")})}catch(e){alertar("No se pudo copiar")}}
+/* Fotos del piso en OneDrive (Chio 01/01/2027): ver, copiar o mandar por WhatsApp. Solo Chio pone o cambia el enlace. */
+function fotosTxt(ap,u){return "📷 Fotos / Photos · "+ap+":\n"+u}
+function fotosBtns(ap,u){return '<div class="acc" data-fap="'+esc(ap)+'"><a class="btn s tel" target="_blank" rel="noopener" href="'+esc(u)+'">📷 Ver fotos</a><button type="button" class="btn s" data-t="'+esc(u)+'" onclick="copiarTxt(this)">📋 Copiar enlace</button><button type="button" class="btn s" data-u="'+esc(u)+'" onclick="fotosWa(this)">💬 Enviar por WhatsApp</button></div>'}
+function fotosWa(b){var c=b.closest(".fr-sel"),t=c&&c.querySelector('[data-k="telefono"]'),n=t?waNum(t.value):"";window.open("https://wa.me/"+n+"?text="+encodeURIComponent(fotosTxt(b.parentNode.dataset.fap,b.dataset.u)),"_blank","noopener")}
+var EXTERNOS=["Emilio","Belén","Pablo","Pedro","KOMODIN","Casa de Chío","Casa Chio"];
+function fotosFicha(x){
+  if(!x.fotos&&EXTERNOS.indexOf(x.id)>=0)return "";
+  return '<div style="margin-top:8px;padding-top:2px;border-top:1px solid var(--line)">'+(x.fotos?fotosBtns(x.id,x.fotos):'<div class="mut" style="margin-top:8px">📷 Falta el enlace de las fotos</div>')+
+    (esChio()?'<details style="margin-top:8px"><summary class="mut" style="cursor:pointer;padding:6px 0">✏️ '+(x.fotos?'Cambiar':'Poner')+' el enlace de las fotos</summary><input type="url" placeholder="Pega aquí el enlace de OneDrive" aria-label="Enlace de las fotos de '+esc(x.id)+'"><button type="button" class="btn" style="margin-top:8px" data-ap="'+esc(x.id)+'" onclick="fotosGuardar(this)">Guardar</button></details>':'')+'</div>'}
+async function fotosGuardar(b){
+  var i=b.parentNode.querySelector("input"),u=i.value.trim();if(!/^https:\/\/(1drv\.ms|onedrive\.live\.com)\/\S+$/.test(u)){alertar("Pega el enlace de OneDrive completo (empieza por https://1drv.ms/…)");return}
+  b.disabled=true;try{var r=await rpc("rec_fotos_enlace",{p_apartamento:b.dataset.ap,p_enlace:u});if(!r||!r.ok)throw new Error("No se ha podido guardar");APS.forEach(function(x){if(x.id===b.dataset.ap)x.fotos=u});alertar("Enlace guardado ✅");filtrarAps()}catch(e){b.disabled=false;alertar(msgErr(e))}}
 function apFicha(x){
   var wifi=(x.wifi||"").replace(/^📶\s*/,""), camas=camasTxt(x), sitio=[x.portal,x.planta?"Planta "+x.planta:"",x.puerta?"Puerta "+x.puerta:""].filter(Boolean).join(" · ");
   var mas=x.propio&&x.plazas!=null&&x.plazas_reales>x.plazas, idd="apd_"+slug(x.id).replace(/[^a-z0-9_]/g,"");
   return '<div class="card ap"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start;gap:8px"><b style="font-size:16px;min-width:0'+(x.instrucciones?';cursor:pointer':'')+'" onclick="apAbrir(\''+idd+'\')"><span'+(x.propio?' class="emp"':'')+'>'+esc(x.id)+'</span>'+(x.mascotas?' 🐶':'')+'</b>'+(x.plazas==null?'':'<span style="text-align:right;flex:none"><span class="tag s-ocupado" style="margin:0;white-space:nowrap">👥 '+x.plazas+' plazas</span>'+(mas?'<div style="font-size:12px;margin-top:4px;white-space:nowrap">👥 <b>'+x.plazas_reales+' plazas</b> · reservas directas</div>':'')+'</span>')+'</div>'+
     '<div class="apg"><span>📍 '+esc(sitio||"—")+'</span><span>🅿️ '+esc(x.parking||"—")+'</span><span style="grid-column:1/-1">🔑 <b>'+(x.cajetin?'Cajetín nº '+esc(x.cajetin)+' · ':'')+'Código '+esc(x.codigo||"—")+'</b></span></div>'+
     (camas||x.altillo?'<div class="mut">🛏️ '+esc(camas||"")+(x.altillo?(camas?' · ':'')+'con altillo':'')+'</div>':'')+sofaTxt(x)+
-    (wifi?'<div class="wf"><span>📶 '+esc(wifi)+'</span><button class="btn s" data-t="'+esc(wifi)+'" onclick="copiarTxt(this)">📋 Copiar wifi</button></div>':'')+
+    (wifi?'<div class="wf"><span>📶 '+esc(wifi)+'</span><button class="btn s" data-t="'+esc(wifi)+'" onclick="copiarTxt(this)">📋 Copiar wifi</button></div>':'')+fotosFicha(x)+
     (x.instrucciones?'<details class="apd" id="'+idd+'" data-ap="'+esc(x.id)+'" ontoggle="apIns(this)"><summary><b>📋 Instrucciones de llegada</b></summary><div class="apb"></div></details>':'')+'</div>';
 }
 var APS=null;
@@ -724,7 +736,7 @@ function formReserva(r){
 function elegir(ix,el){
   var x=window.__R[ix], q=window.__Q; document.querySelectorAll(".fr-sel").forEach(function(e){e.remove()});
   var c=document.createElement("div"); c.className="card fr-sel"; c.style.border="2px solid var(--acc)";
-  c.innerHTML='<b>📝 Cerrar reserva · '+esc(x.apartamento)+'</b><div class="mut">Pon el precio que has cerrado con el cliente y sus datos. 🔴 Sin email no hay reserva · el DNI solo se pide para la factura.</div>'+formReserva({apartamento:x.apartamento,llegada:q.llegada,salida:q.salida,adultos:q.adultos,precio_total:x.precio_total});
+  c.innerHTML='<b>📝 Cerrar reserva · '+esc(x.apartamento)+'</b><div class="mut">Pon el precio que has cerrado con el cliente y sus datos. 🔴 Sin email no hay reserva · el DNI solo se pide para la factura.</div>'+(x.enlace_fotos?fotosBtns(x.apartamento,x.enlace_fotos):'')+formReserva({apartamento:x.apartamento,llegada:q.llegada,salida:q.salida,adultos:q.adultos,precio_total:x.precio_total});
   el.after(c); c.scrollIntoView({behavior:"smooth",block:"start"});
 }
 /* Reservas de recepción: estado, cómo va el pago (72 h + 8 h) y botón del comprobante. Solo en modo prueba por ahora. */
