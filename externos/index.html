@@ -127,11 +127,14 @@ function pinta(){
   var y=D.yo,n=nuevos(),h="";
   h+='<header><h1>'+(y.loto?"Pisos externos":"Hola, "+esc(y.nombre))+"<small>"+(y.loto?"Loto":D.pisos.map(function(p){return esc(p.id===y.nombre?p.edificio:p.id+" · "+p.edificio)}).join(" y "))+"</small></h1></header>";
   if(y.modo!=="real")h+='<div class="aviso"><b>Versión de prueba.</b> Lo que apuntes aquí todavía no llega a limpieza ni a recepción.</div>';
+  h+=insta();
   h+='<div class="tabs" role="tablist">'+[["cal","Calendario"],["lis","Lista"],["cta",y.loto?"Cuentas":"Cuenta"]].concat(y.chio?[["enl","Enlaces"]]:[]).map(function(t){return'<button role="tab" type="button" data-v="'+t[0]+'" aria-selected="'+(V===t[0])+'">'+t[1]+(t[0]==="lis"&&n?'<span class="pn" aria-label="'+n+' mensajes nuevos">'+n+"</span>":"")+(t[0]==="cta"&&deben().length?'<span class="pn" aria-label="'+deben().length+' sin pagar">'+deben().length+"</span>":"")+"</button>"}).join("")+"</div>";
   if(D.pisos.length>1&&(V==="cal"||V==="lis"))h+='<div class="fil">'+D.pisos.map(function(p){return'<button type="button" data-p="'+p.id+'" aria-pressed="'+!OC[p.id]+'"><i style="'+col(p.id)+'"></i>'+esc(p.id)+"</button>"}).join("")+"</div>";
   h+=V==="cal"?cal():V==="lis"?lista():V==="cta"?cuentas():enlaces();
   $("app").innerHTML=h;$("mas").hidden=V==="enl"||V==="cta";
 }
+var IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),INS=null,SOLA=navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
+function insta(){if(D.yo.loto||SOLA)return"";return'<div class="aviso"><b>Ponla en tu móvil como una app.</b> '+(INS?'<button class="btn" type="button" data-ins style="margin-top:8px">Instalar</button>':IOS?"En Safari, toca Compartir y luego «Añadir a pantalla de inicio».":"En el menú ⋮ de Chrome, toca «Añadir a pantalla de inicio».")+" Puedes instalarla en todos los móviles de la familia con el mismo enlace.</div>"}
 function cal(){
   var m=F(MES),ini=mas(MES,-((m.getDay()+6)%7)),ps=visibles(),al=36+Math.max(ps.length,2)*25+4,h;
   h='<header style="padding-top:0"><h1 style="font-size:21px;text-transform:capitalize">'+MS[m.getMonth()]+" "+m.getFullYear()+'</h1><button class="hoyb" type="button" data-hoy>Hoy</button><button class="red" type="button" data-m="-1" aria-label="Mes anterior">‹</button><button class="red" type="button" data-m="1" aria-label="Mes siguiente">›</button></header>';
@@ -267,6 +270,7 @@ document.addEventListener("click",async function(e){
   if("env"in s){if(!(H.tx||"").trim())return $("tx").focus();return manda(b,"ext_escribir",{p_id:H.r,p_texto:H.tx},async function(){H.tx="";H.e=null;await refresca(true);dib();toast("Mensaje enviado")})}
   if(s.en){var a=D.accesos.find(function(x){return x.id===s.en});return manda(b,"ext_enlace",{p_quien:s.en,p_accion:"crear"},async function(r){await refresca(true);abre({t:"enl",n:a.nombre,u:location.origin+location.pathname+"#k="+r.k})})}
   if(s.ea){if(b.dataset.seg){return manda(b,"ext_enlace",{p_quien:s.ea,p_accion:"anular"},async function(){await refresca(true);pinta();toast("Enlaces anulados")})}b.dataset.seg=1;b.textContent="¿Seguro? Anular";return}
+  if("ins"in s){var q0=INS;INS=null;q0.prompt();return pinta()}
   if("ib"in s){ULT=b;return abre({t:"iban",v:{iban:""}})}
   if("gi"in s)return manda(b,"ext_banco",{p_iban:H.v.iban},async function(){await refresca(true);cierra();toast("Número de cuenta guardado")});
   if("ci"in s){return toast(await copia(D.iban)?"Número copiado":"No se ha podido copiar. Mantén pulsado el número.")}
@@ -278,7 +282,11 @@ addEventListener("keydown",function(e){if(e.key==="Escape"&&H)cierra()});
 var X=null;addEventListener("touchstart",function(e){var c=e.target.closest&&e.target.closest("#cal");X=c&&!H?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
 addEventListener("touchend",function(e){if(!X)return;var dx=e.changedTouches[0].clientX-X[0],dy=e.changedTouches[0].clientY-X[1];X=null;if(Math.abs(dx)>60&&Math.abs(dy)<40){var d=F(MES);d.setMonth(d.getMonth()+(dx<0?1:-1));MES=I(d);pinta()}},{passive:true});
 document.addEventListener("visibilitychange",function(){if(!document.hidden)refresca()});setInterval(function(){if(!document.hidden)refresca()},60000);
-var l=document.createElement("link");l.rel="manifest";l.href="manifest.webmanifest";document.head.appendChild(l);
+// En iPhone, sin manifest: así el icono guarda el enlace entero con su clave. Con manifest se abriría sin ella.
+if(!IOS){var l=document.createElement("link");l.rel="manifest";l.href="manifest.webmanifest";document.head.appendChild(l)}
+else if(!SOLA&&lotoClave()&&!location.hash)history.replaceState(history.state,"",location.pathname+"#k="+lotoClave());
+addEventListener("beforeinstallprompt",function(e){e.preventDefault();INS=e;if(D&&!H)pinta()});
+addEventListener("appinstalled",function(){INS=null;SOLA=true;if(D&&!H)pinta()});
 entrar();
 </script>
 </body>
