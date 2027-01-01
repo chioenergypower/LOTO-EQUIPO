@@ -194,7 +194,7 @@ a{color:var(--lav)}
 <script src="../api.js"></script>
 <script src="../ice.js?v=2026-12-31"></script>
 <script>
-var APPV="2027-01-01-externos";
+var APPV="2027-01-01-cuentas";
 /* Todo lo que Chio tenga que pagar, siempre en «Pagos», aunque llegue como correo (Chio 15/12). Lo domiciliado se cobra solo: no. */
 /* Domiciliado (se cobra solo): Prolabor, luz, Digi, teléfono, internet, agua, gas… (Chio 15/12) */
 var DOMIC=/domiciliad|se (la |lo )?cobra sol|\bluz\b|electricidad|endesa|iberdrola|naturgy|repsol|\bdigi\b|movistar|vodafone|orange|yoigo|tel[eé]fono|internet|fibra|\bagua\b|\bgas\b|prolabor · factura/i;
@@ -633,6 +633,7 @@ function persona(m,p){
   var k="nm"+m.mes+p.id,rec=p.rol==="recepcion",b="",q=+p.queda||0,pg=+p.pagado||0,at=' data-mes="'+m.mes+'"';
   var nom=p.rol==="nomina",nuevo=p.modelo==="nuevo",qf=p.queda_si_firma!=null?+p.queda_si_firma:q,cam=+p.en_camino||0;
   if(p.nota)b+='<div class="m" style="margin:2px 0 6px">📝 '+esc(p.nota)+"</div>";
+  if(p.fijado!=null)b+='<div class="m" style="margin:2px 0 6px">📌 Lo que se debe de este mes lo fijaste tú: <b>'+eur(p.fijado)+"</b>. Las horas de aquel mes no están completas, por eso no sale de la resta.</div>";
   if(nom){}
   else if(rec){b+=kv("Días trabajados",(p.dias||0)+(p.viernes?" · "+p.viernes+" en viernes":""))+(p.fijo_mes!=null?kv("Sueldo fijo al mes",eur(p.fijo_mes)+" (en nómina)"):kv("Por día",eur(p.precio_dia)+(p.precio_viernes!==p.precio_dia?" · viernes "+eur(p.precio_viernes):"")))+kv("Ganado","<b>"+eur(p.euros)+"</b>");
     b+=det("dl"+m.mes+p.id,"<span class='m'>Ver o corregir los días</span>",'<div class="chips" style="margin-top:0">'+(p.lista||[]).map(function(f){return '<button class="dch'+(dt(f).getDay()===5?" v":"")+'" data-dq="'+esc(p.id)+'" data-f="'+esc(f)+'">'+fd(f)+" ✕</button>"}).join("")+'</div><div class="f2"><input class="fi" type="date" data-d="dn'+m.mes+p.id+'" value="'+esc(dv("dn"+m.mes+p.id))+'"><button class="btn s" data-da="'+esc(p.id)+'"'+at+' style="flex:0 0 auto">Añadir día</button></div><div class="m" style="margin-top:6px">Cuenta como día cada día que abre Recepción. Toca un día para quitarlo.</div>')}
@@ -667,17 +668,33 @@ function persona(m,p){
   else b+=kv("Queda por pagar",eur(0));
   if(nuevo&&pl2.some(function(x){return x.concepto==="resto"}))b+='<div class="acc"><button class="lnk" data-pg="'+esc(p.id)+'"'+at+' data-si="0">Deshacer «OK, pagado»</button></div>';
   b+='<div class="f2"><input class="fi" inputmode="decimal" data-d="'+k+'" placeholder="Nómina del mes, en €" value="'+esc(nmVal(k,p))+'"><button class="btn" data-nm="'+esc(p.id)+'"'+at+' style="flex:0 0 auto">Guardar</button></div>';
-  b+=det("ds"+m.mes+p.id,"<span class='m'>➕ Añadir descuento</span>",'<div class="f2" style="margin-top:0"><input class="fi" data-d="'+kc+'" placeholder="Concepto, p. ej. Luz de noviembre" value="'+esc(dv(kc))+'"><input class="fi" inputmode="decimal" data-d="'+ki+'" placeholder="Importe, en €" value="'+esc(dv(ki))+'"><button class="btn" type="button" data-dsa="'+esc(p.id)+'"'+at+' style="flex:0 0 auto">Añadir</button></div><div class="m" style="margin-top:6px">Se resta de lo que queda por pagar este mes.</div>');
-  return det("eq"+m.mes+p.id,"<b>"+esc(p.nombre)+"</b> <span class='m'>"+(nom?"nómina":rec?pl(p.dias||0,"día","días"):hrs(p.horas)+(p.rol==="mantenimiento"?" · mant.":""))+"</span>"+(p.sin_cerrar?" <span class='tag mal'>!</span>":"")+"<span style='float:right'>"+(nuevo?(qf>0.004?'<span class="b">'+eur(qf)+"</span>":qf<-0.004?'<span class="tag mal">a favor '+eur(-qf)+"</span>":cam>0?'<span class="tag ojo">firmar</span>':'<span class="tag ok">al día</span>'):(pg>0&&q<=0.004?'<span class="tag ok">pagado</span>':'<span class="b">'+eur(p.euros)+"</span>"))+"</span>",b)}
+  if(p.fijado==null)b+=det("ds"+m.mes+p.id,"<span class='m'>➕ Añadir descuento</span>",'<div class="f2" style="margin-top:0"><input class="fi" data-d="'+kc+'" placeholder="Concepto, p. ej. Luz de noviembre" value="'+esc(dv(kc))+'"><input class="fi" inputmode="decimal" data-d="'+ki+'" placeholder="Importe, en €" value="'+esc(dv(ki))+'"><button class="btn" type="button" data-dsa="'+esc(p.id)+'"'+at+' style="flex:0 0 auto">Añadir</button></div><div class="m" style="margin-top:6px">Se resta de lo que queda por pagar este mes.</div>');
+  return det("eq"+m.mes+p.id,"<b>"+esc(p.nombre)+"</b> <span class='m'>"+(nom?"nómina":rec?pl(p.dias||0,"día","días"):hrs(p.horas)+(p.rol==="mantenimiento"?" · mant.":""))+"</span>"+(p.sin_cerrar?" <span class='tag mal'>!</span>":"")+"<span style='float:right'>"+(nuevo?(qf>0.004?'<span class="b">'+eur(qf)+"</span>":qf<-0.004?'<span class="tag mal">a favor '+eur(-qf)+"</span>":cam>0?'<span class="tag ojo">firmar</span>':'<span class="tag ok">al día</span>'):(pg>0&&q<=0.004?'<span class="tag ok">pagado</span>':'<span class="b">'+eur(p.fijado!=null?q:p.euros)+"</span>"))+"</span>",b)}
 function mesEq(m,act){
+  if(m.antiguo)return card(fmes(m.mes),'<div class="tiles"><div class="tile"><span class="m">Queda por pagar</span><b>'+eur(m.queda)+'</b></div></div><div style="margin-top:8px">'+m.personas.map(function(p){return persona(m,p)}).join("")+"</div>");
   var t='<div class="tiles"><div class="tile"><span class="m">Horas</span><b>'+hrs(m.horas)+'</b></div><div class="tile"><span class="m">Ganado</span><b>'+eur(m.euros)+"</b></div>"+
     (m.nomina!=null?'<div class="tile"><span class="m">En nómina</span><b>'+eur(m.nomina)+"</b></div>":"")+(m.descuentos?'<div class="tile"><span class="m">Descuentos</span><b>'+eur(m.descuentos)+"</b></div>":"")+(m.pagado?'<div class="tile"><span class="m">Pagado</span><b>'+eur(m.pagado)+"</b></div>":"")+(m.en_camino?'<div class="tile"><span class="m">Falta tu firma</span><b>'+eur(m.en_camino)+"</b></div>":"")+(m.a_favor<-0.004?'<div class="tile"><span class="m">A favor de Loto</span><b>'+eur(-m.a_favor)+"</b></div>":"")+
     '<div class="tile"><span class="m">'+(m.modelo==="nuevo"?"Por pagar (sin firmar)":"Queda por pagar")+'</span><b>'+eur(m.queda)+"</b></div></div>";
   return card(fmes(m.mes)+(act&&m.hasta?" · hasta el "+dt(m.hasta).getDate():""),t+'<div style="margin-top:8px">'+m.personas.map(function(p){return persona(m,p)}).join("")+"</div>")}
+/* Lo que se debe de meses ya acabados, sumado por persona (Chio 01/01/2027) */
+function vDeudas(E){
+  var L=E.pendiente||[];if(!E.pendiente)return "";if(!L.length)return card("Lo que debes al equipo",vac("✓ Nada pendiente de meses acabados."));
+  var t=0;L.forEach(function(p){t+=+p.total});
+  return card("Lo que debes al equipo · "+eur(t),L.map(function(p){return det("deu"+p.id,"<b>"+esc(p.nombre)+"</b><span style='float:right' class='b'>"+eur(p.total)+"</span>",
+    p.meses.map(function(x){return kv(fmes(x.mes),eur(x.importe))}).join("")+kv("<b>Total</b>","<b>"+eur(p.total)+"</b>")+'<div class="acc">'+b2("ptd"+p.id,"Ya se lo he pagado todo ("+eur(p.total)+")","ok",' data-ptd="'+esc(p.id)+'" data-tot="'+p.total+'"')+"</div>")}).join("")+'<div class="m" style="margin-top:6px">Meses ya acabados, desde diciembre y los que me has dicho tú. El botón solo lo apunta; no mueve dinero.</div>')}
+/* Casa y factura de la luz: la parte de cada uno */
+function vCasa(E){
+  var C=E.casa,ps=C&&C.personas||[];if(!ps.length)return "";
+  var a=E.mes_actual,d=new Date(+a.slice(0,4),+a.slice(5,7)-2,1),an=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"),sel=dv("luzm")||a;
+  return card("🏠 Casa y luz",ps.map(function(p){return kv(esc(p.nombre)+" · casa, cada mes",eur(p.parte))}).join("")+'<div class="m" style="margin-top:4px">La casa se descuenta sola todos los meses.</div>'+
+    '<div style="margin-top:12px"><b>💡 Añadir factura de la luz</b></div><div class="f2"><input class="fi" data-d="luzc" placeholder="Qué factura: Luz de noviembre" value="'+esc(dv("luzc"))+'"></div>'+
+    '<div class="f2"><select class="fi" data-d="luzm" aria-label="Mes en que se descuenta">'+[a,an].filter(function(x){return x>="2026-12"}).map(function(x){return '<option value="'+x+'"'+(sel===x?" selected":"")+">Descontar en "+fmes(x)+"</option>"}).join("")+"</select></div>"+
+    '<div class="f2">'+ps.map(function(p){return '<input class="fi" inputmode="decimal" data-d="luzp'+esc(p.id)+'" placeholder="'+esc(p.nombre)+', en €" value="'+esc(dv("luzp"+p.id))+'">'}).join("")+'</div><div class="acc"><button class="btn ok" type="button" data-luz="1">Añadir la luz</button></div><div class="m">Pon lo que paga cada uno. Sale en su app y se le resta de ese mes.</div>'+
+    ((C.luces||[]).length?'<div style="margin-top:10px"><b>Luz ya apuntada</b></div>'+C.luces.map(function(x){return '<div class="row n"><span>'+esc(x.concepto)+" · "+esc(x.nombre)+' <span class="m">'+fmes(x.mes)+"</span></span><span><b>"+eur(x.importe)+'</b> <button class="lnk nw" type="button" data-dsq="'+esc(x.id)+'">Quitar</button></span></div>'}).join(""):""))}
 function vEq(){
   var E=EQ.dat;if(!E){if(puede(EQ))cargaEq();return card("Equipo",vac(EQ.fallo?"No se ha podido cargar. Toca ↻.":"Cargando…"))}
   var ms=(E.meses||[]).filter(function(m){return m.personas&&m.personas.length});
-  return (ms.map(function(m){return mesEq(m,m.mes===E.mes_actual)}).join("")||card("Equipo",vac("Sin datos.")))+
+  return vDeudas(E)+vCasa(E)+(ms.map(function(m){return mesEq(m,m.mes===E.mes_actual)}).join("")||card("Equipo",vac("Sin datos.")))+
     '<div class="m" style="padding:0 4px">Limpieza y mantenimiento: horas del reloj × precio por hora. Recepción: días × precio por día. Desde diciembre: cada pago sale uno a uno (fecha, importe, quién y si falta tu firma) y el saldo = ganado − descuentos − todo lo pagado, nómina incluida. Lo preparado no cuenta hasta que lo firmes. Antes de diciembre: ganado − nómina − descuentos − lo pagado.</div>'}
 
 function enl(p){return p.enlace&&/^https?:\/\//i.test(p.enlace)?'<a class="btn s" href="'+esc(p.enlace)+'" target="_blank" rel="noopener">📧 Abrir el correo</a>':""}
@@ -1000,7 +1017,7 @@ async function cargaCh(){
   CH.carga=false;alarmas();if(D&&!escribiendo()){if(TAB==="cl"||TAB==="hoy")pinta();else pintaNav()}}
 async function eqHacer(fn,args,okTxt,btn,malDatos){
   if(BUSY)return false;BUSY=true;ocupa(btn);var ok=false,r=null;
-  try{r=await rpc(fn,args);ok=!!(r&&r.ok);toast(ok?(typeof okTxt==="function"?okTxt(r):okTxt):r&&r.motivo==="nada"?"No queda nada por pagar":r&&r.motivo==="datos"?(malDatos||"Ese día no vale"):"No se ha podido guardar")}
+  try{r=await rpc(fn,args);ok=!!(r&&r.ok);toast(ok?(typeof okTxt==="function"?okTxt(r):okTxt):r&&r.motivo==="nada"?"No queda nada por pagar":r&&r.motivo==="repetida"?"Esa factura ya está apuntada":r&&r.motivo==="cambiado"?"El importe ha cambiado. Toca ↻ y míralo otra vez":r&&r.motivo==="datos"?(malDatos||"Ese día no vale"):"No se ha podido guardar")}
   catch(e){toast(e.codigo==="sin_conexion"?"Sin conexión: no se ha guardado":"No se ha podido guardar")}
   BUSY=false;if(ok){await cargaEq();pinta()}libre(btn);return ok}
 function numEs(v){v=String(v||"").replace(/[\s€]/g,"");if(v.indexOf(",")>=0)v=v.replace(/\./g,"").replace(",",".");return v===""?null:(/^\d+(\.\d+)?$/.test(v)?+v:NaN)}
@@ -1128,6 +1145,10 @@ document.addEventListener("click",async function(e){
   if(ds.gi){var kg="gi"+ds.gi,ng=numEs(dv(kg));if(ng===null){toast("Escribe el importe");return}if(isNaN(ng)){toast("Escribe solo el número, por ejemplo 1200,50");return}
     if(await otroHacer("chio_gasto",{p_huella:ds.gi,p_importe:ng},"Importe guardado",b,cargaGa)){delete DRAFT[kg];pinta()}return}
   if(ds.gn){if(!seguro(b))return;if(await otroHacer("chio_gasto",{p_huella:ds.gn,p_no_cuenta:true},"Quitada de los gastos",b,cargaGa)){delete DRAFT["gi"+ds.gn];pinta()}return}
+  if(ds.ptd){if(!seguro(b))return;eqHacer("chio_pagado_todo",{p_persona:ds.ptd,p_total:+ds.tot},function(r){return "Apuntado como pagado: "+eur(r.importe)},b);return}
+  if(ds.luz){var lc=dv("luzc").trim(),pa={},ks=["luzc"],mal=false,hay=false;((EQ.dat&&EQ.dat.casa&&EQ.dat.casa.personas)||[]).forEach(function(p){var n=numEs(dv("luzp"+p.id));ks.push("luzp"+p.id);if(n===null)return;if(isNaN(n))mal=true;else if(n>0){pa[p.id]=n;hay=true}});
+    if(lc.length<3){toast("Escribe qué factura es, por ejemplo Luz de noviembre");return}if(mal){toast("Escribe solo el número, por ejemplo 35,50");return}if(!hay){toast("Escribe lo que paga cada uno");return}
+    if(await eqHacer("chio_luz",{p_mes:dv("luzm")||EQ.dat.mes_actual,p_concepto:lc,p_partes:pa},"Luz añadida: ya sale en su app",b,"Revisa la factura y los importes")){borra(ks);pinta()}return}
   if(ds.dsq){eqHacer("chio_descuento",{p_quitar:idv(ds.dsq)},"Descuento quitado",b);return}
   if(ds.dsa){var kc="dc"+ds.mes+ds.dsa,ki="di"+ds.mes+ds.dsa,co=dv(kc).trim(),im=numEs(dv(ki));
     if(!co){toast("Escribe el concepto");return}if(im===null||isNaN(im)||im<=0){toast("Escribe el importe, por ejemplo 35,50");return}
