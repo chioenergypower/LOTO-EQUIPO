@@ -249,7 +249,7 @@ h1,h2,h3,.sec2>summary,.mday,.cant b{font-variant-numeric:lining-nums tabular-nu
 <script src="../api.js"></script>
 <script>
 "use strict";
-var APPV="2026-12-30-orden";
+var APPV="2027-01-01-alma";
 var D=null,OFF=0,BUSY=false,MOD=null,R=null,M=null,ULT=0,VNUEVA="",ULT_TOQUE=0,LSEQ=0,AGT=0,T0=Date.now(),REFR=false;
 var DAY=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MON=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 var TIPO={'salida-entrada':['🔴 Salida + entrada','Sale y entra'],'salida':['🟠 Salidas','Salida'],'entrada':['🟢 Entradas','Entrada'],'activar':['⚡ Activar para la entrada de hoy','Activar'],'apagar':['🔴 Solo apagar (no se limpia)','Solo apagar'],'obra':['🧹 Limpieza de obra','Limpieza de obra'],'revisar':['🔍 Solo revisar (no se limpia)','Revisar']};
@@ -694,7 +694,7 @@ function conOrden(O){if(!O.some(function(t){return t.orden!=null}))return O;
 var CON_TIEMPO=['Casa de Chío'];
 function revSin(t){return t.tipo==='revisar'&&CON_TIEMPO.indexOf(t.apartamento)<0}
 /* Orden de Chio 22/12 (R-22.12-ORDEN-LIMPIEZA): salida-entrada › empresa, Edén y Blossom › propietarios › al final Aire, Estrella, Queen, Nature y Atlas (los que más se complican). */
-var PRIO=['Edén','Blossom','Suite Avalanch','Cielo','Nieve','Sunset','Montaña','Nirvana','Sol','Luna','Loto','Lakhasmi','Luz','Valle','Silencio','Hamsa','Shiva','Atardecer'];
+var PRIO=['Edén','Blossom','Suite Avalanch','Cielo','Nieve','Sunset','Montaña','Nirvana','Sol','Luna','Loto','Lakhasmi','Luz','Valle','Silencio','Hamsa','Shiva','Atardecer','Alma'];
 var ULTIMOS=['Aire','Estrella','Queen','Nature','Atlas'];
 function natAtlas(O){/* deja el orden de siempre (libres antes, empresa primero…) y solo pasa al final, antes de «solo apagar», las SALIDAS de ULTIMOS en su orden */
   var esU=function(t){return t.tipo==='salida'&&ULTIMOS.indexOf(t.apartamento)>=0};

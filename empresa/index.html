@@ -55,7 +55,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin-top:18px}
 </head>
 <body>
 <div class="wrap">
-<header><div><h1>Loto Nevada</h1><div class="sub">La empresa y sus 15 pisos · contabilidad</div></div><button class="rf" id="rf">↻ Actualizar</button></header>
+<header><div><h1>Loto Nevada</h1><div class="sub">La empresa y sus 16 pisos · contabilidad</div></div><button class="rf" id="rf">↻ Actualizar</button></header>
 <nav id="nav"></nav>
 <div class="mesbar" id="mesbar"></div>
 <div id="main"><div class="card"><div class="vac">Cargando…</div></div></div>
@@ -66,7 +66,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;margin-top:18px}
 <script src="../api.js"></script>
 <script>
 {
-var APPV="2026-12-10-v1";
+var APPV="2027-01-01-alma";
 var TABS=[["res","Resumen"],["pisos","Pisos"],["fac","Facturas"],["gas","Gastos"],["pend","Pendiente"],["como","Cómo funciona"]];
 var S={tab:"res",mes:null,ini:null,piso:null,pd:null,fac:null,gas:null,err:null,carga:false};
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -115,7 +115,7 @@ function vPisos(){var J=S.ini,h="";
     h+=card("Reservas",D.reservas.length?D.reservas.map(function(r){return row(fd(r.entrada)+" → "+fd(r.salida)+' <span class="m">· '+r.noches+" n · "+esc(r.canal||"Directa")+"</span><div>"+(r.factura?'<span class="tag">'+esc(r.factura)+"</span>":'<span class="tag ojo">sin factura aún</span>')+"</div>",eur(r.total))}).join(""):'<div class="vac">Sin reservas que terminen este mes.</div>');
     h+=card("Gastos del piso",D.gastos.length?D.gastos.map(function(g){return row(esc(g.proveedor||"Sin identificar")+' <span class="m">· '+esc(g.categoria||"")+" · "+fd(g.fecha)+"</span>",g.total==null?'<span class="tag mal">sin importe</span>':eur(g.total))}).join(""):'<div class="vac">Ningún gasto asignado a este piso este mes. Asígnalos en la pestaña Gastos.</div>');
     return h}
-  h+=card("Los 15 pisos · "+fmes(J.mes),J.por_piso.map(function(p){return '<div class="row" data-piso="'+esc(p.piso)+'" style="cursor:pointer"><span><span class="b">'+esc(p.piso)+'</span><div class="m">'+p.reservas+" reservas · "+p.noches+" noches · "+p.facturas+" facturas"+(p.gastos_n?" · gastos "+eur(p.gastos):"")+'</div></span><span class="n"><span class="b">'+eur(p.resultado)+'</span><div class="m">de '+eur(p.total)+" ›</div></span></div>"}).join("")+
+  h+=card("Los 16 pisos · "+fmes(J.mes),J.por_piso.map(function(p){return '<div class="row" data-piso="'+esc(p.piso)+'" style="cursor:pointer"><span><span class="b">'+esc(p.piso)+'</span><div class="m">'+p.reservas+" reservas · "+p.noches+" noches · "+p.facturas+" facturas"+(p.gastos_n?" · gastos "+eur(p.gastos):"")+'</div></span><span class="n"><span class="b">'+eur(p.resultado)+'</span><div class="m">de '+eur(p.total)+" ›</div></span></div>"}).join("")+
     '<div class="m" style="margin-top:6px">Resultado = ingresos − comisión − IVA − gastos del piso. Los gastos de toda la empresa ('+eur(J.general)+") no están repartidos por pisos.</div>");
   return h}
 function vFac(){var F=S.fac;if(!F)return card("",'<div class="vac">Cargando…</div>');
@@ -136,7 +136,7 @@ function vPend(){var P=S.ini.pendiente,h="";
   if(+P.sin_pdf)h+=card("",row("Facturas de Holded sin PDF en la base",P.sin_pdf),"rojo");
   h+=card("Quién lo resuelve",'<p><b>Datos de huéspedes:</b> Claude recepción se los pide por el chat de la reserva.</p><p><b>Facturas:</b> Claude Code las hace en Holded en cada revisión (8 veces al día).</p><p><b>Gastos sin piso:</b> tú en la pestaña Gastos, o dime la regla («las de Endesa de tal dirección son de tal piso») y lo hago yo siempre.</p>');
   return h}
-function vComo(){return card("Para qué es esta app",'<p>Es la contabilidad de <b>Loto Nevada S.L.</b>, la empresa que explota los 15 pisos de Loto Group: Cielo, Nieve, Sunset, Montaña, Nirvana, Sol, Luna, Loto, Lakhasmi, Luz, Valle, Silencio, Hamsa, Shiva y Atardecer. Aquí se junta todo lo que entra y todo lo que sale, mes a mes y piso a piso, para que cerrar cada mes con la asesoría sea fácil.</p>')+
+function vComo(){return card("Para qué es esta app",'<p>Es la contabilidad de <b>Loto Nevada S.L.</b>, la empresa que explota los 16 pisos de Loto Group: Cielo, Nieve, Sunset, Montaña, Nirvana, Sol, Luna, Loto, Lakhasmi, Luz, Valle, Silencio, Hamsa, Shiva, Atardecer y Alma. Aquí se junta todo lo que entra y todo lo que sale, mes a mes y piso a piso, para que cerrar cada mes con la asesoría sea fácil.</p>')+
   card("De dónde sale cada número",'<p><b>Ingresos:</b> las reservas de ICNEA, por el mes en que el huésped se va. Al total se le quita la comisión del canal y el IVA del 10 % (desde el 1/12/2026, estancias de 30 noches o menos).</p>'+
     '<p><b>Facturas a huéspedes:</b> las hace Claude Code en <b>Holded</b>, a nombre de Loto Nevada, desde el 1/12/2026. Completa (serie F) si el huésped dejó sus datos; simplificada (serie T) si no los dejó y la estancia es de 400 € o menos. El huésped la descarga en su enlace.</p>'+
     '<p><b>Gastos:</b> las facturas que van a la carpeta de la asesoría (EMPRESA › Loto Nevada): luz, Amazon, gasolina, teléfono, lavandería, programas… El programa las lee solo. Tú solo dices a qué piso va cada una.</p>')+
