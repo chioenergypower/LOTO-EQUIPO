@@ -194,7 +194,7 @@ a{color:var(--lav)}
 <script src="../api.js"></script>
 <script src="../ice.js?v=2026-12-31"></script>
 <script>
-var APPV="2026-12-31-sistema";
+var APPV="2027-01-01-externos";
 /* Todo lo que Chio tenga que pagar, siempre en «Pagos», aunque llegue como correo (Chio 15/12). Lo domiciliado se cobra solo: no. */
 /* Domiciliado (se cobra solo): Prolabor, luz, Digi, teléfono, internet, agua, gas… (Chio 15/12) */
 var DOMIC=/domiciliad|se (la |lo )?cobra sol|\bluz\b|electricidad|endesa|iberdrola|naturgy|repsol|\bdigi\b|movistar|vodafone|orange|yoigo|tel[eé]fono|internet|fibra|\bagua\b|\bgas\b|prolabor · factura/i;
@@ -336,7 +336,7 @@ function vHoy(){
     return det("par"+p.nombres,'<b>'+esc(p.nombres)+'</b> <span class="m">'+p.hechos+"/"+p.total+"</span>"+'<span style="float:right">'+t+"</span>",
       '<div class="chips" style="margin-top:0">'+p.pisos.map(function(x){return '<span class="tag '+(x.estado==="hecho"?"ok":x.estado==="ahora"?"lav":"")+'">'+(x.estado==="hecho"?"✓ ":x.estado==="ahora"?"▶ ":"")+esc(x.piso)+(x.entra?" · entra hoy":"")+"</span>"}).join("")+"</div>")}).join("")+
     ((D.otro_dia||[]).length?'<div class="m" style="margin-top:8px">No llegaría antes de las 18:00: '+esc(D.otro_dia.map(function(x){return x.apartamento}).join(", "))+".</div>":"")+
-    '<div class="m" style="margin-top:8px">La hora es aproximada. El reparto lo lleva Claude. <a href="../recepcion/">Cambio de última hora ›</a></div>':vac("Hoy no hay limpiezas."));
+    '<div class="m" style="margin-top:8px">La hora es aproximada. El reparto lo lleva Claude. <a href="../recepcion/">Cambio de última hora ›</a> · <a href="../externos/">Calendario de pisos externos ›</a></div>':vac("Hoy no hay limpiezas."));
   h+=vHoyMio();
   var co=D.compra||[];
   if(co.length)h+=card("",'<a href="#" class="row" data-ir="compra" style="text-decoration:none;color:inherit;border-top:0;padding:2px 0"><span><b>🛒 Lista de la compra</b> <span class="m">'+pl(co.length,"cosa","cosas")+'</span></span><span class="m">Ver ›</span></a>',co.length>=coMuchas()?"rojo":"");
@@ -611,7 +611,7 @@ function vAdm(){
       var E=G.externos,ms={},o=[];(E.meses||[]).forEach(function(x){if(!ms[x.mes]){ms[x.mes]=[];o.push(x.mes)}ms[x.mes].push(x)});
       h+=card("Pisos externos · limpiezas",(o.map(function(k){var t=0;ms[k].forEach(function(x){t+=x.importe});
         return det("ax"+k,"<b>"+fmes(k)+"</b><span style='float:right' class='b'>"+eur(t)+"</span>",ms[k].map(function(x){return kv("<b>"+esc(x.piso)+"</b> <span class='m'>"+(x.huesped?x.huesped+" con huéspedes":"")+(x.huesped&&x.propietario?" · ":"")+(x.propietario?x.propietario+" de propietario":"")+(x.por_hacer?(x.huesped||x.propietario?" · ":"")+x.por_hacer+" por hacer":"")+"</span>",eur(x.importe))}).join(""))}).join("")||vac("Sin limpiezas."))+
-        '<div class="m" style="margin-top:8px">'+eur(E.huesped)+" con huéspedes · "+eur(E.propietario)+" si viene el propietario. Sin factura. Cobro: "+esc(E.cobro||"")+".</div>")}
+        '<div class="m" style="margin-top:8px">'+eur(E.huesped)+" con huéspedes · "+eur(E.propietario)+" si viene el propietario. Sin factura. Cobro: "+esc(E.cobro||"")+'.</div><div class="m" style="margin-top:8px"><a href="../externos/">Abrir el calendario de pisos externos ›</a></div>')}
     return h+'<div class="m" style="padding:0 4px">Cada reserva cuenta en el mes en que SALE el cliente. Importes de ICNEA. «Para Loto» es una cuenta aproximada (pisos de la empresa: todo menos la comisión; pisos de propietarios: el 30 % con su mínimo); la liquidación de verdad puede variar. '+(g==="todo"?"Suite Avalanch va aparte. ":"")+"Las facturas de gastos (luz, lavandería…) todavía no entran aquí: las tienes en la pestaña Gastos.</div>"}
   var P=ADM.dat;
   if(!P||P.piso!==ADM.piso)return h+card(esc(ADM.piso),vac("Cargando…"));
