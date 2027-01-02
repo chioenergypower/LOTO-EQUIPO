@@ -2,7 +2,7 @@
 // No usa enlaces personales ni librerías de terceros. Todo texto que se pinta pasa por esc(). Con ?demo=1 enseña datos inventados y no se conecta.
 (function () {
   "use strict";
-  var V = "2027-01-02-w2", CFG = window.LOTO, DEMO = /[?&]demo=1(&|$)/.test(location.search), GUARDA = "loto_wa", DURA = 12 * 3600000;
+  var V = "2027-01-02-w3", CFG = window.LOTO, DEMO = /[?&]demo=1(&|$)/.test(location.search), GUARDA = "loto_wa", DURA = 12 * 3600000;
   var S = null, L = null, C = null, E = null, TACH = false, ID = null, FACTOR = null, FIL = "todas", ULT = "", ULTC = "", BORR = {}, FOTOS = {}, ENV = false, T = 0, desde = 0, renueva = null;
   var ERR = { sin_sesion: "La sesión ha caducado. Vuelve a entrar.", sin_permiso: "Esta cuenta no está dada de alta en Recepción.", solo_administracion: "Esto solo lo puede hacer Chio.",
     fuera_de_24h: "Han pasado más de 24 horas desde su último mensaje. WhatsApp no deja escribirle hasta que escriba otra vez.", claudia_enviando: "Claudia está enviando una respuesta ahora mismo. Espera unos segundos y mira lo que ha dicho.",
@@ -210,6 +210,9 @@
     return { yo: "Chio", admin: true, parada: D.parada, prueba: true, chats: D.c.map(function (x) { var u = ult(x), w = !!u[0] && !x.hecho; return { id: x.id, nombre: x.nombre, telefono: x.telefono, ts: iso(u[2]), texto: u[1], tipo: u[3] || "text", suyo: !!u[0], espera: w, persona: w, parado: !!x.parado || D.parada, piso: x.piso, llegada: d(-1), salida: d(3), sin_leer: 0 }; }).sort(function (p, q) { return q.persona - p.persona || (q.ts > p.ts ? 1 : -1); }) };
   }
 
+  function verPass(si) { $("iPass").type = si ? "text" : "password"; $("verPass").textContent = si ? "Ocultar" : "Ver"; $("verPass").setAttribute("aria-pressed", String(si)); }
+  $("verPass").addEventListener("click", function () { verPass($("iPass").type === "password"); $("iPass").focus(); });
+  $("pLogin").addEventListener("submit", function () { verPass(false); });
   window.LOTO_WA_V = V;
   if (DEMO) cargar();
   else {

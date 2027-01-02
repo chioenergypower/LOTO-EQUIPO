@@ -16,6 +16,7 @@ button,input,textarea{font:inherit}button{cursor:pointer}:focus-visible{outline:
 #gate{height:100dvh;overflow:auto;display:flex;padding:16px}.login{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:22px;width:100%;max-width:390px;margin:auto}
 .login h1{font-size:20px;margin-bottom:8px}.login p{color:var(--mt);font-size:14px;margin-bottom:12px}.login label{display:block;font-weight:600;font-size:13px;margin-bottom:4px}
 .fi{width:100%;padding:11px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);font-size:16px;margin-bottom:10px}
+.pw{display:flex;gap:8px;margin-bottom:10px}.pw .fi{margin:0;flex:1;min-width:0}
 .qr{display:block;width:190px;height:190px;background:#fff;border-radius:8px;padding:6px;margin:0 auto 10px}.sec{word-break:break-all;background:var(--bg);padding:8px;border-radius:8px;text-align:center;font-size:13px;margin-bottom:12px}
 .err{color:var(--dn);font-size:14px;font-weight:600;min-height:21px;margin-bottom:4px}.b1{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:12px;width:100%;font-weight:600}.b1:disabled{opacity:.5}
 @media(prefers-color-scheme:dark){.b1,.env{color:#0f141a!important}}.bl{background:none;border:0;color:var(--mt);width:100%;padding:12px}
@@ -46,7 +47,7 @@ button,input,textarea{font:inherit}button{cursor:pointer}:focus-visible{outline:
   <form id="pLogin">
     <p>Entra con tu correo y tu contraseña. Después te pedirá el código de 6 cifras de tu móvil.</p>
     <label for="iMail">Correo</label><input class="fi" id="iMail" type="email" autocomplete="username" inputmode="email">
-    <label for="iPass">Contraseña</label><input class="fi" id="iPass" type="password" autocomplete="current-password">
+    <label for="iPass">Contraseña</label><div class="pw"><input class="fi" id="iPass" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false"><button type="button" class="bt" id="verPass" aria-controls="iPass" aria-pressed="false">Ver</button></div>
     <div class="err" id="eLogin" role="alert"></div><button class="b1" id="bLogin">Entrar</button>
   </form>
   <form id="pAlta" hidden>
