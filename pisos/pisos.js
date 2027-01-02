@@ -8,7 +8,7 @@
   var L = $("lista");
   if (L) {
     var v = (q.get("v") || "").toLowerCase().split(",").filter(Boolean), li = [].slice.call(L.children), sel = li.filter(function (x) { return v.indexOf(x.dataset.s) >= 0; });
-    var filtra = function (n) { var k = 0; li.forEach(function (x) { var si = sel.length ? sel.indexOf(x) >= 0 : n === "p" ? x.dataset.p === "1" : +x.dataset.n >= +n; x.hidden = !si; k += si; }); $("fil").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.value === n); }); };
+    var filtra = function (n) { var k = 0; li.forEach(function (x) { var si = sel.length ? sel.indexOf(x) >= 0 : n === "p" ? x.dataset.p === "1" : n === "0" || x.dataset.n === n; x.hidden = !si; k += si; }); $("fil").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.value === n); }); };
     if (sel.length) { sel.sort(function (a, b) { return v.indexOf(a.dataset.s) - v.indexOf(b.dataset.s); }).forEach(function (x) { L.appendChild(x); }); $("fil").hidden = true; $("todos").hidden = false; }
     $("fil").onclick = function (e) { var b = e.target.closest("button"); if (b) filtra(b.value); }; filtra("0");
   }
