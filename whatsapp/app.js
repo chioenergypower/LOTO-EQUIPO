@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   var DENTRO = window.parent !== window, VISTO = !DENTRO, NPER = 0;   // dentro de Recepción o del panel
-  var V = "2027-01-02-w10", CFG = window.LOTO, DEMO = /[?&]demo=1(&|$)/.test(location.search), GUARDA = "loto_wa", DURA = 30 * 24 * 3600000;
+  var V = "2027-01-02-w11", CFG = window.LOTO, DEMO = /[?&]demo=1(&|$)/.test(location.search), GUARDA = "loto_wa", DURA = 30 * 24 * 3600000;
   var S = null, L = null, C = null, E = null, TACH = false, ID = null, FACTOR = null, FIL = "todas", ULT = "", ULTC = "", BORR = {}, FOTOS = {}, BAJA = {}, FALLO = {}, COLA = [], BAJANDO = 0, VE = null, ADJ = {}, GRAB = null, PREP = null, ENV = false, T = 0, desde = 0, renueva = null;
   var ERR = { sin_sesion: "La sesión ha caducado. Vuelve a entrar.", sin_permiso: "Esta cuenta no está dada de alta en Recepción.", solo_administracion: "Esto solo lo puede hacer Chio.",
     fuera_de_24h: "Han pasado más de 24 horas desde su último mensaje. WhatsApp no deja escribirle hasta que escriba otra vez.", claudia_enviando: "Claudia está enviando una respuesta ahora mismo. Espera unos segundos y mira lo que ha dicho.",
@@ -235,6 +235,22 @@
     if (a.clase !== "audio") { var n = document.createElement("span"); n.className = "n"; n.textContent = a.nombre + " · " + peso(a.b.size); d.append(n); }
     var q = document.createElement("button"); q.className = "bt r"; q.dataset.a = "quitaradj"; q.textContent = "Quitar"; d.append(q);
   }
+  // Catálogo: el enlace del piso se escribe en el mensaje; lo manda la persona con «Enviar».
+  var PISOS = null, CAT = "https://chioenergypower.github.io/LOTO-EQUIPO/pisos/";
+  async function pisos() {
+    menu(false); var d = $("dpi"); $("pib").value = ""; if (!d.open) d.showModal(); pintaPisos();
+    if (!PISOS) try { var r = await fetch("../pisos/pisos.json", { cache: "no-cache" }); if (!r.ok) throw 0; PISOS = await r.json(); pintaPisos(); } catch (e) { $("pil").innerHTML = '<p class="vacio">No se ha podido cargar el catálogo. Cierra y prueba otra vez.</p>'; }
+  }
+  function llano(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  function pintaPisos() {
+    if (!PISOS) { $("pil").innerHTML = '<p class="vacio">Cargando…</p>'; return; }
+    var q = llano($("pib").value.trim()), l = PISOS.filter(function (p) { return !q || llano(p.n + " " + p.e).indexOf(q) >= 0 || q === String(p.p); });
+    $("pil").innerHTML = (q ? "" : '<button class="bt" data-pi="">📖 Todo el catálogo</button>') + l.map(function (p) { return '<button class="bt" data-pi="' + esc(p.s) + '"><b>' + esc(p.n) + "</b> · " + esc(p.e) + " · " + (+p.p) + " personas" + (p.o ? " · empresa" : "") + "</button>"; }).join("") + (l.length ? "" : '<p class="vacio">Ningún piso con ese nombre.</p>');
+  }
+  function ponPiso(s) {
+    var p = PISOS.find(function (x) { return x.s === s; }), t = $("txt"), v = t.value.replace(/\s+$/, "");
+    t.value = BORR[ID] = (v ? v + "\n\n" : "") + (p ? p.n + " · " + p.e + "\n" : "") + CAT + (p ? p.s + "/" : ""); $("dpi").close(); alto(); t.focus();
+  }
   // Las fotos se achican y pierden los datos ocultos (como el lugar donde se hicieron).
   function menu(si) { $("men").hidden = !si; $("clip").setAttribute("aria-expanded", String(si)); }
   // HEIC es el formato de muchas cámaras de móvil y el navegador no suele abrirlo: se convierte aparte, solo cuando hace falta.
@@ -341,7 +357,7 @@
     else if (a === "parar") bot("parar", ID, "Claudia ya no contesta a este cliente."); else if (a === "seguir") bot("seguir", ID, "Claudia vuelve a contestar a este cliente.");
     else if (a === "atendido") bot("atendido", ID, "Marcada como atendida.");
     else if (a === "borrador" && C && C.borrador) { $("txt").value = BORR[ID] = C.borrador; alto(); $("txt").focus(); }
-    else if (b.id === "env") enviar(); else if (b.id === "clip") menu($("men").hidden); else if (b.dataset.ab) { menu(false); $(b.dataset.ab).click(); } else if (b.id === "mic") grabar();
+    else if (b.id === "env") enviar(); else if (b.id === "clip") menu($("men").hidden); else if (b.id === "bpi") pisos(); else if (b.id === "pix") $("dpi").close(); else if (b.dataset.pi !== undefined) ponPiso(b.dataset.pi); else if (b.dataset.ab) { menu(false); $(b.dataset.ab).click(); } else if (b.id === "mic") grabar();
     else if (a === "parargrab") pararGrabar(false); else if (a === "tirar") pararGrabar(true); else if (a === "noprep") { if (PREP && PREP.parar) PREP.parar(); } else if (a === "actualizar") actualizar(); else if (a === "quitaradj") { quitarAdj(ID); pintaAdj(); }
     else if (b.id === "bTodo") { if (L.parada) bot("seguir_todo", null, "Claudia vuelve a contestar."); else if (confirm("¿Parar a Claudia en TODAS las conversaciones? Tendréis que contestar vosotros.")) bot("parar_todo", null, "Claudia está parada en todas."); }
   });
@@ -349,6 +365,7 @@
   $("pAlta").addEventListener("submit", function (e) { e.preventDefault(); verificar("iAlta", "eAlta", "bAlta"); });
   $("pCod").addEventListener("submit", function (e) { e.preventDefault(); verificar("iCod", "eCod", "bCod"); });
   $("q").addEventListener("input", function () { if (L) pintaLista(); });
+  $("pib").addEventListener("input", pintaPisos);
   $("txt").addEventListener("input", function () { if (ID) BORR[ID] = this.value; alto(); });
   $("msgs").addEventListener("click", function (e) { if (e.target.tagName === "IMG") ampliar(e.target); });
   $("msgs").addEventListener("keydown", function (e) { if (e.target.tagName === "IMG" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); ampliar(e.target); } });
