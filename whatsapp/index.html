@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <!-- Solo carga su propio código y solo habla con la base de Loto. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://dotjulmjnnrcijmiauis.supabase.co; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src https://dotjulmjnnrcijmiauis.supabase.co; base-uri 'none'; form-action 'none'">
 <title>WhatsApp · Loto</title>
 <style>
 :root{--bg:#eef1f4;--card:#fff;--fg:#17202b;--mt:#5f6b78;--bd:#dfe5eb;--ac:#0e5a7a;--acl:#e3f0f6;--ok:#1a7f45;--okl:#e3f5ea;--wn:#9a5800;--wnl:#fff1d9;--dn:#b93426;--dnl:#fde8e5;--suyo:#fff;--nos:#d9f2e0;--per:#dceaf9;color-scheme:light}
@@ -32,6 +32,8 @@ button,input,textarea{font:inherit}button{cursor:pointer}:focus-visible{outline:
 #msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:7px}.dia{align-self:center;font-size:12px;color:var(--mt);padding:4px}.m{max-width:min(80%,620px);padding:8px 11px;border-radius:10px;background:var(--nos);align-self:flex-end;white-space:pre-wrap;overflow-wrap:anywhere}.m.s{background:var(--suyo);align-self:flex-start}.m.p{background:var(--per)}.m .h{font-size:12px;color:var(--mt);margin-bottom:2px;white-space:normal}.m .h b{color:var(--fg)}.m .f{display:block;margin-top:5px}.m img{max-width:100%;max-height:340px;border-radius:8px;display:block}
 .av{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 11px;font-size:13px}.av summary{cursor:pointer;font-weight:600}.av p{margin-top:6px}
 .pie{background:var(--card);border-top:1px solid var(--bd);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}.pie .nota{font-size:13px;color:var(--mt);margin-bottom:6px}.esc{display:flex;gap:8px;align-items:flex-end}.esc textarea{flex:1;margin:0;resize:none;min-height:48px;max-height:180px}.env{background:var(--ok);color:#fff;border:0;border-radius:8px;padding:0 18px;height:48px;font-weight:600}.env:disabled{opacity:.5}
+.ic{width:48px;height:48px;padding:0;font-size:20px;flex:none}.ic:disabled{opacity:.5}#adj{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:14px}#adj .n{flex:1;min-width:120px;overflow-wrap:anywhere}#adj img{width:56px;height:56px;object-fit:cover;border-radius:6px}#adj audio{flex:1 1 200px;min-width:0;height:40px}.rec{color:var(--dn);font-weight:700}
+.m audio{display:block;width:260px;max-width:100%;height:44px}.m video{display:block;max-width:100%;max-height:340px;border-radius:8px}@media(max-width:420px){.esc{gap:5px}.ic{width:42px}.env{padding:0 12px}}
 .gr{display:block;width:100%;text-align:left;font-size:14px;font-weight:700;padding:14px 14px 6px;background:none;border:0;color:var(--fg)}.sol{color:var(--mt);border-top:1px solid var(--bd);margin-top:10px;min-height:44px}
 .es{padding:10px 14px;border-bottom:1px solid var(--bd);border-left:4px solid transparent}.es.ur{border-left-color:var(--dn)}.es.on{background:var(--acl)}.es .ab{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:0}.es .l1{display:flex;gap:8px;align-items:baseline}.es .l1 b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.es time{color:var(--mt);font-size:12px}.es .tx{display:block;font-size:14px;margin:3px 0;overflow-wrap:anywhere}.es .bt{margin-top:8px}.es.ok .l1 b,.es.ok .tx{text-decoration:line-through;color:var(--mt)}.sola{display:block;font-size:12px;color:var(--mt);margin-top:6px}
 #pend{max-height:30vh;overflow-y:auto}.pe{display:flex;gap:10px;align-items:center;background:var(--wnl);border-bottom:1px solid var(--bd);padding:8px 14px;font-size:13px}.pe span{flex:1;overflow-wrap:anywhere}.pe .bt{white-space:nowrap}
@@ -68,9 +70,10 @@ button,input,textarea{font:inherit}button{cursor:pointer}:focus-visible{outline:
   <div class="top"><div><b>WhatsApp</b><small id="sub"></small></div><span class="sp"></span><button class="bt" id="bTodo" hidden></button><button class="bt" data-a="salir">Salir</button></div>
   <div id="cintas"></div>
   <div class="dos"><div class="izq"><div class="bus"><input class="fi" id="q" type="search" placeholder="Buscar nombre, teléfono o piso" aria-label="Buscar"><div class="fil" id="fil"></div></div><div id="lista"></div></div>
-  <div class="der"><div class="cab" id="cab" hidden></div><div id="pend"></div><div id="msgs"><p class="vacio">Elige una conversación.</p></div><div class="pie" id="pie" hidden><div class="nota" id="nota"></div><div class="esc"><textarea class="fi" id="txt" rows="1" maxlength="4096" placeholder="Escribe al cliente…" aria-label="Mensaje al cliente"></textarea><button class="env" id="env">Enviar</button></div></div></div></div>
+  <div class="der"><div class="cab" id="cab" hidden></div><div id="pend"></div><div id="msgs"><p class="vacio">Elige una conversación.</p></div><div class="pie" id="pie" hidden><div class="nota" id="nota"></div><div id="adj" hidden></div><div class="esc"><input type="file" id="fich" accept="application/pdf,image/jpeg,image/png,image/webp" hidden><button class="bt ic" id="clip" title="Adjuntar PDF o foto" aria-label="Adjuntar PDF o foto">📎</button><button class="bt ic" id="mic" title="Grabar nota de voz" aria-label="Grabar nota de voz">🎤</button><textarea class="fi" id="txt" rows="1" maxlength="4096" placeholder="Escribe al cliente…" aria-label="Mensaje al cliente"></textarea><button class="env" id="env">Enviar</button></div></div></div></div>
 </div>
 <script src="../config.js"></script>
+<script src="voz.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
