@@ -1,4 +1,4 @@
-// Catálogo público de pisos: idioma, filtro por personas, selección (?v=luna,sol) y fotos ampliadas. No guarda ni envía nada.
+// Catálogo público de pisos: idioma, filtro por personas, selección (?v=luna,sol) y fotos ampliadas. «Me gusta este» abre WhatsApp con el mensaje escrito; lo envía el cliente. Las fechas se recuerdan solo mientras la pestaña está abierta.
 (function () {
   "use strict";
   var H = document.documentElement, $ = function (i) { return document.getElementById(i); }, q = new URLSearchParams(location.search), todo = function (s) { return [].slice.call(document.querySelectorAll(s)); };
@@ -8,9 +8,23 @@
   var L = $("lista");
   if (L) {
     var v = (q.get("v") || "").toLowerCase().split(",").filter(Boolean), li = [].slice.call(L.children), sel = li.filter(function (x) { return v.indexOf(x.dataset.s) >= 0; });
-    var filtra = function (n) { var k = 0; li.forEach(function (x) { var si = sel.length ? sel.indexOf(x) >= 0 : n === "p" ? x.dataset.p === "1" : n === "0" || x.dataset.n === n; x.hidden = !si; k += si; }); $("fil").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.value === n); }); };
+    var filtra = function (n) { var k = 0; li.forEach(function (x) { var si = sel.length ? sel.indexOf(x) >= 0 : n === "p" ? x.dataset.p === "1" : n === "0" || x.dataset.n === n || x.dataset.t === n; x.hidden = !si; k += si; }); $("fil").querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.value === n); }); };
     if (sel.length) { sel.sort(function (a, b) { return v.indexOf(a.dataset.s) - v.indexOf(b.dataset.s); }).forEach(function (x) { L.appendChild(x); }); $("fil").hidden = true; $("todos").hidden = false; }
     $("fil").onclick = function (e) { var b = e.target.closest("button"); if (b) filtra(b.value); }; filtra("0");
+  }
+  var G = $("gus");
+  if (G) {
+    var gl = $("gl"), gs = $("gs"), gp = $("gp"), hoy = new Date(), dos = function (x) { return (x < 10 ? "0" : "") + x; }, iso = function (d) { return d.getFullYear() + "-" + dos(d.getMonth() + 1) + "-" + dos(d.getDate()); };
+    try { var M = JSON.parse(sessionStorage.getItem("loto_fechas") || "{}"); if (M.l >= iso(hoy)) { gl.value = M.l; gs.value = M.s || ""; } gp.value = M.p || ""; if (gp.selectedIndex < 0) gp.value = ""; } catch (e) { /* sin memoria */ }
+    gl.min = iso(hoy);
+    var mira = function () { if (gl.value) { var d = new Date(gl.value + "T12:00"); d.setDate(d.getDate() + 1); gs.min = iso(d); } var mal = !!(gl.value && gs.value && gs.value <= gl.value); $("gm").hidden = !mal; try { sessionStorage.setItem("loto_fechas", JSON.stringify({ l: gl.value, s: gs.value, p: gp.value })); } catch (e) { /* sin memoria */ } return !mal; };
+    G.addEventListener("change", mira); mira();
+    G.onsubmit = function (e) {
+      e.preventDefault(); if (!mira()) { gs.focus(); return; }
+      var T = { es: ["¡Hola! Me gusta este apartamento: ", "Llegada", "Salida", "Personas"], en: ["Hi! I like this apartment: ", "Arrival", "Departure", "Guests"], fr: ["Bonjour ! J’aime cet appartement : ", "Arrivée", "Départ", "Personnes"] }[H.lang], f = function (x) { return x.split("-").reverse().join("/"); };
+      var m = T[0] + G.dataset.n + " 😊" + (gl.value ? "\n" + T[1] + ": " + f(gl.value) : "") + (gs.value ? "\n" + T[2] + ": " + f(gs.value) : "") + (gp.value ? "\n" + T[3] + ": " + gp.value : "") + "\n" + G.dataset.u;
+      location.href = "https://wa.me/" + G.dataset.wa + "?text=" + encodeURIComponent(m);
+    };
   }
   var V = $("v"), F = todo(".pase button"), i = 0, de = null;
   if (!V) return;
