@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<!-- Solo carga su propio código y solo habla con la base de Loto. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://dotjulmjnnrcijmiauis.supabase.co; base-uri 'none'; form-action 'none'">
+<title>WhatsApp · Loto</title>
+<style>
+:root{--bg:#eef1f4;--card:#fff;--fg:#17202b;--mt:#5f6b78;--bd:#dfe5eb;--ac:#0e5a7a;--acl:#e3f0f6;--ok:#1a7f45;--okl:#e3f5ea;--wn:#9a5800;--wnl:#fff1d9;--dn:#b93426;--dnl:#fde8e5;--suyo:#fff;--nos:#d9f2e0;--per:#dceaf9;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f141a;--card:#18202a;--fg:#e8edf2;--mt:#9aa7b4;--bd:#2a3542;--ac:#5fb4d6;--acl:#16313d;--ok:#5fd394;--okl:#13301f;--wn:#f2b355;--wnl:#33260f;--dn:#ff8a7d;--dnl:#3a1916;--suyo:#1f2935;--nos:#17382a;--per:#1b3148;color-scheme:dark}}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+button,input,textarea{font:inherit}button{cursor:pointer}:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#gate{height:100dvh;overflow:auto;display:flex;padding:16px}.login{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:22px;width:100%;max-width:390px;margin:auto}
+.login h1{font-size:20px;margin-bottom:8px}.login p{color:var(--mt);font-size:14px;margin-bottom:12px}.login label{display:block;font-weight:600;font-size:13px;margin-bottom:4px}
+.fi{width:100%;padding:11px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);font-size:16px;margin-bottom:10px}
+.qr{display:block;width:190px;height:190px;background:#fff;border-radius:8px;padding:6px;margin:0 auto 10px}.sec{word-break:break-all;background:var(--bg);padding:8px;border-radius:8px;text-align:center;font-size:13px;margin-bottom:12px}
+.err{color:var(--dn);font-size:14px;font-weight:600;min-height:21px;margin-bottom:4px}.b1{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:12px;width:100%;font-weight:600}.b1:disabled{opacity:.5}
+@media(prefers-color-scheme:dark){.b1,.env{color:#0f141a!important}}.bl{background:none;border:0;color:var(--mt);width:100%;padding:12px}
+#app{height:100dvh;display:flex;flex-direction:column}
+.top{background:var(--card);border-bottom:1px solid var(--bd);padding:calc(8px + env(safe-area-inset-top)) 14px 8px;display:flex;align-items:center;gap:10px}.top b{font-size:17px}.top small{color:var(--mt);display:block;font-size:12px}.top .sp{flex:1}
+.bt{background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:8px 12px;font-size:14px;font-weight:600;min-height:38px}.bt.r{color:var(--dn)}.bt.v{color:var(--ok)}
+.cinta{background:var(--wnl);color:var(--wn);font-size:13px;font-weight:600;padding:6px 14px}.cinta.r{background:var(--dnl);color:var(--dn)}
+.dos{flex:1;min-height:0;display:grid;grid-template-columns:340px 1fr}.izq{background:var(--card);border-right:1px solid var(--bd);display:flex;flex-direction:column;min-height:0}
+.bus{padding:10px 12px;border-bottom:1px solid var(--bd)}.bus .fi{margin:0}.fil{display:flex;gap:6px;padding-top:8px}.fil button{border:1px solid var(--bd);background:var(--bg);color:var(--fg);border-radius:18px;padding:6px 12px;font-size:13px}.fil .on{background:var(--ac);border-color:var(--ac);color:var(--card);font-weight:600}
+#lista{overflow-y:auto;flex:1}.ch{display:block;width:100%;text-align:left;background:none;color:inherit;border:0;border-bottom:1px solid var(--bd);padding:11px 14px}.ch.on{background:var(--acl)}.ch .l1{display:flex;gap:8px;align-items:baseline}.ch .l1 b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ch time{color:var(--mt);font-size:12px}
+.ch .l2{color:var(--mt);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:2px 0}.tg{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:1px 7px;margin:2px 5px 0 0;background:var(--bg);color:var(--mt)}.tg.r{background:var(--dnl);color:var(--dn)}.tg.w{background:var(--wnl);color:var(--wn)}.tg.g{background:var(--okl);color:var(--ok)}
+.der{display:flex;flex-direction:column;min-height:0;min-width:0}.cab{background:var(--card);border-bottom:1px solid var(--bd);padding:9px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.cab .q{flex:1;min-width:150px}.cab small{color:var(--mt);display:block;font-size:13px}#volver{display:none}
+#msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:7px}.dia{align-self:center;font-size:12px;color:var(--mt);padding:4px}.m{max-width:min(80%,620px);padding:8px 11px;border-radius:10px;background:var(--nos);align-self:flex-end;white-space:pre-wrap;overflow-wrap:anywhere}.m.s{background:var(--suyo);align-self:flex-start}.m.p{background:var(--per)}.m .h{font-size:12px;color:var(--mt);margin-bottom:2px;white-space:normal}.m .h b{color:var(--fg)}.m .f{display:block;margin-top:5px}.m img{max-width:100%;max-height:340px;border-radius:8px;display:block}
+.av{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 11px;font-size:13px}.av summary{cursor:pointer;font-weight:600}.av p{margin-top:6px}
+.pie{background:var(--card);border-top:1px solid var(--bd);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}.pie .nota{font-size:13px;color:var(--mt);margin-bottom:6px}.esc{display:flex;gap:8px;align-items:flex-end}.esc textarea{flex:1;margin:0;resize:none;min-height:48px;max-height:180px}.env{background:var(--ok);color:#fff;border:0;border-radius:8px;padding:0 18px;height:48px;font-weight:600}.env:disabled{opacity:.5}
+.vacio{margin:auto;color:var(--mt);text-align:center;padding:24px}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;font-weight:600;max-width:calc(100% - 32px);z-index:9}
+@media(max-width:760px){.dos{grid-template-columns:1fr}.der{display:none}.abierto .izq{display:none}.abierto .der{display:flex}#volver{display:block}.abierto .top{display:none}.abierto .cab{padding-top:calc(9px + env(safe-area-inset-top))}}
+</style>
+</head>
+<body>
+<div id="toast" role="status" hidden></div>
+<div id="gate"><div class="login">
+  <h1>WhatsApp · Loto</h1>
+  <form id="pLogin">
+    <p>Entra con tu correo y tu contraseña. Después te pedirá el código de 6 cifras de tu móvil.</p>
+    <label for="iMail">Correo</label><input class="fi" id="iMail" type="email" autocomplete="username" inputmode="email">
+    <label for="iPass">Contraseña</label><input class="fi" id="iPass" type="password" autocomplete="current-password">
+    <div class="err" id="eLogin" role="alert"></div><button class="b1" id="bLogin">Entrar</button>
+  </form>
+  <form id="pAlta" hidden>
+    <p><b>Primera vez: activa el segundo paso.</b> Abre en tu móvil una aplicación de códigos (Google Authenticator o Microsoft Authenticator), escanea este cuadro y escribe el código de 6 cifras.</p>
+    <img class="qr" id="qr" alt="Código QR para la aplicación de códigos">
+    <p>Si estás en el mismo móvil, copia esta clave en la aplicación:</p><div class="sec" id="qrSec"></div>
+    <label for="iAlta">Código de 6 cifras</label><input class="fi" id="iAlta" inputmode="numeric" autocomplete="one-time-code" maxlength="7">
+    <div class="err" id="eAlta" role="alert"></div><button class="b1" id="bAlta">Activar y entrar</button><button type="button" class="bl" data-a="salir">Cancelar</button>
+  </form>
+  <form id="pCod" hidden>
+    <p>Escribe el código de 6 cifras que sale ahora en la aplicación de códigos de tu móvil.</p>
+    <label for="iCod">Código de 6 cifras</label><input class="fi" id="iCod" inputmode="numeric" autocomplete="one-time-code" maxlength="7">
+    <div class="err" id="eCod" role="alert"></div><button class="b1" id="bCod">Entrar</button><button type="button" class="bl" data-a="salir">Entrar con otra cuenta</button>
+  </form>
+  <p id="pEspera" hidden>Cargando…</p>
+</div></div>
+<div id="app" hidden>
+  <div class="top"><div><b>WhatsApp</b><small id="sub"></small></div><span class="sp"></span><button class="bt" id="bTodo" hidden></button><button class="bt" data-a="salir">Salir</button></div>
+  <div id="cintas"></div>
+  <div class="dos"><div class="izq"><div class="bus"><input class="fi" id="q" type="search" placeholder="Buscar nombre, teléfono o piso" aria-label="Buscar"><div class="fil" id="fil"></div></div><div id="lista"></div></div>
+  <div class="der"><div class="cab" id="cab" hidden></div><div id="msgs"><p class="vacio">Elige una conversación.</p></div><div class="pie" id="pie" hidden><div class="nota" id="nota"></div><div class="esc"><textarea class="fi" id="txt" rows="1" maxlength="4096" placeholder="Escribe al cliente…" aria-label="Mensaje al cliente"></textarea><button class="env" id="env">Enviar</button></div></div></div></div>
+</div>
+<script src="../config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
