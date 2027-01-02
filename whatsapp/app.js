@@ -2,7 +2,7 @@
 // No usa enlaces personales ni librerías de terceros. Todo texto que se pinta pasa por esc(). Con ?demo=1 enseña datos inventados y no se conecta.
 (function () {
   "use strict";
-  var V = "2027-01-02-w6", CFG = window.LOTO, DEMO = /[?&]demo=1(&|$)/.test(location.search), GUARDA = "loto_wa", DURA = 30 * 24 * 3600000;
+  var V = "2027-01-02-w7", CFG = window.LOTO, DEMO = /[?&]demo=1(&|$)/.test(location.search), GUARDA = "loto_wa", DURA = 30 * 24 * 3600000;
   var S = null, L = null, C = null, E = null, TACH = false, ID = null, FACTOR = null, FIL = "todas", ULT = "", ULTC = "", BORR = {}, FOTOS = {}, BAJA = {}, FALLO = {}, COLA = [], BAJANDO = 0, VE = null, ADJ = {}, GRAB = null, ENV = false, T = 0, desde = 0, renueva = null;
   var ERR = { sin_sesion: "La sesión ha caducado. Vuelve a entrar.", sin_permiso: "Esta cuenta no está dada de alta en Recepción.", solo_administracion: "Esto solo lo puede hacer Chio.",
     fuera_de_24h: "Han pasado más de 24 horas desde su último mensaje. WhatsApp no deja escribirle hasta que escriba otra vez.", claudia_enviando: "Claudia está enviando una respuesta ahora mismo. Espera unos segundos y mira lo que ha dicho.",
@@ -215,7 +215,7 @@
   function quitarAdj(id) { if (ADJ[id]) { URL.revokeObjectURL(ADJ[id].u); delete ADJ[id]; } }
   function ponerAdj(id, clase, blob, nombre) { quitarAdj(id); ADJ[id] = { clase: clase, b: blob, nombre: nombre, u: URL.createObjectURL(blob) }; if (ID === id) pintaAdj(); }
   function pintaAdj() {
-    var a = ADJ[ID], d = $("adj"); d.replaceChildren(); d.hidden = !a && !GRAB; $("mic").hidden = $("clip").hidden = !!GRAB;
+    menu(false); var a = ADJ[ID], d = $("adj"); d.replaceChildren(); d.hidden = !a && !GRAB; $("mic").hidden = $("clip").hidden = !!GRAB;
     if (GRAB) { d.innerHTML = '<span class="n rec" role="status">● Grabando <span id="crono">0:00</span></span><button class="bt" data-a="tirar">Cancelar</button><button class="bt v" data-a="parargrab">Terminar</button>'; return; }
     if (!a) return;
     if (a.clase === "document") d.append("📄 "); else { var e = document.createElement(a.clase === "image" ? "img" : "audio"); if (a.clase === "image") e.alt = "Foto para enviar"; else e.controls = true; e.src = a.u; d.append(e); }
@@ -223,8 +223,24 @@
     var q = document.createElement("button"); q.className = "bt r"; q.dataset.a = "quitaradj"; q.textContent = "Quitar"; d.append(q);
   }
   // Las fotos se achican y pierden los datos ocultos (como el lugar donde se hicieron).
+  function menu(si) { $("men").hidden = !si; $("clip").setAttribute("aria-expanded", String(si)); }
+  // HEIC es el formato de muchas cámaras de móvil y el navegador no suele abrirlo: se convierte aparte, solo cuando hace falta.
+  function deHeic(f) {
+    return new Promise(function (ok, no) {
+      var w = new Worker("heic.js"), t = setTimeout(function () { fin(no, new Error("tarda")); }, 60000);
+      function fin(g, v) { clearTimeout(t); w.terminate(); g(v); }
+      w.onerror = function () { fin(no, new Error("heic")); };
+      w.onmessage = function (e) { var r = e.data; if (r.error) { fin(no, new Error("heic")); return; } var c = document.createElement("canvas"); c.width = r.w; c.height = r.a; c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(r.d), r.w, r.a), 0, 0); fin(ok, c); };
+      f.arrayBuffer().then(function (b) { w.postMessage(b, [b]); }, function (e) { fin(no, e); });
+    });
+  }
+  async function abrirFoto(f) {
+    try { return await createImageBitmap(f); } catch (e) { /* puede ser HEIC */ }
+    if (!/^ftyp(hei|hev|mif|msf)/.test(await f.slice(4, 12).text())) throw new Error("foto");
+    return deHeic(f);
+  }
   async function achicar(f) {
-    var m = await createImageBitmap(f), k = Math.min(1, 2000 / Math.max(m.width, m.height)), c = document.createElement("canvas"); c.width = Math.round(m.width * k); c.height = Math.round(m.height * k);
+    var m = await abrirFoto(f), k = Math.min(1, 2000 / Math.max(m.width, m.height)), c = document.createElement("canvas"); c.width = Math.round(m.width * k); c.height = Math.round(m.height * k);
     var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(m, 0, 0, c.width, c.height);
     return new Promise(function (ok, no) { c.toBlob(function (b) { if (b) ok(b); else no(new Error("foto")); }, "image/jpeg", 0.85); });
   }
@@ -232,7 +248,11 @@
     var id = ID; if (!f || !id || GRAB || !C || !C.dentro_24h) return;
     try {
       if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) { if (f.size > 12e6) { toast(ERR.archivo_grande); return; } if (await f.slice(0, 5).text() !== "%PDF-") throw 0; ponerAdj(id, "document", f, f.name); }
-      else if (/^image\//.test(f.type)) ponerAdj(id, "image", await achicar(f), f.name.replace(/\.[^.]*$/, "") + ".jpg");
+      else if (/^image\//.test(f.type) || !f.type) {   // las de la cámara pueden llegar sin tipo
+        $("adj").hidden = false; $("adj").textContent = "Preparando la foto…"; $("clip").disabled = true;
+        try { ponerAdj(id, "image", await achicar(f), (f.name || "foto").replace(/\.[^.]*$/, "") + ".jpg"); }
+        finally { $("clip").disabled = !C || !C.dentro_24h; pintaAdj(); }
+      }
       else throw 0;
       if (ID === id) $("txt").focus();
     } catch (e) { toast(ERR.archivo_no_valido); }
@@ -284,7 +304,7 @@
     else if (a === "parar") bot("parar", ID, "Claudia ya no contesta a este cliente."); else if (a === "seguir") bot("seguir", ID, "Claudia vuelve a contestar a este cliente.");
     else if (a === "atendido") bot("atendido", ID, "Marcada como atendida.");
     else if (a === "borrador" && C && C.borrador) { $("txt").value = BORR[ID] = C.borrador; alto(); $("txt").focus(); }
-    else if (b.id === "env") enviar(); else if (b.id === "clip") $("fich").click(); else if (b.id === "mic") grabar();
+    else if (b.id === "env") enviar(); else if (b.id === "clip") menu($("men").hidden); else if (b.dataset.ab) { menu(false); $(b.dataset.ab).click(); } else if (b.id === "mic") grabar();
     else if (a === "parargrab") pararGrabar(false); else if (a === "tirar") pararGrabar(true); else if (a === "quitaradj") { quitarAdj(ID); pintaAdj(); }
     else if (b.id === "bTodo") { if (L.parada) bot("seguir_todo", null, "Claudia vuelve a contestar."); else if (confirm("¿Parar a Claudia en TODAS las conversaciones? Tendréis que contestar vosotros.")) bot("parar_todo", null, "Claudia está parada en todas."); }
   });
@@ -299,7 +319,7 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") quitarVisor(); });
   // Solo suena uno a la vez.
   document.addEventListener("play", function (e) { document.querySelectorAll("audio,video").forEach(function (a) { if (a !== e.target) a.pause(); }); }, true);
-  $("fich").addEventListener("change", function () { adjuntar(this.files[0]); this.value = ""; });
+  ["fcam", "fgal", "fpdf"].forEach(function (i) { $(i).addEventListener("change", function () { var f = this.files[0]; this.value = ""; adjuntar(f); }); });
   $("txt").addEventListener("paste", function (e) { var f = e.clipboardData && e.clipboardData.files[0]; if (f) { e.preventDefault(); adjuntar(f); } });
   ["dragover", "drop"].forEach(function (n) { document.addEventListener(n, function (e) { if (!e.dataTransfer || [].indexOf.call(e.dataTransfer.types, "Files") < 0) return; e.preventDefault(); if (n === "drop") adjuntar(e.dataTransfer.files[0]); }); });
   $("txt").addEventListener("keydown", function (e) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); enviar(); } });
