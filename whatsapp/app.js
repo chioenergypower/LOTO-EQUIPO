@@ -2,7 +2,7 @@
 // No usa enlaces personales ni librerías de terceros. Todo texto que se pinta pasa por esc(). Con ?demo=1 enseña datos inventados y no se conecta.
 (function () {
   "use strict";
-  var V = "2027-01-02-w3", CFG = window.LOTO, DEMO = /[?&]demo=1(&|$)/.test(location.search), GUARDA = "loto_wa", DURA = 12 * 3600000;
+  var V = "2027-01-02-w4", CFG = window.LOTO, DEMO = /[?&]demo=1(&|$)/.test(location.search), GUARDA = "loto_wa", DURA = 30 * 24 * 3600000;
   var S = null, L = null, C = null, E = null, TACH = false, ID = null, FACTOR = null, FIL = "todas", ULT = "", ULTC = "", BORR = {}, FOTOS = {}, ENV = false, T = 0, desde = 0, renueva = null;
   var ERR = { sin_sesion: "La sesión ha caducado. Vuelve a entrar.", sin_permiso: "Esta cuenta no está dada de alta en Recepción.", solo_administracion: "Esto solo lo puede hacer Chio.",
     fuera_de_24h: "Han pasado más de 24 horas desde su último mensaje. WhatsApp no deja escribirle hasta que escriba otra vez.", claudia_enviando: "Claudia está enviando una respuesta ahora mismo. Espera unos segundos y mira lo que ha dicho.",
@@ -35,16 +35,23 @@
     throw { codigo: (j && (j.message || j.error_code || (typeof j.error === "string" && j.error))) || "error", estado: r.status };
   }
   function auth(r, c, m) { return llamar("/auth/v1" + r, c, m); }
+  // Con dos pestañas abiertas solo renueva una; la otra aprovecha lo que la primera ha guardado.
+  async function renovar() {
+    try { var g = JSON.parse(localStorage.getItem(GUARDA) || "null"); if (S && g && g.s && g.s.c > S.c) { S = g.s; desde = g.d; } } catch (e) {}
+    if (!S || S.c - Date.now() > 120000) return;
+    try { var s = await auth("/token?grant_type=refresh_token", { refresh_token: S.r }); if (S) guardar(s); }
+    catch (e) { throw { codigo: e.estado >= 400 && e.estado < 500 && e.estado !== 429 ? "sin_sesion" : "sin_conexion" }; }
+  }
   async function fresca() {
     if (DEMO || !S) return;
     if (Date.now() - desde > DURA) throw { codigo: "sin_sesion" };
     if (S.c - Date.now() > 120000) return;
-    if (!renueva) renueva = auth("/token?grant_type=refresh_token", { refresh_token: S.r }).then(function (s) { if (S) guardar(s); }, function (e) { if (e.codigo === "sin_conexion") throw e; throw { codigo: "sin_sesion" }; }).finally(function () { renueva = null; });
+    if (!renueva) renueva = (navigator.locks ? navigator.locks.request("loto_wa_renueva", renovar) : renovar()).finally(function () { renueva = null; });
     await renueva;
   }
   async function rpc(f, a) { if (DEMO) return demo(f, a || {}); await fresca(); return llamar("/rest/v1/rpc/" + f, a || {}); }
   async function funcion(c) { if (DEMO) return demo("enviar", c); await fresca(); return llamar("/functions/v1/whatsapp-enviar", c); }
-  function paso(id) { ["pLogin", "pAlta", "pCod", "pEspera"].forEach(function (p) { $(p).hidden = p !== id; }); $("gate").hidden = false; $("app").hidden = true; }
+  function paso(id) { $("pEspera").textContent = "Cargando…"; ["pLogin", "pAlta", "pCod", "pEspera"].forEach(function (p) { $(p).hidden = p !== id; }); $("gate").hidden = false; $("app").hidden = true; }
   async function salir(aviso) {
     if (S && !DEMO) { try { await auth("/logout?scope=local", {}); } catch (e) {} }
     guardar(null); L = C = E = ID = FACTOR = null; ULT = ULTC = ""; BORR = {}; Object.keys(FOTOS).forEach(function (k) { if (FOTOS[k].u) URL.revokeObjectURL(FOTOS[k].u); }); FOTOS = {};
@@ -59,13 +66,15 @@
     catch (e) { guardar(null); paso("pLogin"); $("eLogin").textContent = e.codigo === "sin_conexion" ? ERR.sin_conexion : e.estado === 429 ? "Demasiados intentos. Espera unos minutos." : "Correo o contraseña incorrectos."; }
     $("bLogin").disabled = false;
   }
+  // Supabase manda el cuadro como SVG suelto: hay que convertirlo en imagen.
+  function imagenQr(q) { q = String(q || ""); return /^data:/.test(q) ? q : "data:image/svg+xml;charset=utf-8," + encodeURIComponent(q); }
   async function segundo() {
     paso("pEspera");
     var u = await auth("/user", undefined, "GET"), fs = (u && u.factors) || [], ok = fs.filter(function (f) { return f.factor_type === "totp" && f.status === "verified"; })[0];
     if (ok) { FACTOR = ok.id; $("eCod").textContent = ""; paso("pCod"); $("iCod").focus(); return; }
     for (var i = 0; i < fs.length; i++) { try { await auth("/factors/" + fs[i].id, undefined, "DELETE"); } catch (e) {} }
     var a = await auth("/factors", { factor_type: "totp", friendly_name: "Loto " + Date.now() });
-    FACTOR = a.id; $("qr").src = a.totp.qr_code; $("qrSec").textContent = a.totp.secret; $("eAlta").textContent = ""; paso("pAlta");
+    FACTOR = a.id; $("qr").src = imagenQr(a.totp.qr_code); $("qrSec").textContent = a.totp.secret; $("eAlta").textContent = ""; paso("pAlta");
   }
   async function verificar(campo, aviso, boton) {
     var c = $(campo).value.replace(/\D/g, ""); $(aviso).textContent = "";
@@ -80,7 +89,7 @@
   function malo(e, callado) {
     if (e.codigo === "falta_segundo_paso") { segundo().catch(function () { salir(ERR.sin_sesion); }); return; }
     if (e.codigo === "sin_permiso" || e.codigo === "sin_sesion" || e.estado === 401) { salir(ERR[e.codigo] || ERR.sin_sesion); return; }
-    if (!L) { salir(ERR.sin_conexion); return; }
+    if (!L) { paso("pEspera"); $("pEspera").textContent = "No hay conexión. Lo vuelvo a intentar solo…"; setTimeout(function () { if (!L && S) cargar(); }, 5000); return; }
     if (callado) $("sub").textContent = "Sin conexión. Lo que ves puede no estar al día."; else toast(ERR[e.codigo] || "No se ha podido hacer. Inténtalo otra vez.");
   }
 
