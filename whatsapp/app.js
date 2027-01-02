@@ -2,13 +2,13 @@
 // No usa enlaces personales ni librerías de terceros. Todo texto que se pinta pasa por esc(). Con ?demo=1 enseña datos inventados y no se conecta.
 (function () {
   "use strict";
-  var V = "2027-01-02-w7", CFG = window.LOTO, DEMO = /[?&]demo=1(&|$)/.test(location.search), GUARDA = "loto_wa", DURA = 30 * 24 * 3600000;
-  var S = null, L = null, C = null, E = null, TACH = false, ID = null, FACTOR = null, FIL = "todas", ULT = "", ULTC = "", BORR = {}, FOTOS = {}, BAJA = {}, FALLO = {}, COLA = [], BAJANDO = 0, VE = null, ADJ = {}, GRAB = null, ENV = false, T = 0, desde = 0, renueva = null;
+  var V = "2027-01-02-w8", CFG = window.LOTO, DEMO = /[?&]demo=1(&|$)/.test(location.search), GUARDA = "loto_wa", DURA = 30 * 24 * 3600000;
+  var S = null, L = null, C = null, E = null, TACH = false, ID = null, FACTOR = null, FIL = "todas", ULT = "", ULTC = "", BORR = {}, FOTOS = {}, BAJA = {}, FALLO = {}, COLA = [], BAJANDO = 0, VE = null, ADJ = {}, GRAB = null, PREP = null, ENV = false, T = 0, desde = 0, renueva = null;
   var ERR = { sin_sesion: "La sesión ha caducado. Vuelve a entrar.", sin_permiso: "Esta cuenta no está dada de alta en Recepción.", solo_administracion: "Esto solo lo puede hacer Chio.",
     fuera_de_24h: "Han pasado más de 24 horas desde su último mensaje. WhatsApp no deja escribirle hasta que escriba otra vez.", claudia_enviando: "Claudia está enviando una respuesta ahora mismo. Espera unos segundos y mira lo que ha dicho.",
     demasiados: "Demasiados mensajes seguidos. Espera un minuto.", sin_configurar: "El envío de WhatsApp no está configurado.", rechazado: "WhatsApp no ha aceptado el mensaje. No se ha enviado.",
     sin_respuesta: "WhatsApp no ha contestado y puede que el mensaje haya salido. Míralo antes de repetirlo.", sin_conexion: "No hay conexión. Inténtalo otra vez.",
-    archivo_no_valido: "Ese archivo no se puede enviar. Valen PDF, fotos y notas de voz.", archivo_grande: "El archivo pesa demasiado: como mucho, 12 MB.", archivo_rechazado: "WhatsApp no ha aceptado el archivo. No se ha enviado nada.", pie_largo: "Con un archivo, el texto puede tener como mucho 1.000 letras. Envíalo aparte.",
+    archivo_no_valido: "Ese archivo no se puede enviar. Valen PDF, fotos, vídeos y notas de voz.", archivo_grande: "El archivo pesa demasiado: como mucho, 12 MB.", archivo_rechazado: "WhatsApp no ha aceptado el archivo. No se ha enviado nada.", pie_largo: "Con un archivo, el texto puede tener como mucho 1.000 letras. Envíalo aparte.",
     se_cierra_en_mantenimiento: "Esta avería se tacha sola cuando mantenimiento la termina en su app.", escalada_no_existe: "Ese aviso ya no está.", no_se_puede_reabrir: "Este aviso se cerró en su app y no se puede volver a abrir aquí." };
   var GR = [["estafa", "🚨 Posible estafa"], ["chio", "💶 Decide Chio"], ["contestar", "✍️ Hay que contestar a mano"], ["recepcion", "🔑 Recepción"], ["mantenimiento", "🔧 Mantenimiento"], ["limpieza", "🧺 Limpieza"], ["claude", "📄 Oficina"]];
   var AV = { averia: "Avería", recepcion: "Recepción", limpieza: "Limpieza", chio: "Lo decide Chio", claude: "Oficina", hora_llegada: "Hora de llegada", hora_salida: "Hora de salida" };
@@ -55,7 +55,7 @@
   function paso(id) { $("pEspera").textContent = "Cargando…"; ["pLogin", "pAlta", "pCod", "pEspera"].forEach(function (p) { $(p).hidden = p !== id; }); $("gate").hidden = false; $("app").hidden = true; }
   async function salir(aviso) {
     if (S && !DEMO) { try { await auth("/logout?scope=local", {}); } catch (e) {} }
-    guardar(null); L = C = E = ID = FACTOR = null; ULT = ULTC = ""; BORR = {}; Object.keys(FOTOS).forEach(function (k) { if (FOTOS[k].u) URL.revokeObjectURL(FOTOS[k].u); }); FOTOS = {}; FALLO = {}; COLA = []; cerrarVisor(); pararGrabar(true); Object.keys(ADJ).forEach(quitarAdj);
+    try { sessionStorage.removeItem("loto_wa_vuelta"); } catch (e) {} guardar(null); L = C = E = ID = FACTOR = null; ULT = ULTC = ""; BORR = {}; Object.keys(FOTOS).forEach(function (k) { if (FOTOS[k].u) URL.revokeObjectURL(FOTOS[k].u); }); FOTOS = {}; FALLO = {}; COLA = []; cerrarVisor(); pararGrabar(true); Object.keys(ADJ).forEach(quitarAdj);
     $("lista").innerHTML = ""; $("msgs").innerHTML = ""; $("cab").innerHTML = ""; $("pend").innerHTML = ""; $("txt").value = ""; $("app").classList.remove("abierto");
     ["iPass", "iCod", "iAlta", "qrSec"].forEach(function (i) { if (i === "qrSec") $(i).textContent = ""; else $(i).value = ""; }); $("qr").removeAttribute("src"); $("eLogin").textContent = typeof aviso === "string" ? aviso : ""; paso("pLogin");
   }
@@ -156,7 +156,7 @@
     var e = C.estancia, todo = L.parada, m = $("msgs"), abajo = nuevo || m.scrollHeight - m.scrollTop - m.clientHeight < 80, y = m.scrollTop, det = m.querySelector("details"), abierto = det && det.open;
     $("cab").hidden = false;
     $("cab").innerHTML = '<button class="bt" id="volver" data-a="volver">← Volver</button><div class="q"><b>' + esc(C.nombre || "Cliente") + "</b><small>" + (C.telefono ? "+" + esc(C.telefono) + " · " : "") + (e ? esc(e.piso) + ", del " + dd(e.llegada) + " al " + dd(e.salida) : "reserva sin identificar") + "</small></div>" +
-      (todo ? "" : C.parado ? '<button class="bt v" data-a="seguir">Que siga Claudia</button>' : '<button class="bt r" data-a="parar">Parar a Claudia</button>') + '<button class="bt" data-a="atendido">Atendido</button>';
+      (todo ? "" : C.parado ? '<button class="bt v" data-a="seguir">Que siga Claudia</button>' : '<button class="bt r" data-a="parar">Parar a Claudia</button>') + '<button class="bt" data-a="atendido">Atendido</button><button class="bt" data-a="actualizar" aria-label="Actualizar la aplicación" title="Actualizar">🔄</button>';
     $("pend").innerHTML = E.avisos.filter(function (x) { return !x.cerrada && x.contacto === ID; }).map(function (x) { var g = GR.filter(function (y) { return y[0] === x.grupo; })[0]; return '<div class="pe"><span><b>' + (g ? g[1] : "") + "</b> · " + esc(x.textos[x.textos.length - 1]) + "</span>" + (puede(x) ? '<button class="bt v" data-e="' + (+x.id) + '" data-q="solucionar">✓ Solucionado</button>' : "") + "</div>"; }).join("");
     var h = C.avisos.length ? '<details class="av"' + (abierto ? " open" : "") + "><summary>Avisos que ha pasado Claudia (" + C.avisos.length + ")</summary>" + C.avisos.map(function (a) { return "<p><b>" + esc(AV[a.tipo] || a.tipo) + "</b> · " + cuando(a.ts) + (a.prueba ? " · de prueba, no salió" : "") + "<br>" + esc(a.texto) + "</p>"; }).join("") + "</details>" : "", d = "";
     C.mensajes.forEach(function (x) {
@@ -215,10 +215,11 @@
   function quitarAdj(id) { if (ADJ[id]) { URL.revokeObjectURL(ADJ[id].u); delete ADJ[id]; } }
   function ponerAdj(id, clase, blob, nombre) { quitarAdj(id); ADJ[id] = { clase: clase, b: blob, nombre: nombre, u: URL.createObjectURL(blob) }; if (ID === id) pintaAdj(); }
   function pintaAdj() {
-    menu(false); var a = ADJ[ID], d = $("adj"); d.replaceChildren(); d.hidden = !a && !GRAB; $("mic").hidden = $("clip").hidden = !!GRAB;
+    menu(false); var a = ADJ[ID], d = $("adj"); d.replaceChildren(); var pr = PREP && PREP.id === ID ? PREP : null; d.hidden = !a && !GRAB && !pr; $("mic").hidden = $("clip").hidden = !!GRAB;
     if (GRAB) { d.innerHTML = '<span class="n rec" role="status">● Grabando <span id="crono">0:00</span></span><button class="bt" data-a="tirar">Cancelar</button><button class="bt v" data-a="parargrab">Terminar</button>'; return; }
+    if (pr) { var pt = document.createElement("span"); pt.className = "n"; pt.id = "prept"; pt.setAttribute("role", "status"); pt.textContent = pr.t; d.append(pt); if (pr.parar) { var pc = document.createElement("button"); pc.className = "bt"; pc.dataset.a = "noprep"; pc.textContent = "Cancelar"; d.append(pc); } return; }
     if (!a) return;
-    if (a.clase === "document") d.append("📄 "); else { var e = document.createElement(a.clase === "image" ? "img" : "audio"); if (a.clase === "image") e.alt = "Foto para enviar"; else e.controls = true; e.src = a.u; d.append(e); }
+    if (a.clase === "document") d.append("📄 "); else { var e = document.createElement(a.clase === "image" ? "img" : a.clase); if (a.clase === "image") e.alt = "Foto para enviar"; else { e.controls = true; e.playsInline = true; } e.src = a.u; d.append(e); }
     if (a.clase !== "audio") { var n = document.createElement("span"); n.className = "n"; n.textContent = a.nombre + " · " + peso(a.b.size); d.append(n); }
     var q = document.createElement("button"); q.className = "bt r"; q.dataset.a = "quitaradj"; q.textContent = "Quitar"; d.append(q);
   }
@@ -227,7 +228,7 @@
   // HEIC es el formato de muchas cámaras de móvil y el navegador no suele abrirlo: se convierte aparte, solo cuando hace falta.
   function deHeic(f) {
     return new Promise(function (ok, no) {
-      var w = new Worker("heic.js"), t = setTimeout(function () { fin(no, new Error("tarda")); }, 60000);
+      var w = new Worker("heic.js?v=" + V), t = setTimeout(function () { fin(no, new Error("tarda")); }, 60000);
       function fin(g, v) { clearTimeout(t); w.terminate(); g(v); }
       w.onerror = function () { fin(no, new Error("heic")); };
       w.onmessage = function (e) { var r = e.data; if (r.error) { fin(no, new Error("heic")); return; } var c = document.createElement("canvas"); c.width = r.w; c.height = r.a; c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(r.d), r.w, r.a), 0, 0); fin(ok, c); };
@@ -244,14 +245,38 @@
     var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(m, 0, 0, c.width, c.height);
     return new Promise(function (ok, no) { c.toBlob(function (b) { if (b) ok(b); else no(new Error("foto")); }, "image/jpeg", 0.85); });
   }
+  // Mientras se prepara una foto o un vídeo se ve cómo va, y se puede cancelar.
+  function preparando(id, texto, parar) { PREP = { id: id, t: texto, parar: parar }; if (ID === id) pintaAdj(); return PREP; }
+  function listo(p) { if (PREP === p) PREP = null; if (ID) pintaAdj(); }
+  async function hacerVideo(f, id) {
+    var w, seguro = null, corta, p = preparando(id, "Preparando el vídeo…", function () { corta(new Error("cancelado")); });
+    try { seguro = await navigator.wakeLock.request("screen"); } catch (e) { /* solo evita que se apague la pantalla */ }
+    try {
+      return await new Promise(function (ok, no) {
+        corta = no; if (PREP !== p) { no(new Error("cancelado")); return; }
+        w = new Worker("video.js?v=" + V); w.onerror = function () { no(new Error("no_puede")); };
+        w.onmessage = function (e) { var r = e.data; if (r.p !== undefined) { p.t = "Preparando el vídeo… " + Math.round(r.p * 100) + " %"; if ($("prept") && ID === id) $("prept").textContent = p.t; } else if (r.error) no(new Error(r.error)); else ok(new Blob([r.b], { type: "video/mp4" })); };
+        w.postMessage(f);
+      });
+    } finally { if (w) w.terminate(); if (seguro) seguro.release().catch(function () {}); listo(p); }
+  }
   async function adjuntar(f) {
-    var id = ID; if (!f || !id || GRAB || !C || !C.dentro_24h) return;
+    var id = ID; if (!f || !id || GRAB || !C || !C.dentro_24h) return; if (PREP) { toast("Espera a que termine lo que se está preparando."); return; }
+    var base = (f.name || "").replace(/\.[^.]*$/, "");
     try {
       if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) { if (f.size > 12e6) { toast(ERR.archivo_grande); return; } if (await f.slice(0, 5).text() !== "%PDF-") throw 0; ponerAdj(id, "document", f, f.name); }
+      else if (/^video\//.test(f.type) || /\.(mp4|mov|3gp|m4v)$/i.test(f.name)) {
+        try { ponerAdj(id, "video", await hacerVideo(f, id), (base || "video") + ".mp4"); }
+        catch (e) {
+          if (e.message === "cancelado") return;
+          // Si este navegador no sabe convertirlo pero el original ya vale, se manda tal cual. El servidor comprueba que sea H.264.
+          if (e.message === "no_puede" && f.type === "video/mp4" && f.size < 15.5e6) ponerAdj(id, "video", f, (base || "video") + ".mp4");
+          else { toast(e.message === "largo" ? "El vídeo es demasiado largo para WhatsApp. Como mucho, unos 3 minutos." : "No se ha podido preparar este vídeo. Prueba a grabarlo con «🎥 Grabar vídeo»."); return; }
+        }
+      }
       else if (/^image\//.test(f.type) || !f.type) {   // las de la cámara pueden llegar sin tipo
-        $("adj").hidden = false; $("adj").textContent = "Preparando la foto…"; $("clip").disabled = true;
-        try { ponerAdj(id, "image", await achicar(f), (f.name || "foto").replace(/\.[^.]*$/, "") + ".jpg"); }
-        finally { $("clip").disabled = !C || !C.dentro_24h; pintaAdj(); }
+        var p = preparando(id, "Preparando la foto…");
+        try { ponerAdj(id, "image", await achicar(f), (base || "foto") + ".jpg"); } finally { listo(p); }
       }
       else throw 0;
       if (ID === id) $("txt").focus();
@@ -280,7 +305,7 @@
   function pararGrabar(tira) { var g = GRAB; if (!g) return; g.tira = tira; GRAB = null; clearInterval(g.i); if (g.r.state !== "inactive") g.r.stop(); }
   function alto() { var t = $("txt"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, 180) + "px"; }
   async function enviar() {
-    var id = ID, t = $("txt").value.trim(), a = ADJ[id]; if (GRAB) { toast("Primero termina de grabar."); return; } if ((!t && !a) || ENV || !id) return;
+    var id = ID, t = $("txt").value.trim(), a = ADJ[id]; if (GRAB) { toast("Primero termina de grabar."); return; } if (PREP && PREP.id === id) { toast("Espera a que esté preparado."); return; } if ((!t && !a) || ENV || !id) return;
     if (a && a.clase !== "audio" && t.length > 1000) { toast(ERR.pie_largo); return; }
     var c = { contacto: id, texto: t }; if (a) { c = new FormData(); c.set("contacto", id); if (a.clase !== "audio") c.set("texto", t); c.set("archivo", a.b, a.nombre); }
     ENV = true; $("env").disabled = true; $("env").textContent = "Enviando…";
@@ -305,7 +330,7 @@
     else if (a === "atendido") bot("atendido", ID, "Marcada como atendida.");
     else if (a === "borrador" && C && C.borrador) { $("txt").value = BORR[ID] = C.borrador; alto(); $("txt").focus(); }
     else if (b.id === "env") enviar(); else if (b.id === "clip") menu($("men").hidden); else if (b.dataset.ab) { menu(false); $(b.dataset.ab).click(); } else if (b.id === "mic") grabar();
-    else if (a === "parargrab") pararGrabar(false); else if (a === "tirar") pararGrabar(true); else if (a === "quitaradj") { quitarAdj(ID); pintaAdj(); }
+    else if (a === "parargrab") pararGrabar(false); else if (a === "tirar") pararGrabar(true); else if (a === "noprep") { if (PREP && PREP.parar) PREP.parar(); } else if (a === "actualizar") actualizar(); else if (a === "quitaradj") { quitarAdj(ID); pintaAdj(); }
     else if (b.id === "bTodo") { if (L.parada) bot("seguir_todo", null, "Claudia vuelve a contestar."); else if (confirm("¿Parar a Claudia en TODAS las conversaciones? Tendréis que contestar vosotros.")) bot("parar_todo", null, "Claudia está parada en todas."); }
   });
   $("pLogin").addEventListener("submit", entrar);
@@ -319,7 +344,7 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") quitarVisor(); });
   // Solo suena uno a la vez.
   document.addEventListener("play", function (e) { document.querySelectorAll("audio,video").forEach(function (a) { if (a !== e.target) a.pause(); }); }, true);
-  ["fcam", "fgal", "fpdf"].forEach(function (i) { $(i).addEventListener("change", function () { var f = this.files[0]; this.value = ""; adjuntar(f); }); });
+  ["fcam", "fvid", "fgal", "fpdf"].forEach(function (i) { $(i).addEventListener("change", function () { var f = this.files[0]; this.value = ""; adjuntar(f); }); });
   $("txt").addEventListener("paste", function (e) { var f = e.clipboardData && e.clipboardData.files[0]; if (f) { e.preventDefault(); adjuntar(f); } });
   ["dragover", "drop"].forEach(function (n) { document.addEventListener(n, function (e) { if (!e.dataTransfer || [].indexOf.call(e.dataTransfer.types, "Files") < 0) return; e.preventDefault(); if (n === "drop") adjuntar(e.dataTransfer.files[0]); }); });
   $("txt").addEventListener("keydown", function (e) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); enviar(); } });
@@ -341,21 +366,44 @@
       { id: 3, nombre: "Lucía (ejemplo)", telefono: "34600000003", piso: null, avisos: [], ms: [[1, "Hola, ¿tenéis algo para 4 personas el fin de semana?", 1500]] },
       { id: 4, nombre: "Pablo (ejemplo) <b>&", telefono: "34600000004", piso: "Blessed", avisos: [], borr: "Claro, mirad en el armario de la entrada.", ms: [[1, "El radiador no calienta", 8, "image"], [1, "¿Y las mantas?", 7]] }] };
     var c = D.c.filter(function (x) { return x.id === a.p_contacto || x.id === a.contacto; })[0], ult = function (x) { return x.ms[x.ms.length - 1]; };
-    if (a instanceof FormData) { c = D.c.filter(function (x) { return x.id === +a.get("contacto"); })[0]; var fa = a.get("archivo"), cl = /pdf/.test(fa.type) ? "document" : /^image/.test(fa.type) ? "image" : "audio", tx = a.get("texto") || ""; c.ms.push([0, cl === "document" ? "[documento] " + fa.name + (tx ? "\n" + tx : "") : (cl === "image" ? "[imagen]" : "[audio]") + (tx ? " " + tx : ""), 0, cl, "Chio"]); D.f[c.id * 100 + c.ms.length - 1] = fa; c.parado = true; c.por = "Chio"; return { ok: true }; }
+    if (a instanceof FormData) { c = D.c.filter(function (x) { return x.id === +a.get("contacto"); })[0]; var fa = a.get("archivo"), cl = /pdf/.test(fa.type) ? "document" : /^video/.test(fa.type) ? "video" : /^image/.test(fa.type) ? "image" : "audio", tx = a.get("texto") || ""; c.ms.push([0, cl === "document" ? "[documento] " + fa.name + (tx ? "\n" + tx : "") : (cl === "image" ? "[imagen]" : cl === "video" ? "[vídeo]" : "[audio]") + (tx ? " " + tx : ""), 0, cl, "Chio"]); D.f[c.id * 100 + c.ms.length - 1] = fa; c.parado = true; c.por = "Chio"; return { ok: true }; }
     if (a.medio && D.f[a.medio]) return D.f[a.medio];
     if (a.medio) return new Promise(function (ok) { var k = document.createElement("canvas"); k.width = 320; k.height = 220; var g = k.getContext("2d"); g.fillStyle = "#8aa"; g.fillRect(0, 0, 320, 220); g.fillStyle = "#fff"; g.font = "20px sans-serif"; g.fillText("Foto de ejemplo", 85, 115); k.toBlob(ok); });
     if (f === "enviar") { c.ms.push([0, a.texto, 0, "text", "Chio"]); c.parado = true; c.por = "Chio"; return { ok: true }; }
     if (f === "wa_panel_escaladas") return { avisos: D.e.map(function (x) { var z = D.c.filter(function (y) { return y.id === x.contacto; })[0]; return Object.assign({ nombre: z.nombre, telefono: z.telefono, cerrada: null }, x); }), contestadas: D.c.filter(function (x) { return !ult(x)[0] && ult(x)[4]; }).map(function (x) { return { contacto: x.id, nombre: x.nombre, telefono: x.telefono, ts: iso(ult(x)[2]), por: ult(x)[4] }; }) };
     if (f === "wa_panel_escalada") { D.e.forEach(function (x) { if (x.id === a.p_id) { var si = a.p_accion === "solucionar"; x.cerrada = si ? iso(0) : null; x.por = si ? "Chio" : null; x.a_mano = si; } }); return null; }
     if (f === "wa_panel_bot") { if (/todo/.test(a.p_accion)) D.parada = a.p_accion === "parar_todo"; else if (a.p_accion === "atendido") c.hecho = true; else { c.parado = c.fijo = a.p_accion === "parar"; c.por = "Chio"; } return null; }
-    if (f === "wa_panel_chat") return { id: c.id, nombre: c.nombre, telefono: c.telefono, parado: !!c.parado, fijo: !!c.fijo, parado_por: c.por, dentro_24h: ult(c)[2] < 1440, borrador: ult(c)[0] ? c.borr : null, avisos: c.avisos, estancia: c.piso ? { piso: c.piso, llegada: d(-1), salida: d(3) } : null, mensajes: c.ms.map(function (m, i) { return { id: c.id * 100 + i, ts: iso(m[2]), suyo: !!m[0], tipo: m[3] || "text", texto: m[1], archivo: /^(image|audio|document)$/.test(m[3]) ? m[3] : null, estado: m[0] ? null : "read", por: m[0] ? null : m[4] || "Claudia" }; }) };
+    if (f === "wa_panel_chat") return { id: c.id, nombre: c.nombre, telefono: c.telefono, parado: !!c.parado, fijo: !!c.fijo, parado_por: c.por, dentro_24h: ult(c)[2] < 1440, borrador: ult(c)[0] ? c.borr : null, avisos: c.avisos, estancia: c.piso ? { piso: c.piso, llegada: d(-1), salida: d(3) } : null, mensajes: c.ms.map(function (m, i) { return { id: c.id * 100 + i, ts: iso(m[2]), suyo: !!m[0], tipo: m[3] || "text", texto: m[1], archivo: /^(image|audio|video|document)$/.test(m[3]) ? m[3] : null, estado: m[0] ? null : "read", por: m[0] ? null : m[4] || "Claudia" }; }) };
     return { yo: "Chio", admin: true, parada: D.parada, prueba: true, chats: D.c.map(function (x) { var u = ult(x), w = !!u[0] && !x.hecho; return { id: x.id, nombre: x.nombre, telefono: x.telefono, ts: iso(u[2]), texto: u[1], tipo: u[3] || "text", suyo: !!u[0], espera: w, persona: w, parado: !!x.parado || D.parada, piso: x.piso, llegada: d(-1), salida: d(3), sin_leer: 0 }; }).sort(function (p, q) { return q.persona - p.persona || (q.ts > p.ts ? 1 : -1); }) };
   }
 
   function verPass(si) { $("iPass").type = si ? "text" : "password"; $("verPass").textContent = si ? "Ocultar" : "Ver"; $("verPass").setAttribute("aria-pressed", String(si)); }
   $("verPass").addEventListener("click", function () { verPass($("iPass").type === "password"); $("iPass").focus(); });
   $("pLogin").addEventListener("submit", function () { verPass(false); });
-  window.LOTO_WA_V = V;
+  // ───── actualizar ─────
+  // Se entra otra vez en la última versión, sin perder lo escrito ni la conversación abierta.
+  function actualizar() {
+    if (GRAB || PREP || ENV) { toast("Espera a que termine lo que está en marcha."); return; }
+    if (Object.keys(ADJ).length && !confirm("Tienes un archivo sin enviar y se quitará. ¿Actualizar igualmente?")) return;
+    try { sessionStorage.setItem("loto_wa_vuelta", JSON.stringify({ id: ID, b: BORR })); } catch (e) {}
+    recarga();
+  }
+  function recarga() { var u = new URL(location.href); u.searchParams.set("act", Date.now()); location.replace(u); }
+  async function mirarVersion() {
+    try { var r = await fetch("index.html?act=" + Date.now(), { cache: "no-store" }), m = r.ok && /app\.js\?v=([\w.-]+)/.exec(await r.text()); if (m) $("nueva").hidden = m[1] === V; } catch (e) { /* sin internet: ya se mirará */ }
+  }
+  async function volverDonde() {
+    var g = null; try { g = JSON.parse(sessionStorage.getItem("loto_wa_vuelta") || "null"); sessionStorage.removeItem("loto_wa_vuelta"); } catch (e) {}
+    if (!g) return; BORR = g.b || {}; for (var n = 0; n < 40 && !L; n++) await new Promise(function (ok) { setTimeout(ok, 250); });
+    if (L && !ID && L.chats.some(function (x) { return x.id === g.id; })) abrir(g.id).catch(malo);
+  }
+  // Si el móvil mezcla la página con un programa de otra versión, se vuelve a entrar una vez y se arregla solo.
+  var mia = document.querySelector('script[src*="app.js"]'), igual = mia && mia.getAttribute("src").split("?v=")[1] === V;
+  try { if (!igual && sessionStorage.getItem("loto_wa_mezcla") !== V) { sessionStorage.setItem("loto_wa_mezcla", V); recarga(); return; } } catch (e) {}
+  if (/[?&]act=/.test(location.search)) { var lim = new URL(location.href); lim.searchParams.delete("act"); history.replaceState(null, "", lim); }
+  setInterval(function () { if (!document.hidden) mirarVersion(); }, 300000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) mirarVersion(); });
+  window.LOTO_WA_V = V; volverDonde();
   if (DEMO) cargar();
   else {
     try { var g = JSON.parse(localStorage.getItem(GUARDA) || "null"); if (g && g.s && Date.now() - g.d < DURA) { desde = g.d; S = g.s; } else localStorage.removeItem(GUARDA); } catch (e) {}
