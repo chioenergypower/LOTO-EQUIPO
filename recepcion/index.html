@@ -187,9 +187,10 @@ nav button.neon{border-color:#e0a21a;font-weight:700}
 
 <script src="../config.js"></script>
 <script src="../api.js"></script>
+<script src="../whatsapp/dentro.js?v=2027-01-02-w9"></script>
 <script src="../ice.js?v=2026-12-31"></script>
 <script>
-var APPV="2027-01-01-fotos";
+var APPV="2027-01-02-wa";
 /* Versión nueva: la app NO se recarga mientras haya algo abierto o a medio escribir (el chat, unas instrucciones, un formulario).
    Espera a que esté libre; mientras, sale un aviso arriba para actualizar a mano. */
 var VNUEVA="", ULT_TOQUE=0, ULT_CARGA=0, SIN_CON=false, VOLV=false;
@@ -228,7 +229,7 @@ function recargaNueva(){
 /* Se recarga si no hay nada a medias. Con algo solo abierto o buscado, únicamente tras 10 min sin tocar nada. */
 function puedeRecargar(){
   var hace=1e9; try{hace=Date.now()-(+sessionStorage.getItem("loto_rec_ts")||0)}catch(e){}
-  if(hace<60000||ocupadoFuerte())return false;
+  if(hace<60000||ocupadoFuerte()||(window.LotoWA&&LotoWA.ocupado()))return false;
   if(ocupado())return Date.now()-ULT_TOQUE>600000;
   return document.hidden||Date.now()-ULT_TOQUE>60000;
 }
@@ -510,6 +511,7 @@ function alertar(m,ms){var d=document.createElement("div");d.className="alert i"
 function pintar(){
   var a=document.getElementById("app"), h="";
   if(!D)return;
+  waPon();
   FIRMA=firma();PINT_T=Date.now();
   setTimeout(neonRec,0);
   var vieja=D.ultima_sync&&(Date.now()-new Date(D.ultima_sync))>36e5;
@@ -950,6 +952,15 @@ function neonRec(){
 }
 /* ── 🛡️ Control (solo Chio): avisos automáticos, tareas de Claude recepción, quién usa la app y resumen del mes ── */
 var CTL=null, CTL_ERR="", CTL_MES="";
+/* 📱 WhatsApp con clientes dentro de Recepción (02/01/2027): de momento solo Chio en modo prueba. Tiene su propia entrada; aquí solo se ve cuántos esperan. */
+function waSi(){return !!(window.LotoWA&&esChio()&&ENSAYO)}
+function waCuenta(){var s=document.getElementById("wan");if(s){s.hidden=!LotoWA.n;s.textContent=LotoWA.n}}
+function waPon(){
+  if(waSi()&&!document.querySelector('#tabs [data-t="wa"]')){var b=document.createElement("button");b.dataset.t="wa";b.innerHTML='📱 WhatsApp <span class="nvo" id="wan" hidden></span>';
+    var m=document.querySelector('#tabs [data-t="mensajes"]');m.parentNode.insertBefore(b,m.nextSibling);b.classList.toggle("on",tab==="wa");LotoWA.cambia=waCuenta;LotoWA.avisar()}
+  if(tab==="wa"&&!waSi()){tab="hoy";document.querySelectorAll("#tabs button").forEach(function(b){b.classList.toggle("on",b.dataset.t===tab)})}
+  if(window.LotoWA)LotoWA.ver(tab==="wa");
+}
 function esChio(){return !!(D&&D.yo&&D.yo.nombre==="Chio")}
 async function cargarCtl(){
   if(!esChio())return;

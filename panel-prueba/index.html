@@ -243,15 +243,16 @@ button.icp:hover{background:#fbf4ff}
 <div id="toast"></div>
 <script src="../config.js"></script>
 <script src="../api.js"></script>
+<script src="../whatsapp/dentro.js?v=2027-01-02-w9"></script>
 <script src="../ice.js?v=2026-12-31"></script>
 <script>
-var APPV="2026-12-23-prueba5";
+var APPV="2027-01-02-wa";
 /* Todo lo que Chio tenga que pagar, siempre en «Pagos», aunque llegue como correo (Chio 15/12). Lo domiciliado se cobra solo: no. */
 /* Domiciliado (se cobra solo): Prolabor, luz, Digi, teléfono, internet, agua, gas… (Chio 15/12) */
 var DOMIC=/domiciliad|se (la |lo )?cobra sol|\bluz\b|electricidad|endesa|iberdrola|naturgy|repsol|\bdigi\b|movistar|vodafone|orange|yoigo|tel[eé]fono|internet|fibra|\bagua\b|\bgas\b|prolabor · factura/i;
 var ESPAGO=/n[oó]mina|finiquit|factura (de|del|n[ºo°.])|recibo|cuota|\bpag(ar|o pendiente)|transferencia|impuesto|modelo \d{3}|seguros? sociales|aut[oó]nomos/i;
 function nomPag(j){(j&&j.pendientes||[]).forEach(function(p){if(p.tipo==="email"&&ESPAGO.test(p.titulo||"")&&!DOMIC.test((p.titulo||"")+" "+(p.detalle||"")))p.tipo="pago"});return j}
-var TABS=[["hoy","🏠 Hoy"],["limp","🧹 Limpieza"],["rcp","🛎️ Recepción"],["icnea","📅 ICNEA"],["pagos","💶 Pagos"],["mail","✉️ Emails"],["adm","📊 Admin"],["gan","📈 Ganancias"],["gas","🧾 Gastos"],["nom","👥 Nóminas"],["compra","🛒 Compra"]];
+var TABS=[["hoy","🏠 Hoy"],["limp","🧹 Limpieza"],["rcp","🛎️ Recepción"],["wa","📱 WhatsApp"],["icnea","📅 ICNEA"],["pagos","💶 Pagos"],["mail","✉️ Emails"],["adm","📊 Admin"],["gan","📈 Ganancias"],["gas","🧾 Gastos"],["nom","👥 Nóminas"],["compra","🛒 Compra"]];
 var D=null,TAB="hoy",OPEN={},DRAFT={},BUSY=false,FALLO=null,ULT=0;
 var ADM={piso:"g:todo",gen:null,dat:null,grp:null,carga:false,fallo:0};
 var EQ={dat:null,carga:false,ts:0,fallo:0};
@@ -362,7 +363,7 @@ function importante(){
   return L}
 function motivo(d){var m=[];if(d.estado&&d.estado!=="bien")m.push(d.estado);if(d.sin_asignar)m.push(pl(d.sin_asignar,"piso sin nadie","pisos sin nadie"));if(d.no_llegan)m.push(pl(d.no_llegan,"piso no llega","pisos no llegan"));
   if(tarde(d.acaba)&&!m.length)m.push("acaba ≈"+d.acaba);if(d.decisiones)m.push("decisión tuya");return m.join(" · ")||"revisar"}
-function puntos(){var p={};if(!D)return p;p.compra=(D.compra||[]).length>=coMuchas();p.cl=!!(CH.dat&&CH.dat.sin_leer)||(D.pendientes||[]).some(function(x){return x.tipo==="decision"});
+function puntos(){var p={};if(!D)return p;p.wa=!!(window.LotoWA&&LotoWA.n);p.compra=(D.compra||[]).length>=coMuchas();p.cl=!!(CH.dat&&CH.dat.sin_leer)||(D.pendientes||[]).some(function(x){return x.tipo==="decision"});
   p.dias=(D.dias||[]).slice(0,7).some(function(d){return d.rojo});p.mant=(D.mant.urgentes||[]).length>0;p.rec=(D.recepcion.avisos||[]).length>0;
   p.pagos=(D.pendientes||[]).some(function(x){return x.tipo==="pago"||x.tipo==="cobro"});p.mail=(D.pendientes||[]).some(function(x){return x.tipo==="email"});
   p.rcp=p.rec;p.limp=p.dias;p.ag=(D.pendientes||[]).some(function(x){return x.tipo==="decision"||x.tipo==="aviso"||x.tipo==="info"})||(D.notas_chio||[]).length>0;return p}
@@ -1138,14 +1139,16 @@ document.addEventListener("click",async function(e){var b=e.target.closest&&e.ta
   if(ds.nact){var a3=ds.nact.split("|");r=await nomHacer("activo",{persona:a3[0],si:a3[1]==="1"},a3[1]==="1"?"Activada de nuevo":"Pasada a antiguos",b);if(r&&r.ok)await nomCarga();return}
   if(ds.npn){var n4=$("npn"),p4=$("npp");r=await nomHacer("persona_nueva",{nombre:n4&&n4.value,puesto:p4&&p4.value},"Añadida",b);if(r&&r.ok)await nomCarga();return}});
 
-var VISTAS={hoy:vHoy,limp:vLimp,rcp:vRcp,icnea:vIcnea,pagos:vPagos,mail:vMail,adm:vAdmRes,gan:vGan,gas:vGas,nom:vNom,compra:vCompra};
+var VISTAS={hoy:vHoy,limp:vLimp,rcp:vRcp,wa:function(){return ""},icnea:vIcnea,pagos:vPagos,mail:vMail,adm:vAdmRes,gan:vGan,gas:vGas,nom:vNom,compra:vCompra};
 function pintaNav(){var p=puntos();$("nav").innerHTML=TABS.map(function(t){return '<button type="button" data-t="'+t[0]+'"'+(TAB===t[0]?' class="on"':"")+">"+t[1]+(p[t[0]]?"<i></i>":"")+"</button>"}).join("");
   var on=$("nav").querySelector(".on");if(on&&on.scrollIntoView)try{on.scrollIntoView({block:"nearest",inline:"center"})}catch(e){}}
 function pinta(){
   if(FALLO&&!D){$("main").innerHTML='<div class="centro">'+FALLO+"</div>";$("nav").innerHTML="";return}
   if(!D)return;
   var d=dt(D.fecha);$("hola").textContent="Hola, Chio";$("sub").textContent=DS[d.getDay()]+" "+d.getDate()+" de "+MS[d.getMonth()];$("rf").textContent="↻ "+D.ahora;
-  var sx=calSx();pintaNav();$("main").innerHTML=(VISTAS[TAB]||vHoy)();pintaHoja();calPon(sx)}
+  var sx=calSx();pintaNav();$("main").innerHTML=(VISTAS[TAB]||vHoy)();pintaHoja();calPon(sx);waPon()}
+/* 📱 WhatsApp con clientes (02/01/2027): la misma pantalla, con su propia entrada. Aquí solo se ve si alguien espera. */
+function waPon(){if(!window.LotoWA)return;if(!LotoWA.cambia){LotoWA.cambia=function(){if(D)pintaNav()};LotoWA.avisar()}LotoWA.ver(TAB==="wa")}
 function ir(t){if(t==="cl"){CLO=true;if(puede(CH))cargaCh();pintaHoja();return}t={ag:"hoy",dias:"limp",mant:"hoy",res:"adm",prop:"gan",rec:"rcp",eq:"nom"}[t]||t;HOJA=null;TAB=t;try{sessionStorage.setItem("panel_tab",t)}catch(e){}if(t==="compra"&&CO.dat)cargaCo();if(t==="gan"&&PR.dat&&Date.now()-PR.ts>30000)cargaPr();if(t==="nom"&&EQ.dat&&Date.now()-EQ.ts>60000)cargaEq();if(t==="cl"&&CH.dat)cargaCh();if(t==="gas"&&GA.dat&&Date.now()-GA.ts>60000)cargaGa();if(t==="icnea"&&CAL.dat&&Date.now()-CAL.ts>60000)cargaCal(CAL.desde);pinta();window.scrollTo(0,0)}
 function escribiendo(){var a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))}
 
@@ -1379,7 +1382,7 @@ setInterval(function(){if(!document.hidden)alarmas()},15000);
 pintaBell();
 /* Versión nueva publicada: se recarga sola si no se está escribiendo nada */
 setInterval(async function(){try{var r=await fetch(location.pathname+"?x="+Date.now(),{cache:"no-store"});var m=/var APPV="([^"]+)"/.exec(await r.text());
-  if(m&&m[1]!==APPV&&!BUSY&&!NOC.carga&&!BUS.carga&&!escribiendo()&&!Object.keys(DRAFT).some(function(k){return DRAFT[k]}))location.replace(location.pathname+"?v="+encodeURIComponent(m[1]))}catch(e){}},600000);
+  if(m&&m[1]!==APPV&&!BUSY&&!NOC.carga&&!BUS.carga&&!escribiendo()&&!(window.LotoWA&&LotoWA.ocupado())&&!Object.keys(DRAFT).some(function(k){return DRAFT[k]}))location.replace(location.pathname+"?v="+encodeURIComponent(m[1]))}catch(e){}},600000);
 carga();
 </script>
 </body>

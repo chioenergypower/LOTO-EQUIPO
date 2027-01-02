@@ -2,7 +2,8 @@
 // No usa enlaces personales ni librerías de terceros. Todo texto que se pinta pasa por esc(). Con ?demo=1 enseña datos inventados y no se conecta.
 (function () {
   "use strict";
-  var V = "2027-01-02-w8", CFG = window.LOTO, DEMO = /[?&]demo=1(&|$)/.test(location.search), GUARDA = "loto_wa", DURA = 30 * 24 * 3600000;
+  var DENTRO = window.parent !== window, VISTO = !DENTRO, NPER = 0;   // dentro de Recepción o del panel
+  var V = "2027-01-02-w9", CFG = window.LOTO, DEMO = /[?&]demo=1(&|$)/.test(location.search), GUARDA = "loto_wa", DURA = 30 * 24 * 3600000;
   var S = null, L = null, C = null, E = null, TACH = false, ID = null, FACTOR = null, FIL = "todas", ULT = "", ULTC = "", BORR = {}, FOTOS = {}, BAJA = {}, FALLO = {}, COLA = [], BAJANDO = 0, VE = null, ADJ = {}, GRAB = null, PREP = null, ENV = false, T = 0, desde = 0, renueva = null;
   var ERR = { sin_sesion: "La sesión ha caducado. Vuelve a entrar.", sin_permiso: "Esta cuenta no está dada de alta en Recepción.", solo_administracion: "Esto solo lo puede hacer Chio.",
     fuera_de_24h: "Han pasado más de 24 horas desde su último mensaje. WhatsApp no deja escribirle hasta que escriba otra vez.", claudia_enviando: "Claudia está enviando una respuesta ahora mismo. Espera unos segundos y mira lo que ha dicho.",
@@ -96,7 +97,7 @@
 
   // ───── datos ─────
   async function cargar(callado) {
-    try { var dos = await Promise.all([rpc("wa_panel_lista"), rpc("wa_panel_escaladas")]); if (!S && !DEMO) return; L = dos[0]; E = dos[1]; $("gate").hidden = true; $("app").hidden = false; pintaLista(); if (ID) await abrir(ID, true); }
+    try { var dos = await Promise.all([rpc("wa_panel_lista"), rpc("wa_panel_escaladas")]); if (!S && !DEMO) return; L = dos[0]; E = dos[1]; $("gate").hidden = true; $("app").hidden = false; pintaLista(); if (ID && VISTO) await abrir(ID, true); }
     catch (e) { malo(e, callado); }
   }
   async function abrir(id, sigue) {
@@ -113,6 +114,7 @@
     $("bTodo").hidden = !L.admin; $("bTodo").textContent = L.parada ? "Que siga Claudia" : "Parar a Claudia"; $("bTodo").className = "bt " + (L.parada ? "v" : "r");
     $("cintas").innerHTML = (DEMO ? '<div class="cinta">Demostración: los clientes y mensajes son inventados.</div>' : L.prueba ? '<div class="cinta">En prueba, con el número de pruebas de Meta. El 682 sigue con UpMarket.</div>' : "") + (L.parada ? '<div class="cinta r">Claudia está parada en todas las conversaciones. Contestáis vosotros.</div>' : "");
     $("fil").innerHTML = [["todas", "Todas"], ["escaladas", "Escaladas" + (per ? " · " + per : "")]].map(function (f) { return '<button data-f="' + f[0] + '" aria-pressed="' + (FIL === f[0]) + '"' + (FIL === f[0] ? ' class="on"' : "") + ">" + f[1] + "</button>"; }).join("");
+    NPER = per; avisa();
     document.title = (per ? "(" + per + ") " : "") + "WhatsApp · Loto";
     if (FIL === "escaladas") { pintaEscaladas(q, av); return; }
     var v = L.chats.filter(function (c) { return (!q || [c.nombre, c.telefono, c.piso].join(" ").toLowerCase().indexOf(q) >= 0); });
@@ -388,6 +390,18 @@
     try { sessionStorage.setItem("loto_wa_vuelta", JSON.stringify({ id: ID, b: BORR })); } catch (e) {}
     recarga();
   }
+  // Dentro de otra app: le dice solo cuántos esperan y si hay una conversación abierta. Escondida, no da nada por leído.
+  function avisa() { if (DENTRO) window.parent.postMessage({ loto_wa: 1, n: S || DEMO ? NPER : 0, abierto: $("app").classList.contains("abierto") && !$("app").hidden }, location.origin); }
+  if (DENTRO) {
+    window.lotoWaOcupado = function () {
+      return !!(GRAB || PREP || ENV || Object.keys(ADJ).length || $("txt").value.trim() || Object.keys(BORR).some(function (k) { return BORR[k]; }) ||
+        [].some.call($("gate").querySelectorAll("input"), function (i) { return i.value; }) || (FACTOR && !$("gate").hidden));
+    };
+    window.addEventListener("message", function (e) { if (e.source !== window.parent || e.origin !== location.origin || !e.data || !("loto_wa_ver" in e.data)) return; var a = VISTO; VISTO = !!e.data.loto_wa_ver; if (!VISTO) pararAudio(); else if (!a && L) cargar(true); });
+    window.addEventListener("pagehide", function () { if (S || DEMO) try { sessionStorage.setItem("loto_wa_vuelta", JSON.stringify({ id: ID, b: BORR })); } catch (e) {} });
+    new MutationObserver(avisa).observe($("app"), { attributes: true, attributeFilter: ["class", "hidden"] }); avisa();
+  }
+  function pararAudio() { [].forEach.call(document.querySelectorAll("audio,video"), function (m) { m.pause(); }); }
   function recarga() { var u = new URL(location.href); u.searchParams.set("act", Date.now()); location.replace(u); }
   async function mirarVersion() {
     try { var r = await fetch("index.html?act=" + Date.now(), { cache: "no-store" }), m = r.ok && /app\.js\?v=([\w.-]+)/.exec(await r.text()); if (m) $("nueva").hidden = m[1] === V; } catch (e) { /* sin internet: ya se mirará */ }
