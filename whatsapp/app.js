@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   var DENTRO = window.parent !== window, VISTO = !DENTRO, NPER = 0;   // dentro de Recepción o del panel
-  var V = "2027-01-02-w9", CFG = window.LOTO, DEMO = /[?&]demo=1(&|$)/.test(location.search), GUARDA = "loto_wa", DURA = 30 * 24 * 3600000;
+  var V = "2027-01-02-w10", CFG = window.LOTO, DEMO = /[?&]demo=1(&|$)/.test(location.search), GUARDA = "loto_wa", DURA = 30 * 24 * 3600000;
   var S = null, L = null, C = null, E = null, TACH = false, ID = null, FACTOR = null, FIL = "todas", ULT = "", ULTC = "", BORR = {}, FOTOS = {}, BAJA = {}, FALLO = {}, COLA = [], BAJANDO = 0, VE = null, ADJ = {}, GRAB = null, PREP = null, ENV = false, T = 0, desde = 0, renueva = null;
   var ERR = { sin_sesion: "La sesión ha caducado. Vuelve a entrar.", sin_permiso: "Esta cuenta no está dada de alta en Recepción.", solo_administracion: "Esto solo lo puede hacer Chio.",
     fuera_de_24h: "Han pasado más de 24 horas desde su último mensaje. WhatsApp no deja escribirle hasta que escriba otra vez.", claudia_enviando: "Claudia está enviando una respuesta ahora mismo. Espera unos segundos y mira lo que ha dicho.",
@@ -22,11 +22,20 @@
   function toast(t) { $("toast").textContent = t; $("toast").hidden = false; clearTimeout(T); T = setTimeout(function () { $("toast").hidden = true; }, 5000); }
 
   // ───── sesión ─────
-  function guardar(s) {
+  // La entrada a medias (contraseña sin código) se guarda aparte y solo en esta pestaña: así nunca pisa ni borra la sesión buena de las demás.
+  var MEDIAS = "loto_wa_medias", PROV = false;
+  function leida() { try { var g = JSON.parse(localStorage.getItem(GUARDA) || "null"); return g && g.s && Date.now() - g.d < DURA ? g : null; } catch (e) { return null; } }
+  function guardar(s, medias) {
+    var mia = S && S.r, eraProv = PROV; PROV = !!(s && medias);
     if (s && !desde) desde = Date.now();
     S = s ? { a: s.access_token || s.a, r: s.refresh_token || s.r, c: s.c || Date.now() + (s.expires_in || 3600) * 1000 } : null; if (!S) desde = 0;
-    try { if (S) localStorage.setItem(GUARDA, JSON.stringify({ s: S, d: desde })); else localStorage.removeItem(GUARDA); } catch (e) {}
+    try { if (PROV) sessionStorage.setItem(MEDIAS, JSON.stringify({ s: S, d: desde })); else sessionStorage.removeItem(MEDIAS);
+      if (S && !PROV) localStorage.setItem(GUARDA, JSON.stringify({ s: S, d: desde })); else if (!S && !eraProv && mia) { var g = leida(); if (!g || g.s.r === mia) localStorage.removeItem(GUARDA); } } catch (e) {}
   }
+  // Si otra pestaña (o Recepción, o el panel) ya ha entrado, esta la aprovecha sin volver a pedir nada.
+  function aprovecha() { var g = leida(); if (!g || (S && !PROV) || (S && g.s.r === S.r)) return false; try { sessionStorage.removeItem(MEDIAS); } catch (e) {} PROV = false; S = g.s; desde = g.d; paso("pEspera"); cargar(); return true; }
+  window.addEventListener("storage", function (e) { if (e.key === GUARDA && !DEMO) aprovecha(); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && !DEMO && (!S || PROV)) aprovecha(); });
   async function llamar(ruta, cuerpo, metodo) {
     var F = cuerpo instanceof FormData, h = { apikey: CFG.anon }, r; if (!F) h["Content-Type"] = "application/json"; if (S) h.Authorization = "Bearer " + S.a;
     try { r = await fetch(CFG.url + ruta, { method: metodo || "POST", headers: h, body: cuerpo === undefined ? undefined : F ? cuerpo : JSON.stringify(cuerpo) }); }
@@ -39,9 +48,9 @@
   function auth(r, c, m) { return llamar("/auth/v1" + r, c, m); }
   // Con dos pestañas abiertas solo renueva una; la otra aprovecha lo que la primera ha guardado.
   async function renovar() {
-    try { var g = JSON.parse(localStorage.getItem(GUARDA) || "null"); if (S && g && g.s && g.s.c > S.c) { S = g.s; desde = g.d; } } catch (e) {}
+    try { var g = JSON.parse(localStorage.getItem(GUARDA) || "null"); if (S && !PROV && g && g.s && g.s.c > S.c) { S = g.s; desde = g.d; } } catch (e) {}
     if (!S || S.c - Date.now() > 120000) return;
-    try { var s = await auth("/token?grant_type=refresh_token", { refresh_token: S.r }); if (S) guardar(s); }
+    try { var s = await auth("/token?grant_type=refresh_token", { refresh_token: S.r }); if (S) guardar(s, PROV); }
     catch (e) { throw { codigo: e.estado >= 400 && e.estado < 500 && e.estado !== 429 ? "sin_sesion" : "sin_conexion" }; }
   }
   async function fresca() {
@@ -64,7 +73,7 @@
     ev.preventDefault(); var m = $("iMail").value.trim(), p = $("iPass").value; $("eLogin").textContent = "";
     if (!m || !p) { $("eLogin").textContent = "Escribe tu correo y tu contraseña."; return; }
     $("bLogin").disabled = true;
-    try { guardar(await auth("/token?grant_type=password", { email: m, password: p })); $("iPass").value = ""; await segundo(); }
+    try { var nueva = await auth("/token?grant_type=password", { email: m, password: p }); desde = 0; guardar(nueva, true); $("iPass").value = ""; await segundo(); }
     catch (e) { guardar(null); paso("pLogin"); $("eLogin").textContent = e.codigo === "sin_conexion" ? ERR.sin_conexion : e.estado === 429 ? "Demasiados intentos. Espera unos minutos." : "Correo o contraseña incorrectos."; }
     $("bLogin").disabled = false;
   }
@@ -83,13 +92,14 @@
     if (c.length !== 6) { $(aviso).textContent = "El código tiene 6 cifras."; return; }
     $(boton).disabled = true;
     try {
-      var r = await auth("/factors/" + FACTOR + "/challenge", {}); desde = 0;
-      guardar(await auth("/factors/" + FACTOR + "/verify", { challenge_id: r.id, code: c })); $(campo).value = ""; $("qr").removeAttribute("src"); $("qrSec").textContent = ""; await cargar();
+      var r = await auth("/factors/" + FACTOR + "/challenge", {});
+      var nueva = await auth("/factors/" + FACTOR + "/verify", { challenge_id: r.id, code: c }); desde = 0; guardar(nueva); $(campo).value = ""; $("qr").removeAttribute("src"); $("qrSec").textContent = ""; await cargar();
     } catch (e) { $(aviso).textContent = e.codigo === "sin_conexion" ? ERR.sin_conexion : "Código incorrecto o caducado. Espera al siguiente."; }
     $(boton).disabled = false;
   }
   function malo(e, callado) {
-    if (e.codigo === "falta_segundo_paso") { segundo().catch(function () { salir(ERR.sin_sesion); }); return; }
+    if (e.codigo === "falta_segundo_paso") { segundo().catch(function (x) { if (x && x.codigo === "sin_conexion") { setTimeout(function () { if (S && !document.hidden) cargar(true); }, 5000); return; } salir(ERR.sin_sesion); }); return; }
+    if (e.codigo !== "sin_permiso" && (e.codigo === "sin_sesion" || e.estado === 401)) { var otra = leida(); if (otra && S && !PROV && otra.s.r !== S.r) { S = otra.s; desde = otra.d; setTimeout(function () { if (S) cargar(true); }, 300); return; } }
     if (e.codigo === "sin_permiso" || e.codigo === "sin_sesion" || e.estado === 401) { salir(ERR[e.codigo] || ERR.sin_sesion); return; }
     if (!L) { paso("pEspera"); $("pEspera").textContent = "No hay conexión. Lo vuelvo a intentar solo…"; setTimeout(function () { if (!L && S) cargar(); }, 5000); return; }
     if (callado) $("sub").textContent = "Sin conexión. Lo que ves puede no estar al día."; else toast(ERR[e.codigo] || "No se ha podido hacer. Inténtalo otra vez.");
@@ -350,7 +360,7 @@
   $("txt").addEventListener("paste", function (e) { var f = e.clipboardData && e.clipboardData.files[0]; if (f) { e.preventDefault(); adjuntar(f); } });
   ["dragover", "drop"].forEach(function (n) { document.addEventListener(n, function (e) { if (!e.dataTransfer || [].indexOf.call(e.dataTransfer.types, "Files") < 0) return; e.preventDefault(); if (n === "drop") adjuntar(e.dataTransfer.files[0]); }); });
   $("txt").addEventListener("keydown", function (e) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); enviar(); } });
-  setInterval(function () { if (!document.hidden && L && (S || DEMO) && !ENV) cargar(true); }, 10000);
+  setInterval(function () { if (!document.hidden && L && (S || DEMO) && !ENV && $("gate").hidden) cargar(true); }, 10000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden && L && (S || DEMO)) cargar(true); });
 
   // ───── demostración ─────
@@ -420,7 +430,9 @@
   window.LOTO_WA_V = V; volverDonde();
   if (DEMO) cargar();
   else {
-    try { var g = JSON.parse(localStorage.getItem(GUARDA) || "null"); if (g && g.s && Date.now() - g.d < DURA) { desde = g.d; S = g.s; } else localStorage.removeItem(GUARDA); } catch (e) {}
+    var g0 = leida(); if (g0) { desde = g0.d; S = g0.s; } else try { localStorage.removeItem(GUARDA); g0 = JSON.parse(sessionStorage.getItem(MEDIAS) || "null"); if (g0 && g0.s && Date.now() - g0.d < 3600000) { desde = g0.d; S = g0.s; PROV = true; } } catch (e) {}
+    // Que el móvil no borre lo guardado para hacer sitio.
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) {}
     if (S) { paso("pEspera"); cargar(); } else paso("pLogin");
   }
 })();
