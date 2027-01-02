@@ -37,13 +37,17 @@ button,input,textarea{font:inherit}button{cursor:pointer}:focus-visible{outline:
 .gr{display:block;width:100%;text-align:left;font-size:14px;font-weight:700;padding:14px 14px 6px;background:none;border:0;color:var(--fg)}.sol{color:var(--mt);border-top:1px solid var(--bd);margin-top:10px;min-height:44px}
 .es{padding:10px 14px;border-bottom:1px solid var(--bd);border-left:4px solid transparent}.es.ur{border-left-color:var(--dn)}.es.on{background:var(--acl)}.es .ab{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;padding:0}.es .l1{display:flex;gap:8px;align-items:baseline}.es .l1 b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.es time{color:var(--mt);font-size:12px}.es .tx{display:block;font-size:14px;margin:3px 0;overflow-wrap:anywhere}.es .bt{margin-top:8px}.es.ok .l1 b,.es.ok .tx{text-decoration:line-through;color:var(--mt)}.sola{display:block;font-size:12px;color:var(--mt);margin-top:6px}
 #pend{max-height:30vh;overflow-y:auto}.pe{display:flex;gap:10px;align-items:center;background:var(--wnl);border-bottom:1px solid var(--bd);padding:8px 14px;font-size:13px}.pe span{flex:1;overflow-wrap:anywhere}.pe .bt{white-space:nowrap}
+button.q{background:none;border:0;color:inherit;text-align:left;padding:0;min-width:0}.tg.p{background:var(--acl);color:var(--ac)}
+#dfi{margin:auto;width:min(620px,96vw);max-height:90dvh;overflow-y:auto;border:1px solid var(--bd);border-radius:12px;padding:0 14px 14px;background:var(--card);color:inherit}#dfi .pc{display:flex;gap:8px;align-items:center;position:sticky;top:0;background:var(--card);padding:12px 0 8px;z-index:1}#dfi .ft{flex:1;overflow-wrap:anywhere}
+.idi{font-size:13px;color:var(--mt);display:flex;flex-wrap:wrap;gap:6px;align-items:center}.idi [aria-pressed=true]{background:var(--ac);color:var(--card);border-color:var(--ac)}.fe{border:1px solid var(--bd);border-radius:10px;padding:11px;margin-top:10px}.fe h3{font-size:16px}.fe p{font-size:14px;margin:3px 0;overflow-wrap:anywhere}.fe .no{color:var(--mt);font-size:13px}.fe .fi{margin:6px 0}
+.fb{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#fir .bt{display:block;width:100%;text-align:left;margin-top:6px;overflow-wrap:anywhere}.vt{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--nos);border-radius:8px;padding:10px;margin:8px 0;font-size:14px}
 .vacio{margin:auto;color:var(--mt);text-align:center;padding:24px}
-#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;font-weight:600;max-width:calc(100% - 32px);z-index:9}
+#toast{position:fixed;inset:auto;margin:0;border:0;left:50%;top:70px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;font-weight:600;max-width:calc(100% - 32px);z-index:9}
 @media(max-width:760px){.top{flex-wrap:wrap}.top>div{flex:1 0 100%}.top .sp{display:none}.top .bt{flex:1}.dos{grid-template-columns:1fr}.der{display:none}.abierto .izq{display:none}.abierto .der{display:flex}#volver{display:block}.abierto .top{display:none}.abierto .cab{padding-top:calc(9px + env(safe-area-inset-top))}}
 </style>
 </head>
 <body>
-<div id="toast" role="status" hidden></div>
+<div id="toast" role="status" popover="manual" hidden></div>
 <div id="gate"><div class="login">
   <h1>WhatsApp · Loto</h1>
   <form id="pLogin">
@@ -74,8 +78,9 @@ button,input,textarea{font:inherit}button{cursor:pointer}:focus-visible{outline:
 </div>
 <script src="../config.js"></script>
 <div id="visor" role="dialog" aria-modal="true" aria-label="Foto ampliada" hidden><button class="bt" id="cerrarv" aria-label="Cerrar la foto">✕</button></div>
+<dialog id="dfi" aria-label="Ficha del cliente"></dialog>
 <dialog id="dpi" aria-label="Elegir piso"><div class="pc"><input id="pib" type="search" placeholder="Nombre, edificio o nº de personas" aria-label="Buscar piso" autocomplete="off"><button class="bt" id="pix">Cerrar</button></div><div id="pil"></div></dialog>
-<script src="voz.js?v=2027-01-02-w11"></script>
-<script src="app.js?v=2027-01-02-w11"></script>
+<script src="voz.js?v=2027-01-02-w12"></script>
+<script src="app.js?v=2027-01-02-w12"></script>
 </body>
 </html>

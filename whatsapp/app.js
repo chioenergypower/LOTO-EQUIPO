@@ -3,11 +3,12 @@
 (function () {
   "use strict";
   var DENTRO = window.parent !== window, VISTO = !DENTRO, NPER = 0;   // dentro de Recepción o del panel
-  var V = "2027-01-02-w11", CFG = window.LOTO, DEMO = /[?&]demo=1(&|$)/.test(location.search), GUARDA = "loto_wa", DURA = 30 * 24 * 3600000;
+  var V = "2027-01-02-w12", CFG = window.LOTO, DEMO = /[?&]demo=1(&|$)/.test(location.search), GUARDA = "loto_wa", DURA = 30 * 24 * 3600000;
   var S = null, L = null, C = null, E = null, TACH = false, ID = null, FACTOR = null, FIL = "todas", ULT = "", ULTC = "", BORR = {}, FOTOS = {}, BAJA = {}, FALLO = {}, COLA = [], BAJANDO = 0, VE = null, ADJ = {}, GRAB = null, PREP = null, ENV = false, T = 0, desde = 0, renueva = null;
   var ERR = { sin_sesion: "La sesión ha caducado. Vuelve a entrar.", sin_permiso: "Esta cuenta no está dada de alta en Recepción.", solo_administracion: "Esto solo lo puede hacer Chio.",
     fuera_de_24h: "Han pasado más de 24 horas desde su último mensaje. WhatsApp no deja escribirle hasta que escriba otra vez.", claudia_enviando: "Claudia está enviando una respuesta ahora mismo. Espera unos segundos y mira lo que ha dicho.",
     demasiados: "Demasiados mensajes seguidos. Espera un minuto.", sin_configurar: "El envío de WhatsApp no está configurado.", rechazado: "WhatsApp no ha aceptado el mensaje. No se ha enviado.",
+    reserva_no_existe: "Esa reserva ya no está. Búscala otra vez.", sin_texto: "De ese piso no hay datos para enviar.", no_es_hoy: "Solo se puede marcar mientras dura su estancia.",
     sin_respuesta: "WhatsApp no ha contestado y puede que el mensaje haya salido. Míralo antes de repetirlo.", sin_conexion: "No hay conexión. Inténtalo otra vez.",
     archivo_no_valido: "Ese archivo no se puede enviar. Valen PDF, fotos, vídeos y notas de voz.", archivo_grande: "El archivo pesa demasiado: como mucho, 12 MB.", archivo_rechazado: "WhatsApp no ha aceptado el archivo. No se ha enviado nada.", pie_largo: "Con un archivo, el texto puede tener como mucho 1.000 letras. Envíalo aparte.",
     se_cierra_en_mantenimiento: "Esta avería se tacha sola cuando mantenimiento la termina en su app.", escalada_no_existe: "Ese aviso ya no está.", no_se_puede_reabrir: "Este aviso se cerró en su app y no se puede volver a abrir aquí." };
@@ -19,7 +20,7 @@
   function dia(t) { return new Date(t).toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" }); }
   function dd(f) { var p = String(f).split("-"); return +p[2] + "/" + +p[1]; }
   function cuando(t) { var d = dia(t), h = dia(Date.now()); return d === h ? hm(t) : d === dia(Date.now() - 86400000) ? "ayer" : dd(d); }
-  function toast(t) { $("toast").textContent = t; $("toast").hidden = false; clearTimeout(T); T = setTimeout(function () { $("toast").hidden = true; }, 5000); }
+  function toast(t) { var d = $("toast"); d.textContent = t; d.hidden = false; try { d.hidePopover(); d.showPopover(); } catch (e) { /* navegador antiguo: se ve igual, salvo encima de la ficha */ } clearTimeout(T); T = setTimeout(function () { $("toast").hidden = true; }, 5000); }
 
   // ───── sesión ─────
   // La entrada a medias (contraseña sin código) se guarda aparte y solo en esta pestaña: así nunca pisa ni borra la sesión buena de las demás.
@@ -65,7 +66,7 @@
   function paso(id) { $("pEspera").textContent = "Cargando…"; ["pLogin", "pAlta", "pCod", "pEspera"].forEach(function (p) { $(p).hidden = p !== id; }); $("gate").hidden = false; $("app").hidden = true; }
   async function salir(aviso) {
     if (S && !DEMO) { try { await auth("/logout?scope=local", {}); } catch (e) {} }
-    try { sessionStorage.removeItem("loto_wa_vuelta"); } catch (e) {} guardar(null); L = C = E = ID = FACTOR = null; ULT = ULTC = ""; BORR = {}; Object.keys(FOTOS).forEach(function (k) { if (FOTOS[k].u) URL.revokeObjectURL(FOTOS[k].u); }); FOTOS = {}; FALLO = {}; COLA = []; cerrarVisor(); pararGrabar(true); Object.keys(ADJ).forEach(quitarAdj);
+    try { sessionStorage.removeItem("loto_wa_vuelta"); } catch (e) {} guardar(null); L = C = E = ID = FACTOR = null; ULT = ULTC = ""; BORR = {}; Object.keys(FOTOS).forEach(function (k) { if (FOTOS[k].u) URL.revokeObjectURL(FOTOS[k].u); }); FOTOS = {}; FALLO = {}; COLA = []; cerrarVisor(); cierraFicha(); pararGrabar(true); Object.keys(ADJ).forEach(quitarAdj);
     $("lista").innerHTML = ""; $("msgs").innerHTML = ""; $("cab").innerHTML = ""; $("pend").innerHTML = ""; $("txt").value = ""; $("app").classList.remove("abierto");
     ["iPass", "iCod", "iAlta", "qrSec"].forEach(function (i) { if (i === "qrSec") $(i).textContent = ""; else $(i).value = ""; }); $("qr").removeAttribute("src"); $("eLogin").textContent = typeof aviso === "string" ? aviso : ""; paso("pLogin");
   }
@@ -127,19 +128,19 @@
     NPER = per; avisa();
     document.title = (per ? "(" + per + ") " : "") + "WhatsApp · Loto";
     if (FIL === "escaladas") { pintaEscaladas(q, av); return; }
-    var v = L.chats.filter(function (c) { return (!q || [c.nombre, c.telefono, c.piso].join(" ").toLowerCase().indexOf(q) >= 0); });
+    var v = L.chats.filter(function (c) { return (!q || [c.nombre, c.titular, c.telefono, c.piso].join(" ").toLowerCase().indexOf(q) >= 0); });
     $("lista").innerHTML = v.length ? v.map(function (c) {
-      return '<button class="ch' + (c.id === ID ? " on" : "") + '" data-c="' + (+c.id) + '"><span class="l1"><b>' + esc(c.nombre || (c.telefono ? "+" + c.telefono : "Cliente")) + "</b><time>" + cuando(c.ts) + '</time></span><div class="l2">' + (c.suyo ? "" : "↪ ") + esc(corto(c)) + "</div>" +
-        (c.persona ? '<span class="tg r">Os espera</span>' : c.espera ? '<span class="tg w">Claudia está contestando</span>' : "") + (c.parado && !L.parada ? '<span class="tg w">Claudia parada</span>' : "") + (c.piso ? '<span class="tg">' + esc(c.piso) + " · " + dd(c.llegada) + " a " + dd(c.salida) + "</span>" : "") + (c.sin_leer ? '<span class="tg g">' + (+c.sin_leer) + (c.sin_leer > 1 ? " nuevos" : " nuevo") + "</span>" : "") + "</button>";
+      return '<button class="ch' + (c.id === ID ? " on" : "") + '" data-c="' + (+c.id) + '"><span class="l1"><b>' + esc(quien(c)) + "</b><time>" + cuando(c.ts) + '</time></span><div class="l2">' + (c.suyo ? "" : "↪ ") + esc(corto(c)) + "</div>" +
+        (c.persona ? '<span class="tg r">Os espera</span>' : c.espera ? '<span class="tg w">Claudia está contestando</span>' : "") + (c.parado && !L.parada ? '<span class="tg w">Claudia parada</span>' : "") + (c.piso ? '<span class="tg p">' + esc(c.piso) + " · " + dd(c.llegada) + " a " + dd(c.salida) + "</span>" + (c.mas ? '<span class="tg p">+' + (+c.mas) + (c.mas > 1 ? " pisos" : " piso") + "</span>" : "") + (c.dentro ? '<span class="tg g">✓ Dentro</span>' : "") : '<span class="tg">Sin reserva</span>') + (c.sin_leer ? '<span class="tg g">' + (+c.sin_leer) + (c.sin_leer > 1 ? " nuevos" : " nuevo") + "</span>" : "") + "</button>";
     }).join("") : '<p class="vacio">' + (q ? "No hay nadie con ese nombre, teléfono o piso." : "Todavía no ha escrito nadie.") + "</p>";
   }
-  function quien(x) { return x.nombre || (x.telefono ? "+" + x.telefono : "Cliente"); }
+  function quien(x) { return x.titular || x.nombre || (x.telefono ? "+" + x.telefono : "Cliente"); }
   function hace(t) { var m = Math.max(0, Math.round((Date.now() - new Date(t)) / 60000)); return m < 60 ? "hace " + m + " min" : m < 1440 ? "hace " + Math.floor(m / 60) + " h" : "hace " + Math.floor(m / 1440) + (m < 2880 ? " día" : " días"); }
   function puede(x) { return x.grupo === "chio" || x.grupo === "estafa" ? L.admin : x.grupo !== "mantenimiento" || x.prueba; }
   function pintaEscaladas(q, av) {
     var ok = function (x) { return !q || [x.nombre, x.telefono, x.piso].concat(x.textos || []).join(" ").toLowerCase().indexOf(q) >= 0; }, h = "", n = 0;
     GR.forEach(function (g) {
-      var l = (g[0] === "contestar" ? L.chats.filter(function (c) { return c.persona; }).map(function (c) { return { contacto: c.id, nombre: c.nombre, telefono: c.telefono, piso: c.piso, ts: c.ts, textos: [corto(c)], espera: true }; }) : av.filter(function (x) { return x.grupo === g[0]; })).filter(ok);
+      var l = (g[0] === "contestar" ? L.chats.filter(function (c) { return c.persona; }).map(function (c) { return { contacto: c.id, titular: c.titular, nombre: c.nombre, telefono: c.telefono, piso: c.piso, ts: c.ts, textos: [corto(c)], espera: true }; }) : av.filter(function (x) { return x.grupo === g[0]; })).filter(ok);
       if (!l.length) return; n += l.length;
       h += '<h2 class="gr">' + g[1] + " · " + l.length + "</h2>" + l.map(function (x) { return ficha(x); }).join("");
     });
@@ -155,7 +156,7 @@
       (x.cerrada ? '<span class="tg g">' + (x.por ? "Solucionado por " + esc(x.por) : "Solucionado") + "</span>" : "") + (x.cerrada && g ? '<span class="tg">' + g[1] + "</span>" : "") + (!x.cerrada && x.urgente ? '<span class="tg r">Urgente</span>' : "") + (x.piso ? '<span class="tg">' + esc(x.piso) + "</span>" : "") + (x.prueba ? '<span class="tg w">De prueba</span>' : "") + (!x.cerrada && x.sale_a && new Date(x.sale_a) > Date.now() ? '<span class="tg w">Le llega al técnico a las ' + hm(x.sale_a) + "</span>" : "") + "</button>" +
       (x.espera || (x.cerrada && !x.a_mano) ? "" : x.cerrada ? (x.grupo !== "chio" && x.grupo !== "estafa" || L.admin ? '<button class="bt" data-e="' + (+x.id) + '" data-q="reabrir">Deshacer</button>' : "") : puede(x) ? '<button class="bt v" data-e="' + (+x.id) + '" data-q="solucionar">✓ Solucionado</button>' : '<span class="sola">' + (x.grupo === "mantenimiento" ? "Se tacha sola cuando mantenimiento la termina." : "La cierra Chio.") + "</span>") + "</div>";
   }
-  function tapa(t) { return String(t || "").replace(/\[\[INSTRUCCIONES\]\]/g, "📍 Instrucciones de llegada de su piso (el código no se enseña aquí)").replace(/\[\[WIFI\]\]/g, "📶 Red y contraseña del wifi (no se enseñan aquí)").replace(/\[\[GUEST_APP\]\]/g, "🔗 Enlace de su Guest App"); }
+  function tapa(t) { return String(t || "").replace(/\[\[(INSTRUCCIONES|WIFI|GUEST_APP)(?::([^\]]+))?\]\]/g, function (m, q, p) { p = p ? " de " + p : " de su piso"; return q === "WIFI" ? "📶 Red y contraseña del wifi" + p + " (no se enseñan aquí)" : q === "GUEST_APP" ? "🔗 Enlace de la Guest App" + p : "📍 Instrucciones de llegada" + p + " (el código no se enseña aquí)"; }); }
   function corto(c) { var t = tapa(c.texto); return !t ? "[" + c.tipo + "]" : t.replace(/^\[imagen\]?/, "📷 Foto").replace(/^\[audio\]?/, "🎤 Nota de voz").replace(/^\[vídeo\]?/, "🎬 Vídeo").replace(/^\[documento\]?/, "📄 Documento:").replace(/:$/, ""); }
   function nombreDe(x) { var m = /^\[documento\] ([^\n]+)/.exec(x.texto || ""); return m ? m[1] : "documento"; }
   // Lo que se lee debajo de una foto, un audio o un documento: solo el pie, sin la etiqueta.
@@ -167,7 +168,7 @@
     ULTC = k;
     var e = C.estancia, todo = L.parada, m = $("msgs"), abajo = nuevo || m.scrollHeight - m.scrollTop - m.clientHeight < 80, y = m.scrollTop, det = m.querySelector("details"), abierto = det && det.open;
     $("cab").hidden = false;
-    $("cab").innerHTML = '<button class="bt" id="volver" data-a="volver">← Volver</button><div class="q"><b>' + esc(C.nombre || "Cliente") + "</b><small>" + (C.telefono ? "+" + esc(C.telefono) + " · " : "") + (e ? esc(e.piso) + ", del " + dd(e.llegada) + " al " + dd(e.salida) : "reserva sin identificar") + "</small></div>" +
+    $("cab").innerHTML = '<button class="bt" id="volver" data-a="volver">← Volver</button><button class="q" data-a="ficha" aria-haspopup="dialog"><b>' + esc((act() && act().titular) || C.nombre || "Cliente") + "</b><small>" + (e ? esc(C.estancias.map(function (x) { return x.piso; }).join(" y ") || e.piso) + ", del " + dd(e.llegada) + " al " + dd(e.salida) + (act() && act().dentro ? " · ✓ dentro" : "") : "Sin reserva asignada") + (C.telefono ? " · +" + esc(C.telefono) : "") + '</small></button><button class="bt" data-a="ficha">👤 Ficha</button>' +
       (todo ? "" : C.parado ? '<button class="bt v" data-a="seguir">Que siga Claudia</button>' : '<button class="bt r" data-a="parar">Parar a Claudia</button>') + '<button class="bt" data-a="atendido">Atendido</button><button class="bt" data-a="actualizar" aria-label="Actualizar la aplicación" title="Actualizar">🔄</button>';
     $("pend").innerHTML = E.avisos.filter(function (x) { return !x.cerrada && x.contacto === ID; }).map(function (x) { var g = GR.filter(function (y) { return y[0] === x.grupo; })[0]; return '<div class="pe"><span><b>' + (g ? g[1] : "") + "</b> · " + esc(x.textos[x.textos.length - 1]) + "</span>" + (puede(x) ? '<button class="bt v" data-e="' + (+x.id) + '" data-q="solucionar">✓ Solucionado</button>' : "") + "</div>"; }).join("");
     var h = C.avisos.length ? '<details class="av"' + (abierto ? " open" : "") + "><summary>Avisos que ha pasado Claudia (" + C.avisos.length + ")</summary>" + C.avisos.map(function (a) { return "<p><b>" + esc(AV[a.tipo] || a.tipo) + "</b> · " + cuando(a.ts) + (a.prueba ? " · de prueba, no salió" : "") + "<br>" + esc(a.texto) + "</p>"; }).join("") + "</details>" : "", d = "";
@@ -180,6 +181,49 @@
     $("pie").hidden = false; $("env").disabled = ENV || !C.dentro_24h; $("txt").disabled = $("clip").disabled = $("mic").disabled = !C.dentro_24h;
     $("nota").innerHTML = !C.dentro_24h ? ERR.fuera_de_24h : (C.borrador ? '<button class="bt" data-a="borrador">Usar lo que proponía Claudia</button> ' : "") + (todo ? "Claudia está parada en todas las conversaciones." : C.parado ? (C.fijo ? "Claudia está parada aquí" + (C.parado_por ? " por " + esc(C.parado_por) : "") + " hasta que pulses «Que siga Claudia»." : "Ha contestado " + esc(C.parado_por || "una persona") + ". Claudia vuelve si el cliente escribe y nadie le contesta en 15 minutos.") : "Contesta Claudia. Si escribes tú, ella se aparta de esta conversación.");
   }
+  function act() { return C && (C.estancias || []).filter(function (x) { return x.activa; })[0]; }
+
+  // ───── ficha del cliente: sus pisos, instrucciones, Guest App y envío a mano ─────
+  var F = null, PISF = null, FT = 0;
+  function abreFicha() { if (!C) return; F = { id: ID, l: "es", ver: null, q: "", r: null, piso: "" }; $("dfi").innerHTML = ""; if (!$("dfi").open) $("dfi").showModal(); pintaFicha(); if (!PISF) rpc("wa_panel_pisos").then(function (p) { PISF = p; if (F) pintaFicha(); }).catch(malo); }
+  function cierraFicha() { F = null; if ($("dfi").open) $("dfi").close(); $("dfi").innerHTML = ""; }
+  function botones(k, guest) { return [["instrucciones", "📍 Instrucciones"], ["guest_app", "🔗 Guest App"], ["wifi", "📶 Wifi"]].filter(function (b) { return b[0] !== "guest_app" || guest; }).map(function (b) { return '<button class="bt" data-fv="' + b[0] + '" data-k="' + esc(k) + '">' + b[1] + "</button>"; }).join(""); }
+  function visto(k) {
+    if (!F.ver || F.ver.k !== k) return "";
+    return '<div class="vt">' + (F.ver.t ? esc(F.ver.t) : "Cargando…") + "</div>" + (F.ver.t ? '<button class="env" data-a="enviaficha"' + (C.dentro_24h && !ENV ? "" : " disabled") + ">Enviar al cliente</button>" + (C.dentro_24h ? "" : '<p class="no">' + ERR.fuera_de_24h + "</p>") : "");
+  }
+  function pintaFicha() {
+    if (!F || !C || F.id !== ID) return; var d = $("dfi"), y = d.scrollTop, foco = document.activeElement && document.activeElement.id, es = C.estancias || [];
+    var h = '<div class="pc"><b class="ft">' + esc(C.nombre || "Cliente") + (C.telefono ? " · +" + esc(C.telefono) : "") + '</b><button class="bt" data-a="cierraficha">Cerrar</button></div><div class="idi">Idioma de lo que se envía: ' + [["es", "Español"], ["en", "Inglés"]].map(function (l) { return '<button class="bt" data-fl="' + l[0] + '" aria-pressed="' + (F.l === l[0]) + '">' + l[1] + "</button>"; }).join("") + "</div>";
+    h += es.map(function (e) {
+      var k = "r:" + e.clave, n = (+e.adultos || 0) + (+e.ninos || 0);
+      return '<section class="fe"><h3>' + esc(e.piso) + (e.edificio ? " · " + esc(e.edificio) : "") + "</h3><p><b>" + esc(e.titular || "Sin nombre") + "</b><br>Del " + dd(e.llegada) + " al " + dd(e.salida) + (n ? " · " + n + " personas" : "") + (e.canal ? " · " + esc(e.canal) : "") + (e.hora ? " · llega a las " + esc(e.hora) : "") + "</p>" +
+        (e.pago_pendiente ? '<span class="tg r">Pago pendiente</span>' : "") + (e.dentro ? '<span class="tg g">✓ Dentro desde las ' + hm(e.dentro.hora) + " (" + esc(e.dentro.por) + (e.dentro.prueba ? ", de prueba" : "") + ")</span>" : "") + (e.completo ? "" : '<span class="tg w">Datos a medias</span>') +
+        '<div class="fb">' + botones(k, e.guest) + (e.hoy ? '<button class="bt v" data-fa="' + (e.dentro ? "fuera" : "dentro") + '" data-k="' + esc(k) + '">' + (e.dentro ? "Quitar «dentro»" : "✓ Ya están dentro") + "</button>" : "") + '<button class="bt r" data-fa="quitar" data-k="' + esc(k) + '">No es su reserva</button></div>' + visto(k) + "</section>";
+    }).join("");
+    h += '<section class="fe"><h3>' + (es.length ? "Añadir otra reserva suya" : "¿De quién es este número?") + '</h3><p class="no">Busca por su nombre o por el piso y elige la reserva. Claudia también lo sabrá.</p><input class="fi" id="fiq" type="search" autocomplete="off" aria-label="Buscar reserva" placeholder="Nombre del cliente o piso" value="' + esc(F.q) + '"><div id="fir">' + (F.r ? (F.r.length ? F.r.map(function (x) { return '<button class="bt" data-fa="poner" data-k="r:' + esc(x.clave) + '"><b>' + esc(x.titular || "Sin nombre") + "</b><br>" + esc(x.piso) + " · " + dd(x.llegada) + " a " + dd(x.salida) + "</button>"; }).join("") : '<p class="no">No hay ninguna reserva con eso.</p>') : "") + "</div></section>";
+    h += '<section class="fe"><h3>Enviar los datos de un piso</h3><p class="no">Sin asignarle ninguna reserva.</p><select class="fi" id="fip" aria-label="Piso"><option value="">Elige el piso…</option>' + (PISF || []).map(function (p) { return '<option value="' + esc(p.id) + '"' + (F.piso === p.id ? " selected" : "") + ">" + esc(p.id) + (p.edificio ? " · " + esc(p.edificio) : "") + "</option>"; }).join("") + "</select>" + (F.piso ? '<div class="fb">' + botones("p:" + F.piso, false) + "</div>" + visto("p:" + F.piso) : "") + "</section>";
+    d.innerHTML = h; d.scrollTop = y; if (foco === "fiq" || foco === "fip") { var i = $(foco); i.focus(); if (foco === "fiq") i.setSelectionRange(i.value.length, i.value.length); }
+  }
+  function deK(k) { return k.slice(0, 2) === "r:" ? { clave: k.slice(2), piso: null } : { clave: null, piso: k.slice(2) }; }
+  async function verTexto(q, k) {
+    var f = F, v = f.ver = { q: q, k: k, t: "", l: f.l }, x = deK(k); pintaFicha();
+    try { var r = await rpc("wa_panel_texto", { p_contacto: f.id, p_que: q, p_piso: x.piso, p_clave: x.clave, p_idioma: f.l }); if (F === f && f.ver === v) { v.t = r.texto; pintaFicha(); } } catch (e) { if (F === f && f.ver === v) { f.ver = null; pintaFicha(); } malo(e); }
+  }
+  async function enviaFicha() {
+    var f = F, v = f && f.ver; if (!v || !v.t || ENV) return; var x = deK(v.k), e = (C.estancias || []).filter(function (z) { return z.clave === x.clave; })[0];
+    if (e && e.pago_pendiente && v.q !== "guest_app" && !confirm("Esta reserva está pendiente de pago. ¿Enviarlo igualmente?")) return;
+    ENV = true; pintaFicha();
+    try { var r = await funcion({ contacto: f.id, ficha: { que: v.q, piso: x.piso, clave: x.clave, idioma: v.l } }); ENV = false; if (F === f) cierraFicha(); toast(r && r.aviso ? "Enviado, pero no ha quedado apuntado en la conversación. No lo repitas." : "Enviado."); await cargar(true); $("msgs").scrollTop = $("msgs").scrollHeight; }
+    catch (er) { ENV = false; if (F) pintaFicha(); malo(er); }
+  }
+  async function asigna(a, k, b) {
+    var f = F; if (a === "quitar" && !confirm("¿Quitarle esta reserva a este número? La reserva no se toca.")) return; b.disabled = true;
+    try { var r = await rpc("wa_panel_asignar", { p_contacto: f.id, p_clave: deK(k).clave, p_accion: a }); f.ver = null; if (a === "poner") { f.q = ""; f.r = null; } await cargar(true); if (F === f) pintaFicha(); toast(a === "poner" ? "Reserva asignada. Claudia ya lo sabe." : a === "quitar" ? "Quitada." : a === "dentro" ? (r && r.prueba ? "Apuntado aquí. En pruebas no pasa a Recepción." : "Apuntado. Sale también en Llegadas de Recepción.") : "Quitado."); }
+    catch (e) { b.disabled = false; malo(e); }
+  }
+  async function buscaReserva() { var f = F; if (!f) return; var q = f.q.trim(); if (q.length < 2) { f.r = null; pintaFicha(); return; } try { var r = await rpc("wa_panel_reservas", { p_busca: q }); if (F === f && f.q.trim() === q) { f.r = r; pintaFicha(); } } catch (e) { malo(e); } }
+
   function ponFoto(id, suena) {
     var s = document.querySelector('[data-foto="' + id + '"]'), f = FOTOS[id], m = $("msgs"); if (!s || !f || f.clase === "document") return;
     if (!f.el) {
@@ -346,14 +390,14 @@
   }
   async function escalada(b) { b.disabled = true; try { await rpc("wa_panel_escalada", { p_id: +b.dataset.e, p_accion: b.dataset.q }); toast(b.dataset.q === "solucionar" ? "Solucionado. Queda tachado en «Solucionadas»." : "Vuelve a estar pendiente."); await cargar(true); } catch (e) { b.disabled = false; malo(e); } }
   async function bot(a, c, ok) { try { await rpc("wa_panel_bot", { p_accion: a, p_contacto: c }); toast(ok); await cargar(true); } catch (e) { malo(e); } }
-  function volver() { pararGrabar(true); ID = C = null; ULTC = ""; $("app").classList.remove("abierto"); $("pend").innerHTML = ""; $("cab").hidden = true; $("pie").hidden = true; $("msgs").innerHTML = '<p class="vacio">Elige una conversación.</p>'; pintaLista(true); }
+  function volver() { cierraFicha(); pararGrabar(true); ID = C = null; ULTC = ""; $("app").classList.remove("abierto"); $("pend").innerHTML = ""; $("cab").hidden = true; $("pie").hidden = true; $("msgs").innerHTML = '<p class="vacio">Elige una conversación.</p>'; pintaLista(true); }
 
   document.addEventListener("click", function (ev) {
     var b = ev.target.closest("button"); if (!b) return;
-    if (b.dataset.e) { escalada(b); return; }
+    if (b.dataset.e) { escalada(b); return; } if (b.dataset.fv) { verTexto(b.dataset.fv, b.dataset.k); return; } if (b.dataset.fa) { asigna(b.dataset.fa, b.dataset.k, b); return; } if (b.dataset.fl) { F.l = b.dataset.fl; if (F.ver) verTexto(F.ver.q, F.ver.k); else pintaFicha(); return; }
     if (b.dataset.c) { abrir(+b.dataset.c).catch(malo); return; } if (b.dataset.f) { FIL = b.dataset.f; pintaLista(true); return; } if (b.dataset.v) { foto(+b.dataset.v, b); return; }
     var a = b.dataset.a;
-    if (a === "tachadas") { TACH = !TACH; pintaLista(true); } else if (a === "salir") salir(); else if (a === "volver") volver();
+    if (a === "tachadas") { TACH = !TACH; pintaLista(true); } else if (a === "salir") salir(); else if (a === "volver") volver(); else if (a === "ficha") abreFicha(); else if (a === "cierraficha") cierraFicha(); else if (a === "enviaficha") enviaFicha();
     else if (a === "parar") bot("parar", ID, "Claudia ya no contesta a este cliente."); else if (a === "seguir") bot("seguir", ID, "Claudia vuelve a contestar a este cliente.");
     else if (a === "atendido") bot("atendido", ID, "Marcada como atendida.");
     else if (a === "borrador" && C && C.borrador) { $("txt").value = BORR[ID] = C.borrador; alto(); $("txt").focus(); }
@@ -366,6 +410,9 @@
   $("pCod").addEventListener("submit", function (e) { e.preventDefault(); verificar("iCod", "eCod", "bCod"); });
   $("q").addEventListener("input", function () { if (L) pintaLista(); });
   $("pib").addEventListener("input", pintaPisos);
+  $("dfi").addEventListener("input", function (e) { if (F && e.target.id === "fiq") { F.q = e.target.value; clearTimeout(FT); FT = setTimeout(buscaReserva, 400); } });
+  $("dfi").addEventListener("change", function (e) { if (F && e.target.id === "fip") { F.piso = e.target.value; F.ver = null; pintaFicha(); } });
+  $("dfi").addEventListener("close", function () { if ($("dfi").open) return; F = null; $("dfi").innerHTML = ""; });
   $("txt").addEventListener("input", function () { if (ID) BORR[ID] = this.value; alto(); });
   $("msgs").addEventListener("click", function (e) { if (e.target.tagName === "IMG") ampliar(e.target); });
   $("msgs").addEventListener("keydown", function (e) { if (e.target.tagName === "IMG" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); ampliar(e.target); } });
@@ -382,6 +429,7 @@
 
   // ───── demostración ─────
   var D = null;
+  function demoEs(c, d) { return c.piso ? [{ clave: "x" + c.id, piso: c.piso, edificio: "Alpes 2", titular: c.nombre + " Apellido", llegada: d(-1), salida: d(3), adultos: 2, ninos: 2, canal: "Booking", guest: true, hoy: true, activa: true, completo: true, dentro: c.id === 2 ? { hora: new Date().toISOString(), por: "Claudia" } : null }] : []; }
   function demo(f, a) {
     var ya = Date.now(), iso = function (min) { return new Date(ya - min * 60000).toISOString(); }, d = function (n) { return dia(ya + n * 86400000); };
     if (!D) D = { parada: false, n: 100, f: {}, e: [
@@ -398,12 +446,17 @@
     if (a instanceof FormData) { c = D.c.filter(function (x) { return x.id === +a.get("contacto"); })[0]; var fa = a.get("archivo"), cl = /pdf/.test(fa.type) ? "document" : /^video/.test(fa.type) ? "video" : /^image/.test(fa.type) ? "image" : "audio", tx = a.get("texto") || ""; c.ms.push([0, cl === "document" ? "[documento] " + fa.name + (tx ? "\n" + tx : "") : (cl === "image" ? "[imagen]" : cl === "video" ? "[vídeo]" : "[audio]") + (tx ? " " + tx : ""), 0, cl, "Chio"]); D.f[c.id * 100 + c.ms.length - 1] = fa; c.parado = true; c.por = "Chio"; return { ok: true }; }
     if (a.medio && D.f[a.medio]) return D.f[a.medio];
     if (a.medio) return new Promise(function (ok) { var k = document.createElement("canvas"); k.width = 320; k.height = 220; var g = k.getContext("2d"); g.fillStyle = "#8aa"; g.fillRect(0, 0, 320, 220); g.fillStyle = "#fff"; g.font = "20px sans-serif"; g.fillText("Foto de ejemplo", 85, 115); k.toBlob(ok); });
+    if (f === "wa_panel_pisos") return [{ id: "Emilio", edificio: "Monte Oiz" }, { id: "Luna", edificio: "Alpes 2" }, { id: "Sol", edificio: "Alpes 2" }];
+    if (f === "wa_panel_reservas") return ["Paco Ejemplo Ruiz|Luna", "Ana Ejemplo <i>|Sol"].filter(function (x) { return llano(x).indexOf(llano(a.p_busca)) >= 0; }).map(function (x, i) { var z = x.split("|"); return { clave: "d" + z[1], titular: z[0], piso: z[1], llegada: d(0), salida: d(4) }; });
+    if (f === "wa_panel_asignar") { c.es = c.es || demoEs(c, d); if (a.p_accion === "poner") { c.es.forEach(function (x) { x.activa = false; }); c.es.push({ clave: a.p_clave, piso: a.p_clave.slice(1), edificio: "Alpes 2", titular: a.p_clave === "dLuna" ? "Paco Ejemplo Ruiz" : "Ana Ejemplo <i>", llegada: d(0), salida: d(4), adultos: 4, guest: true, hoy: true, activa: true, completo: true, pago_pendiente: a.p_clave === "dSol" }); } else if (a.p_accion === "quitar") { c.es = c.es.filter(function (x) { return x.clave !== a.p_clave; }); if (c.es[0]) c.es[0].activa = true; } else c.es.forEach(function (x) { if (x.clave === a.p_clave) x.dentro = a.p_accion === "dentro" ? { hora: iso(0), por: "Chio", prueba: true } : null; }); return { ok: true, prueba: true }; }
+    if (f === "wa_panel_texto") return { texto: (a.p_idioma === "en" ? "EXAMPLE " : "EJEMPLO ") + a.p_que + " " + (a.p_piso || a.p_clave) + "\n1️⃣ …\n🔑 Código: *0000*" };
+    if (f === "enviar" && a.ficha) { c.ms.push([0, "[[" + a.ficha.que.toUpperCase() + ":" + (a.ficha.piso || a.ficha.clave.replace(/^d/, "")) + "]]", 0, "text", "Chio"]); c.parado = true; c.por = "Chio"; return { ok: true }; }
     if (f === "enviar") { c.ms.push([0, a.texto, 0, "text", "Chio"]); c.parado = true; c.por = "Chio"; return { ok: true }; }
     if (f === "wa_panel_escaladas") return { avisos: D.e.map(function (x) { var z = D.c.filter(function (y) { return y.id === x.contacto; })[0]; return Object.assign({ nombre: z.nombre, telefono: z.telefono, cerrada: null }, x); }), contestadas: D.c.filter(function (x) { return !ult(x)[0] && ult(x)[4]; }).map(function (x) { return { contacto: x.id, nombre: x.nombre, telefono: x.telefono, ts: iso(ult(x)[2]), por: ult(x)[4] }; }) };
     if (f === "wa_panel_escalada") { D.e.forEach(function (x) { if (x.id === a.p_id) { var si = a.p_accion === "solucionar"; x.cerrada = si ? iso(0) : null; x.por = si ? "Chio" : null; x.a_mano = si; } }); return null; }
     if (f === "wa_panel_bot") { if (/todo/.test(a.p_accion)) D.parada = a.p_accion === "parar_todo"; else if (a.p_accion === "atendido") c.hecho = true; else { c.parado = c.fijo = a.p_accion === "parar"; c.por = "Chio"; } return null; }
-    if (f === "wa_panel_chat") return { id: c.id, nombre: c.nombre, telefono: c.telefono, parado: !!c.parado, fijo: !!c.fijo, parado_por: c.por, dentro_24h: ult(c)[2] < 1440, borrador: ult(c)[0] ? c.borr : null, avisos: c.avisos, estancia: c.piso ? { piso: c.piso, llegada: d(-1), salida: d(3) } : null, mensajes: c.ms.map(function (m, i) { return { id: c.id * 100 + i, ts: iso(m[2]), suyo: !!m[0], tipo: m[3] || "text", texto: m[1], archivo: /^(image|audio|video|document)$/.test(m[3]) ? m[3] : null, estado: m[0] ? null : "read", por: m[0] ? null : m[4] || "Claudia" }; }) };
-    return { yo: "Chio", admin: true, parada: D.parada, prueba: true, chats: D.c.map(function (x) { var u = ult(x), w = !!u[0] && !x.hecho; return { id: x.id, nombre: x.nombre, telefono: x.telefono, ts: iso(u[2]), texto: u[1], tipo: u[3] || "text", suyo: !!u[0], espera: w, persona: w, parado: !!x.parado || D.parada, piso: x.piso, llegada: d(-1), salida: d(3), sin_leer: 0 }; }).sort(function (p, q) { return q.persona - p.persona || (q.ts > p.ts ? 1 : -1); }) };
+    if (f === "wa_panel_chat") return { id: c.id, nombre: c.nombre, telefono: c.telefono, parado: !!c.parado, fijo: !!c.fijo, parado_por: c.por, dentro_24h: ult(c)[2] < 1440, borrador: ult(c)[0] ? c.borr : null, avisos: c.avisos, estancias: c.es = c.es || demoEs(c, d), estancia: c.es.filter(function (x) { return x.activa; })[0] || null, mensajes: c.ms.map(function (m, i) { return { id: c.id * 100 + i, ts: iso(m[2]), suyo: !!m[0], tipo: m[3] || "text", texto: m[1], archivo: /^(image|audio|video|document)$/.test(m[3]) ? m[3] : null, estado: m[0] ? null : "read", por: m[0] ? null : m[4] || "Claudia" }; }) };
+    return { yo: "Chio", admin: true, parada: D.parada, prueba: true, chats: D.c.map(function (x) { x.es = x.es || demoEs(x, d); var z = x.es.filter(function (y) { return y.activa; })[0] || {}, u = ult(x), w = !!u[0] && !x.hecho; return { id: x.id, nombre: x.nombre, telefono: x.telefono, ts: iso(u[2]), texto: u[1], tipo: u[3] || "text", suyo: !!u[0], espera: w, persona: w, parado: !!x.parado || D.parada, piso: z.piso, titular: z.titular, dentro: !!z.dentro, mas: Math.max(0, x.es.length - 1), llegada: z.llegada, salida: z.salida, sin_leer: 0 }; }).sort(function (p, q) { return q.persona - p.persona || (q.ts > p.ts ? 1 : -1); }) };
   }
 
   function verPass(si) { $("iPass").type = si ? "text" : "password"; $("verPass").textContent = si ? "Ocultar" : "Ver"; $("verPass").setAttribute("aria-pressed", String(si)); }

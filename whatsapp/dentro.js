@@ -2,7 +2,7 @@
 // Es la misma pantalla, con su propia entrada: la app que la enseña no ve ni guarda ningún dato de clientes, solo cuántos esperan.
 (function () {
   "use strict";
-  var V = "2027-01-02-w11", caja = null, marco = null, visto = false, abierto = false, listo = false, API = window.LotoWA = { n: 0, cambia: null };
+  var V = "2027-01-02-w12", caja = null, marco = null, visto = false, abierto = false, listo = false, API = window.LotoWA = { n: 0, cambia: null };
   var DEMO = /[?&]wademo=1(&|$)/.test(location.search);
   function crea() {
     if (caja) return;
